@@ -68,7 +68,7 @@ Then open http://localhost:3000, choose **Try the sample briefing**, and press t
 
 Open http://localhost:3000/check to try the checker. The box starts filled with the Norland article and one honest claim. Press **Check claims**. Change the quote to a paraphrase and press it again. The paraphrase must be rejected.
 
-To turn on real login, copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the Supabase dashboard (Project Settings, API, the publishable key). Restart `npm start`. Those two values are safe to put in the page. The service role key is not. Leave it empty until you have run the jobs SQL and you want jobs saved.
+To add keys, duplicate `.env.example`, name the copy `.env`, and paste each key after the `=` on `OPENAI_API_KEY` and `ELEVENLABS_API_KEY`. No quotes. Save the file. The sample briefing does not read those keys yet. Supabase lines can stay empty. Restart `npm start` after any change to `.env`. The service role key, if you add one later, must not go in the page or in chat.
 
 ## What the tests are guarding
 
