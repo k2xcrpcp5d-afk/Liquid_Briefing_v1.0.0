@@ -1,0 +1,14 @@
+{
+  "id": "rain",
+  "note": "Stub. Week 4 is when the writer reads this file. Editing it does nothing yet.",
+  "depth": "plain",
+  "context": ["home", "budget", "from when"],
+  "structure": { "minutes": 3, "max_stories": 3, "order": "what reaches home first" },
+  "tone": {
+    "warmth": "high",
+    "vocabulary": "calm",
+    "max_words_per_sentence": 16,
+    "banned_words": ["crash", "you should buy"]
+  },
+  "voice_id": "XrExE9yKIg1WjnnlVkGX"
+}

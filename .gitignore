@@ -10,5 +10,6 @@ web/config.local.json
 web/site/index.local.html
 out/wf_*_local.json
 node_modules/
+dist/
 .DS_Store
 .env

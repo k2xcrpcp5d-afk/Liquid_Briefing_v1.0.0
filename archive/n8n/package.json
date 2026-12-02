@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "commonjs",
+  "description": "Keeps the hackathon scripts in CommonJS so `node build_workflow_b.js` still runs from this folder. The product does not use this package."
+}

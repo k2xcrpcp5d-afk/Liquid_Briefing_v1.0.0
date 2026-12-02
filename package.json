@@ -1,0 +1,18 @@
+{
+  "name": "liquid-briefing",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A personal audio briefing. Week 1 and 2: one Node server, a sample episode, and the claim checker.",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test ./test/*.test.js",
+    "build": "vite build --config web/vite.config.js",
+    "pages": "node web/build_page.js web/config.site.json index.html && node web/build_page.js web/config.site.json web/site/index.html"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "vite": "^6.0.3"
+  }
+}

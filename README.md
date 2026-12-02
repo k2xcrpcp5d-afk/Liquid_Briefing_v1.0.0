@@ -1,5 +1,9 @@
 # Liquid Briefing v1.0.0
 
+**Building the real version?** Start with [docs/V1_GUIDE.md](docs/V1_GUIDE.md). From this folder: `npm install`, then `npm start`, then open http://localhost:3000. The hackathon n8n workflows are kept in `archive/n8n/` and are not what `npm start` runs. The public site is still `index.html` on GitHub Pages.
+
+
+
 A personal audio news briefing you can check. Built for the Sourcera track "The Liquid Briefing" at the MAIN Summit Hackathon, Maastricht (20–21 Nov 2026).
 
 Dewey and his crew (Pip, Tide, Flo, Brook, Rain) pick the day's stories for one listener, write a short spoken briefing in the voice of the host the listener chose, check every sentence against the source article, and read it out with ElevenLabs. **Every factual sentence links to the article it came from.** No investment advice.

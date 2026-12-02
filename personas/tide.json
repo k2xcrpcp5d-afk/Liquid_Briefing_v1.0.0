@@ -1,0 +1,14 @@
+{
+  "id": "tide",
+  "note": "Stub. Week 4 is when the writer reads this file. Editing it does nothing yet.",
+  "depth": "dense",
+  "context": ["what the number is compared with", "what was expected"],
+  "structure": { "minutes": 3, "max_stories": 6, "order": "policy, then reaction, then calendar" },
+  "tone": {
+    "warmth": "low",
+    "vocabulary": "precise",
+    "max_words_per_sentence": 22,
+    "banned_words": ["huge", "crazy", "you should buy"]
+  },
+  "voice_id": "onwK4e9ZLuTAKqWW03F9"
+}

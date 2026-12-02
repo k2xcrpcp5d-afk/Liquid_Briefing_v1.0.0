@@ -1,0 +1,126 @@
+// Jobs are the "is it ready yet?" notes the page polls.
+// With no Supabase key, they live in memory, which is enough to run the sample
+// on a laptop. When SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set, each
+// job is also written to the jobs table. The service key stays on the server.
+import crypto from 'node:crypto';
+import { sampleResult } from './sample-episode.js';
+
+const jobs = new Map();
+
+// Same stage names the page already draws, so the waiting screen moves for real.
+const STAGES = [
+  ['start', 0.04],
+  ['planning', 0.12],
+  ['reading', 0.3],
+  ['writing', 0.5],
+  ['checking', 0.72],
+  ['recording', 0.84],
+];
+
+const delay = ms => new Promise(r => setTimeout(r, ms));
+
+function listenerName(body) {
+  const profile = body && body.profile && body.profile.profile;
+  const name = profile && profile.display_name;
+  return String(name || 'Ada').slice(0, 30);
+}
+
+// The page sends "Authorization: Bearer <token>". We only read the user id
+// out of the middle part so the row can belong to that person. Checking the
+// signature is week 3, when jobs start costing money.
+function userIdFrom(header) {
+  if (!header || !header.startsWith('Bearer ')) return null;
+  const parts = header.slice(7).split('.');
+  if (parts.length < 2) return null;
+  try {
+    const json = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    return json.sub || null;
+  } catch {
+    return null;
+  }
+}
+
+async function saveToSupabase(job) {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return;
+  const row = {
+    id: job.id,
+    user_id: job.user_id,
+    status: job.status,
+    stage: job.stage,
+    progress: job.progress,
+    result: job.result,
+    error: job.error,
+  };
+  try {
+    const res = await fetch(url.replace(/\/$/, '') + '/rest/v1/jobs?on_conflict=id', {
+      method: 'POST',
+      headers: {
+        apikey: key,
+        Authorization: 'Bearer ' + key,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify(row),
+    });
+    if (!res.ok) console.error('Could not save job to Supabase:', res.status, await res.text());
+  } catch (err) {
+    console.error('Could not reach Supabase:', err.message);
+  }
+}
+
+export function publicJob(job) {
+  return {
+    job_id: job.id,
+    status: job.status,
+    stage: job.stage,
+    progress: job.progress,
+    label: job.label,
+    error: job.error,
+    has_audio: !!(job.result && job.result.audio_available),
+    result: job.status === 'done' ? job.result : null,
+  };
+}
+
+export function getJob(id) {
+  return jobs.get(id) || null;
+}
+
+export function createJob(body, authHeader) {
+  const id = crypto.randomUUID();
+  const job = {
+    id,
+    user_id: userIdFrom(authHeader),
+    status: 'running',
+    stage: 'start',
+    progress: 0.04,
+    label: 'Reading your profile',
+    result: null,
+    error: null,
+    created_at: new Date().toISOString(),
+  };
+  jobs.set(id, job);
+  // Don't make the request wait. The page polls.
+  runSample(job, listenerName(body)).catch(err => {
+    job.status = 'error';
+    job.error = err.message;
+  });
+  return job;
+}
+
+async function runSample(job, name) {
+  const instant = process.env.SAMPLE_INSTANT === '1';
+  const step = instant ? 0 : 450;
+  for (const [stage, progress] of STAGES) {
+    job.stage = stage;
+    job.progress = progress;
+    job.label = stage;
+    if (step) await delay(step);
+  }
+  job.status = 'done';
+  job.progress = 1;
+  job.stage = 'done';
+  job.result = sampleResult(name);
+  await saveToSupabase(job);
+}

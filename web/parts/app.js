@@ -1,8 +1,11 @@
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Filled in when the page is built. 'server' means this Node app (sample jobs now,
+// real episodes later). 'n8n' is the hackathon site on GitHub Pages.
 const SB_URL = '__SUPABASE_URL__';
 const SB_KEY = '__SUPABASE_ANON_KEY__';
+const JOB_API = '__JOB_API__';
 const SFX = /lb-app-local\/?$/.test(location.pathname) ? '-local' : ''; // local test build
 const API_BASE = '__API_BASE__'; // set when the page is hosted outside n8n (e.g. GitHub Pages)
 const BASE = /^__API/.test(API_BASE) ? location.pathname.replace(/lb-app(-local)?\/?$/, '') : API_BASE;
@@ -475,18 +478,31 @@ async function start() {
     today.question = $('question').value.trim().slice(0, 400);
     const payload = { profile: { display_name: P.display_name, identity: P.identity, character: P.character || today.character, topics: P.topics, companies: P.companies, expertise: P.expertise, tone: P.tone, region: P.region, country: P.country, language: P.language, default_length: P.default_length },
       today: { length: today.length, character: today.character, language: today.language, question: today.question } };
-    const q = new URLSearchParams({ preset: 'account', length: String(MIN[len] * 60), profile: JSON.stringify(payload) });
-    const r = await fetch(API('lb-start') + '?' + q.toString());
-    if (!r.ok) throw new Error(t('noStart', { s: r.status }));
-    const { job_id } = await r.json();
+    let job_id;
+    if (JOB_API === 'server') {
+      // Our own server. The body is JSON, not a long address, and no outside account is called.
+      const headers = { 'Content-Type': 'application/json' };
+      if (session && session.access_token) headers.Authorization = 'Bearer ' + session.access_token;
+      const r = await fetch('/api/jobs', { method: 'POST', headers, body: JSON.stringify({ profile: payload, question: today.question }) });
+      if (!r.ok) throw new Error(t('noStart', { s: r.status }));
+      ({ job_id } = await r.json());
+    } else {
+      const q = new URLSearchParams({ preset: 'account', length: String(MIN[len] * 60), profile: JSON.stringify(payload) });
+      const r = await fetch(API('lb-start') + '?' + q.toString());
+      if (!r.ok) throw new Error(t('noStart', { s: r.status }));
+      ({ job_id } = await r.json());
+    }
     if (!job_id) throw new Error(t('noJob'));
-    poll = setInterval(() => check(job_id), 3000);
+    // The sample walks its stages in about a second each. A real episode (week 3) will be slower.
+    poll = setInterval(() => check(job_id), JOB_API === 'server' ? 400 : 3000);
   } catch (e) { fail(e.message); }
 }
 async function check(job) {
   if ((Date.now() - t0) / 1000 > 720) return fail(t('tooLong'));
   try {
-    const r = await fetch(API('lb-status') + '?job=' + encodeURIComponent(job));
+    const r = JOB_API === 'server'
+      ? await fetch('/api/jobs/' + encodeURIComponent(job))
+      : await fetch(API('lb-status') + '?job=' + encodeURIComponent(job));
     if (!r.ok) return;
     const s = await r.json();
     if (s.status === 'running') setStage(s.stage, s.progress);
@@ -560,7 +576,7 @@ async function loadAudio2(src) {
   try {
     const r = src.path
       ? await fetch(`${SB_URL}/storage/v1/object/authenticated/${BUCKET}/${src.path}`, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + session.access_token } })
-      : await fetch(API('lb-audio') + '?job=' + encodeURIComponent(src.job));
+      : await fetch(JOB_API === 'server' ? '/api/jobs/' + encodeURIComponent(src.job) + '/audio' : API('lb-audio') + '?job=' + encodeURIComponent(src.job));
     if (!r.ok) throw new Error('audio ' + r.status);
     const blob = await r.blob();
     if (blobUrl) URL.revokeObjectURL(blobUrl);
@@ -601,9 +617,21 @@ $('tx').addEventListener('click', e => { if (e.target.closest('a')) return; cons
 // hero crew says hello once the login screen is visible
 setTimeout(() => { const [pip, tide] = document.querySelectorAll('.herocrew lb-crew'); if (REDUCE || !pip || !pip.hello) return; pip.hello(LANG === 'de' ? 'Morgen!' : LANG === 'nl' ? 'Goedemorgen!' : 'Morning!'); setTimeout(() => tide.hello(LANG === 'de' ? 'Fakten zuerst.' : LANG === 'nl' ? 'Feiten eerst.' : 'Facts first.'), 1400); }, 900);
 // ---- boot ---------------------------------------------------------------------------------
+// A local listener so the sample player works before any account is set up.
+const DEMO_PROFILE = { display_name: 'Ada', character: 'pip', topics: ['macro'], companies: [], expertise: 'beginner', tone: 'neutral', region: 'europe', country: 'DE', language: 'en', default_length: 'short', identity: null };
+$('demoGo').onclick = () => { profile = DEMO_PROFILE; setLang(DEMO_PROFILE.language); openGen(); };
 (async () => {
   applyStatic(); setMode('in'); renderAuthLang();
-  if (/^__SUPABASE/.test(SB_URL)) { show('vAuth'); $('authMsg').textContent = 'Supabase is not configured in this build (web/config.json).'; return; }
+  if (!SB_URL || /^__SUPABASE/.test(SB_URL)) {
+    show('vAuth');
+    if (JOB_API === 'server') {
+      $('authForm').classList.add('hidden');
+      $('demoHint').classList.remove('hidden');
+      $('demoHint').textContent = 'No account is configured. You can still play a saved sample episode. Add Supabase keys in .env when you want real logins.';
+      $('demoGo').classList.remove('hidden');
+    } else $('authMsg').textContent = 'Supabase is not configured in this build (web/config.json).';
+    return;
+  }
   const saved = store.get();
   if (saved && saved.access_token) { session = saved; try { await afterLogin(); return; } catch (e) { session = null; store.set(null); } }
   show('vAuth');

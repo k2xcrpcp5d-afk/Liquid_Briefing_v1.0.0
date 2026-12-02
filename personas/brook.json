@@ -1,0 +1,14 @@
+{
+  "id": "brook",
+  "note": "Stub. Week 4 is when the writer reads this file. Editing it does nothing yet.",
+  "depth": "practical",
+  "context": ["costs", "customers", "rules"],
+  "structure": { "minutes": 3, "max_stories": 4, "order": "costs, then customers, then what to watch" },
+  "tone": {
+    "warmth": "warm",
+    "vocabulary": "everyday",
+    "max_words_per_sentence": 18,
+    "banned_words": ["you should buy", "price target"]
+  },
+  "voice_id": "JBFqnCBsd6RMkjVDRZzb"
+}
