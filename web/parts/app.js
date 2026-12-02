@@ -423,6 +423,25 @@ function openGen(keep) {
   show('vGen');
   genCar = makeCarousel($('genCar'), today.character, id => { today.character = id; renderBegin(); });
   renderToday();
+  showKeyStatus();
+}
+async function showKeyStatus() {
+  if (JOB_API !== 'server') return;
+  const el = $('keyStatus');
+  el.classList.remove('hidden');
+  try {
+    const r = await fetch('/api/ready');
+    const info = await r.json();
+    if (info.real) {
+      el.textContent = t('keyReady');
+      $('go').disabled = false;
+    } else {
+      el.textContent = t('keyMissing');
+      $('go').disabled = true;
+    }
+  } catch (e) {
+    el.textContent = t('keyMissing');
+  }
 }
 function renderBegin() {
   const c = CR(today.character);
@@ -624,12 +643,7 @@ $('demoGo').onclick = () => { profile = DEMO_PROFILE; setLang(DEMO_PROFILE.langu
   applyStatic(); setMode('in'); renderAuthLang();
   if (!SB_URL || /^__SUPABASE/.test(SB_URL)) {
     show('vAuth');
-    if (JOB_API === 'server') {
-      $('authForm').classList.add('hidden');
-      $('demoHint').classList.remove('hidden');
-      $('demoHint').textContent = 'No account is configured. You can still play a saved sample episode. Add Supabase keys in .env when you want real logins.';
-      $('demoGo').classList.remove('hidden');
-    } else $('authMsg').textContent = 'Supabase is not configured in this build (web/config.json).';
+    $('authMsg').textContent = 'Supabase is not configured in this build.';
     return;
   }
   const saved = store.get();

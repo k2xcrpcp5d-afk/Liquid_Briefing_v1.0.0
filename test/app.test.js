@@ -51,6 +51,16 @@ test('a sample job finishes and can be polled', async () => {
   });
 });
 
+test('the server reports when the API keys are missing', async () => {
+  delete process.env.OPENAI_API_KEY;
+  delete process.env.ELEVENLABS_API_KEY;
+  await withServer(async port => {
+    const res = await fetch(`http://127.0.0.1:${port}/api/ready`);
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).real, false);
+  });
+});
+
 test('an unknown job does not invent an episode', async () => {
   await withServer(async port => {
     const res = await fetch(`http://127.0.0.1:${port}/api/jobs/missing`);

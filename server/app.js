@@ -7,6 +7,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createJob, getJob, publicJob } from './jobs.js';
+import { hasModelKeys } from './pipeline/episode.js';
 import { sampleAudio } from './sample-episode.js';
 import { checkClaims, checkPage, readClaims } from './check-page.js';
 
@@ -16,6 +17,10 @@ export async function createApp({ frontend = true } = {}) {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+
+  app.get('/api/ready', (_req, res) => {
+    res.json({ real: hasModelKeys() });
+  });
 
   app.post('/api/jobs', (req, res) => {
     const job = createJob(req.body || {}, req.get('authorization') || '');
