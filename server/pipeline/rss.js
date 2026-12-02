@@ -25,21 +25,28 @@ function field(block, name) {
   return match ? decode(match[1]) : '';
 }
 
+function entryLink(block) {
+  const href = block.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*\/?>/i);
+  return href ? decode(href[1]) : '';
+}
+
+// RSS uses <item>. Atom (The Verge, for example) uses <entry> and a link href.
 export function parseFeed(xml, publication) {
   const items = [];
-  const re = /<item[\s>][\s\S]*?<\/item>/gi;
+  const re = /<item\b[\s\S]*?<\/item>|<entry\b[\s\S]*?<\/entry>/gi;
   let match;
   while ((match = re.exec(xml))) {
     const block = match[0];
     const title = field(block, 'title');
-    const link = field(block, 'link');
-    const summary = field(block, 'content:encoded') || field(block, 'description');
+    let link = field(block, 'link');
+    if (!/^https?:/i.test(link)) link = entryLink(block) || link;
+    const summary = field(block, 'content:encoded') || field(block, 'description') || field(block, 'summary') || field(block, 'content');
     if (!title || !link || summary.length < 40) continue;
     items.push({
       title,
       permalink: link,
       publication,
-      text_content: `${title}. ${summary}`.slice(0, 4000),
+      text_content: `${title}. ${summary}`.slice(0, 12000),
       language: publication === 'BBC' ? 'en' : 'de',
     });
   }

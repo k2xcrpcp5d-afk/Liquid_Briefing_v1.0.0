@@ -1,0 +1,14 @@
+{
+  "id": "ai",
+  "title": "Artificial intelligence",
+  "keywords": ["ai", "artificial intelligence", "openai", "chatgpt", "llm", "machine learning"],
+  "checked_on": "2026-12-02",
+  "unavailable": [],
+  "outlets": [
+    { "name": "MIT Technology Review", "homepage": "https://www.technologyreview.com", "feeds": ["https://www.technologyreview.com/feed/"], "language": "en", "why": "Reported technology magazine. The feed returns stories.", "paywalled": true, "feed_status": "ok", "domains": ["technologyreview.com"] },
+    { "name": "Ars Technica", "homepage": "https://arstechnica.com/ai", "feeds": ["https://arstechnica.com/ai/feed/"], "language": "en", "why": "Free AI desk with full text in the feed.", "paywalled": false, "feed_status": "ok", "domains": ["arstechnica.com"] },
+    { "name": "The Verge", "homepage": "https://www.theverge.com", "feeds": ["https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"], "language": "en", "why": "Free technology news. This one is an Atom feed.", "paywalled": false, "feed_status": "ok", "domains": ["theverge.com"] },
+    { "name": "BBC Technology", "homepage": "https://www.bbc.co.uk/news/technology", "feeds": ["https://feeds.bbci.co.uk/news/technology/rss.xml"], "language": "en", "why": "Public broadcaster technology desk.", "paywalled": false, "feed_status": "ok", "domains": ["bbc.co.uk", "bbc.com"] },
+    { "name": "heise", "homepage": "https://www.heise.de", "feeds": ["https://www.heise.de/rss/heise.rdf"], "language": "de", "why": "The main German technology newsroom, for German listeners.", "paywalled": false, "feed_status": "ok", "domains": ["heise.de"] }
+  ]
+}

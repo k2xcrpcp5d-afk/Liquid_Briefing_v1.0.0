@@ -5,6 +5,7 @@
 // "rejected" and the reason is stored on the claim. Nothing here calls an API.
 
 import { close, extractNumbers, norm, numIn } from './numbers.js';
+import { socialLineAttributes } from '../server/pipeline/social.js';
 
 function cyrb53(str, seed = 0) {
   let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
@@ -176,6 +177,12 @@ export function validateClaims(article, rawClaims, storyId = 'sty_local') {
     if (L.speculative.test(sN) && !c.attribution) warnings.push('speculative_wording_without_attribution');
     if (L.advice.test(sN)) errors.push('investment_advice_language');
 
+    // Company posts are claims the account made. The sentence has to say so.
+    if (article.source_kind === 'social') {
+      const account = article.account || article.publication;
+      if (!socialLineAttributes(statement, account)) errors.push('social_claim_not_attributed');
+    }
+
     return {
       claim_id: c.claim_id || `clm_${cyrb53((article.article_id || 'article') + '|' + qN + '|' + sN)}`,
       local_id: c.local_id || `c${idx + 1}`,
@@ -183,6 +190,8 @@ export function validateClaims(article, rawClaims, storyId = 'sty_local') {
       statement,
       claim_type: c.claim_type || 'other_fact',
       attribution: c.attribution || null,
+      source_kind: article.source_kind || 'article',
+      account: article.account || null,
       // The model is not allowed to invent these. The program attaches them.
       source_article_id: article.article_id || null,
       source_url: article.permalink || null,

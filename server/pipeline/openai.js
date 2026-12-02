@@ -96,19 +96,45 @@ export async function understandQuestion(apiKey, question, language) {
   }
 }
 
+// Used only when no curated topic shelf matches. The caller still rejects
+// any domain that is not on sources/trusted-domains.json.
+export async function proposeSources(apiKey, question, shelves) {
+  const model = process.env.OPENAI_EXTRACT_MODEL || 'gpt-5-mini';
+  const ids = (shelves || []).map(shelf => shelf.id).join(', ');
+  const parsed = await chatJson(apiKey, model, [
+    'Choose a topic shelf or propose outlets. Reply with JSON only: {"shelf_id":"","outlets":[{"name":"","homepage":"","feeds":["https://..."],"domains":["example.com"]}]}.',
+    `shelf_id must be one of: ${ids}. Leave it empty if none fits.`,
+    'If none fits, propose at most 5 outlets that a careful editor would trust for this subject. feeds must be https RSS or Atom URLs on that outlet\'s own domain.',
+    'Do not invent a quote. Do not search.',
+  ].join(' '), question || 'the news', 800);
+  const known = new Set((shelves || []).map(shelf => shelf.id));
+  return {
+    shelf_id: known.has(parsed.shelf_id) ? parsed.shelf_id : null,
+    outlets: Array.isArray(parsed.outlets) ? parsed.outlets.slice(0, 5) : [],
+  };
+}
+
 export async function writeScript(apiKey, { language, name, minWords, maxWords, claims }) {
   const model = process.env.OPENAI_WRITER_MODEL || 'gpt-5-mini';
   const langName = { en: 'English', de: 'German', nl: 'Dutch' }[language] || 'English';
   const parsed = await chatJson(apiKey, model, [
     `You write a spoken news briefing for Pip, a warm plain-spoken host. Write in ${langName}.`,
     `The spoken script must be between ${minWords} and ${maxWords} words. Fill that length. Do not stop early.`,
-    'Use only the claims you are given. Every story segment must list the claim_ids it uses.',
+    'Use only the claims you are given. Every story or background segment must list the claim_ids it uses.',
+    'Claims with role background are context from the same sources. Start those sentences with "For context".',
+    'A claim with source_kind social is the account speaking. Write "SpaceX says" or "Elon Musk posted". Never state a post as a fact.',
     'Do not add a number, date, or fact that is not in those claims. No investment advice.',
     'Greeting and closer segments have empty claim_ids and must not state news.',
-    'Reply with JSON only: {"segments":[{"kind":"greeting|story|closer","text":"","claim_ids":["id"]}]}',
+    'Reply with JSON only: {"segments":[{"kind":"greeting|story|background|closer","text":"","claim_ids":["id"]}]}',
   ].join(' '), JSON.stringify({
     listener: name,
-    claims: claims.map(claim => ({ id: claim.claim_id, statement: claim.statement, source: claim.publication })),
+    claims: claims.map(claim => ({
+      id: claim.claim_id,
+      statement: claim.statement,
+      source: claim.publication,
+      role: claim.role || 'fresh',
+      source_kind: claim.source_kind || 'article',
+    })),
   }), 5000);
   return Array.isArray(parsed.segments) ? parsed.segments : null;
 }

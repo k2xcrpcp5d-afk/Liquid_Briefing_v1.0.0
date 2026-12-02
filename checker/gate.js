@@ -6,6 +6,7 @@
 
 import { extractNumbers } from './numbers.js';
 import { hasAdvice } from './validate.js';
+import { socialLineAttributes } from '../server/pipeline/social.js';
 
 // Lines that are allowed to be the host's own words, with no source,
 // only when they do not actually report news.
@@ -35,6 +36,14 @@ export function reviewSegment(segment, claimsById = {}) {
   if (!sourced && !HOST_KINDS.has(kind)) reasons.push('states news without a verified source');
 
   if (sourced) {
+    // A post is the account speaking, not a fact we checked ourselves.
+    // "The rocket landed" is dropped. "SpaceX says the rocket landed" can stay.
+    for (const id of ids) {
+      const claim = claimsById[id];
+      if (claim.source_kind !== 'social') continue;
+      const account = claim.account || claim.publication;
+      if (!socialLineAttributes(text, account)) reasons.push('social post stated as fact');
+    }
     const pool = ids.flatMap(id => {
       const c = claimsById[id];
       const blob = `${c.statement || ''} ${c.internal ? c.internal.evidence_quote : ''} ${c.evidence_quote || ''}`;
