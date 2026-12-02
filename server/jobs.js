@@ -27,10 +27,12 @@ function requestFrom(body) {
   const account = wrapped.profile || wrapped;
   const today = wrapped.today || {};
   const language = ['en', 'de', 'nl'].includes(today.language) ? today.language : account.language;
+  const length = ['short', 'medium', 'long'].includes(today.length) ? today.length : account.default_length;
   return {
     name: String(account.display_name || 'Ada').slice(0, 30),
     question: String((body && body.question) || today.question || '').slice(0, 400),
     language: ['en', 'de', 'nl'].includes(language) ? language : 'en',
+    length: ['short', 'medium', 'long'].includes(length) ? length : 'short',
   };
 }
 

@@ -61,6 +61,52 @@ export function pickArticles(items, question, limit = 4) {
   return chosen.slice(0, limit).map(row => row.item);
 }
 
+export function searchUrl(query, language) {
+  const hl = language === 'de' ? 'de' : language === 'nl' ? 'nl' : 'en';
+  const gl = language === 'de' ? 'DE' : language === 'nl' ? 'NL' : 'US';
+  return `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=${hl}&gl=${gl}&ceid=${gl}:${hl}`;
+}
+
+export function htmlToText(html) {
+  return String(html || '')
+    .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;|&#160;/g, ' ')
+    .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export async function readPage(url, fetchImpl = fetch) {
+  try {
+    const response = await fetchImpl(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; LiquidBriefing/0.1)' },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) return '';
+    const raw = await response.text();
+    if (raw.includes('<item') || raw.includes('<rss')) return '';
+    return htmlToText(raw).slice(0, 8000);
+  } catch {
+    return '';
+  }
+}
+
+export async function loadSearch(query, language, fetchImpl = fetch) {
+  try {
+    const response = await fetchImpl(searchUrl(query, language), { headers: { 'User-Agent': 'LiquidBriefing/0.1' } });
+    if (!response.ok) return [];
+    return parseFeed(await response.text(), 'Web').map(item => {
+      const parts = item.title.split(' - ');
+      if (parts.length > 1) item.publication = parts[parts.length - 1].trim();
+      item.language = language === 'en' ? 'en' : 'de';
+      return item;
+    });
+  } catch {
+    return [];
+  }
+}
+
 export async function loadFeeds(fetchImpl = fetch) {
   const batches = await Promise.all(FEEDS.map(async feed => {
     try {

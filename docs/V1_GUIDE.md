@@ -83,4 +83,4 @@ The live n8n account was not changed by this work. Its start address is still pu
 
 ## A real episode
 
-Type a question such as "Was gibt es Neues in Hamburg?" and press start. Wait while the steps move. The player then shows only sentences that survived the checker, each with **Read the article**. If nothing in the feeds could be checked, Pip says so instead of inventing a story. The sound is a real ElevenLabs voice when the keys are set. The saved sample tone is only used when a key is missing.
+Type a question such as "Was gibt es Neues in Hamburg?" and press start. A 3 minute request is written to last between 170 and 200 seconds. The search looks across the web for that topic, then reads the pages, and Pip only speaks sentences whose quotes were found there. If too little could be checked, the player says so instead of inventing news. The saved sample tone is only used when a key is missing.

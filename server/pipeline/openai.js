@@ -1,8 +1,7 @@
 // One call to OpenAI. The key is read from the environment on the server.
 // It is never sent to the browser.
 
-export async function extractClaims(apiKey, article) {
-  const model = process.env.OPENAI_EXTRACT_MODEL || 'gpt-5-mini';
+async function chatJson(apiKey, model, system, user, maxTokens) {
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -12,22 +11,11 @@ export async function extractClaims(apiKey, article) {
     body: JSON.stringify({
       model,
       messages: [
-        {
-          role: 'system',
-          content: [
-            'You extract checkable news claims. Reply with JSON only: {"claims":[{"statement":"","evidence_quote":"","claim_type":"other_fact"}]}.',
-            'evidence_quote must be copied exactly from the article, at least 20 characters, with no ellipsis.',
-            'Every number in the statement must appear in that quote, written the same way.',
-            'No investment advice. At most 3 claims. If nothing is checkable, return {"claims":[]}.',
-          ].join(' '),
-        },
-        {
-          role: 'user',
-          content: `Publication: ${article.publication}\n\n${article.text_content}`,
-        },
+        { role: 'system', content: system },
+        { role: 'user', content: user },
       ],
       response_format: { type: 'json_object' },
-      max_completion_tokens: 1500,
+      max_completion_tokens: maxTokens,
     }),
   });
   const data = await response.json().catch(() => ({}));
@@ -36,7 +24,69 @@ export async function extractClaims(apiKey, article) {
     throw new Error(message);
   }
   const text = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  try { return JSON.parse(text || '{}'); } catch { return {}; }
+}
+
+export async function extractClaims(apiKey, article) {
+  const model = process.env.OPENAI_EXTRACT_MODEL || 'gpt-5-mini';
+  const parsed = await chatJson(apiKey, model, [
+    'You extract checkable news claims. Reply with JSON only: {"claims":[{"statement":"","evidence_quote":"","claim_type":"other_fact"}]}.',
+    'evidence_quote must be copied exactly from the article, at least 20 characters, with no ellipsis.',
+    'Every number in the statement must appear in that quote, written the same way.',
+    'No investment advice. At most 4 claims. If nothing is checkable, return {"claims":[]}.',
+  ].join(' '), `Publication: ${article.publication}\n\n${article.text_content}`, 1500);
+  return Array.isArray(parsed.claims) ? parsed.claims.slice(0, 4) : [];
+}
+
+// Ask the model to search the open web and come back with real article links and copied sentences.
+export async function searchWeb(apiKey, question, language) {
+  const model = process.env.OPENAI_RESEARCH_MODEL || 'gpt-5-mini';
+  const response = await fetch('https://api.openai.com/v1/responses', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model,
+      tools: [{ type: 'web_search' }],
+      instructions: [
+        `Find recent news that answers the listener. Today is ${new Date().toISOString().slice(0, 10)}. Search widely, not one site.`,
+        'Reply with JSON only: {"articles":[{"title":"","url":"","publisher":"","quotes":["one or two exact sentences copied from the article"]}]}',
+        'Collect about 8 articles from different outlets. Each quote must be verbatim from that page and must contain any number you would mention.',
+        `Prefer ${language === 'de' ? 'German' : language === 'nl' ? 'Dutch' : 'English'} sources when they exist.`,
+      ].join(' '),
+      input: question || 'What is the most important news today?',
+    }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = data.error && data.error.message ? data.error.message : `OpenAI search returned ${response.status}`;
+    throw new Error(message);
+  }
+  let text = '';
+  for (const item of data.output || []) {
+    if (item.type !== 'message') continue;
+    for (const part of item.content || []) if (part.type === 'output_text') text += part.text || '';
+  }
   let parsed;
-  try { parsed = JSON.parse(text || '{}'); } catch { parsed = { claims: [] }; }
-  return Array.isArray(parsed.claims) ? parsed.claims.slice(0, 3) : [];
+  try { parsed = JSON.parse(text || '{}'); } catch { parsed = {}; }
+  return Array.isArray(parsed.articles) ? parsed.articles : [];
+}
+
+export async function writeScript(apiKey, { language, name, minWords, maxWords, claims }) {
+  const model = process.env.OPENAI_WRITER_MODEL || 'gpt-5-mini';
+  const langName = { en: 'English', de: 'German', nl: 'Dutch' }[language] || 'English';
+  const parsed = await chatJson(apiKey, model, [
+    `You write a spoken news briefing for Pip, a warm plain-spoken host. Write in ${langName}.`,
+    `The spoken script must be between ${minWords} and ${maxWords} words. Fill that length. Do not stop early.`,
+    'Use only the claims you are given. Every story segment must list the claim_ids it uses.',
+    'Do not add a number, date, or fact that is not in those claims. No investment advice.',
+    'Greeting and closer segments have empty claim_ids and must not state news.',
+    'Reply with JSON only: {"segments":[{"kind":"greeting|story|closer","text":"","claim_ids":["id"]}]}',
+  ].join(' '), JSON.stringify({
+    listener: name,
+    claims: claims.map(claim => ({ id: claim.claim_id, statement: claim.statement, source: claim.publication })),
+  }), 5000);
+  return Array.isArray(parsed.segments) ? parsed.segments : null;
 }
