@@ -1,0 +1,223 @@
+{
+  "checked_on": "2026-12-02",
+  "note": "Each slice has at most five outlets. feed_status ok means a request on that date returned items. Paywalled outlets still have a feed, but the full article may be closed.",
+  "unavailable": [
+    { "name": "hamburg.de", "country": "DE", "region": "Hamburg", "reason": "No public RSS. /rss/ returned 404 on 2026-12-02." },
+    { "name": "Reuters", "country": "INT", "reason": "The public Reuters news XML returned 404. Their wire is licensed, not an open feed." },
+    { "name": "Associated Press", "country": "INT", "reason": "apnews.com RSS returned 403. AP does not offer a free full feed." },
+    { "name": "AFP", "country": "INT", "reason": "afp.com/en/rss returned 404. No free feed found." }
+  ],
+  "slices": [
+    {
+      "country": "DE",
+      "topic": "general",
+      "outlets": [
+        { "name": "tagesschau", "homepage": "https://www.tagesschau.de", "feeds": ["https://www.tagesschau.de/infoservices/alle-meldungen-100~rss2.xml"], "language": "de", "why": "Public broadcaster ARD. Free, and the feed carries the story text.", "paywalled": false, "feed_status": "ok", "domains": ["tagesschau.de"] },
+        { "name": "ZDF heute", "homepage": "https://www.zdf.de/nachrichten", "feeds": ["https://www.zdf.de/rss/zdf/nachrichten"], "language": "de", "why": "Public broadcaster ZDF. Free news site.", "paywalled": false, "feed_status": "ok", "domains": ["zdf.de"] },
+        { "name": "Deutschlandfunk", "homepage": "https://www.deutschlandfunk.de", "feeds": ["https://www.deutschlandfunk.de/nachrichten-100.rss"], "language": "de", "why": "Public radio news. Free and serious.", "paywalled": false, "feed_status": "ok", "domains": ["deutschlandfunk.de"] },
+        { "name": "n-tv", "homepage": "https://www.n-tv.de", "feeds": ["https://www.n-tv.de/rss"], "language": "de", "why": "Widely read commercial news. Articles are not behind a hard paywall.", "paywalled": false, "feed_status": "ok", "domains": ["n-tv.de"] },
+        { "name": "Spiegel", "homepage": "https://www.spiegel.de", "feeds": ["https://www.spiegel.de/schlagzeilen/index.rss"], "language": "de", "why": "Major national newsroom. The feed works, but many articles are paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["spiegel.de"] }
+      ]
+    },
+    {
+      "country": "DE",
+      "topic": "politics",
+      "outlets": [
+        { "name": "tagesschau", "homepage": "https://www.tagesschau.de", "feeds": ["https://www.tagesschau.de/inland/innenpolitik/index~rss2.xml"], "language": "de", "why": "ARD politics desk, free.", "paywalled": false, "feed_status": "ok", "domains": ["tagesschau.de"] },
+        { "name": "Deutschlandfunk", "homepage": "https://www.deutschlandfunk.de", "feeds": ["https://www.deutschlandfunk.de/politikportal-100.rss"], "language": "de", "why": "Public-radio politics coverage.", "paywalled": false, "feed_status": "ok", "domains": ["deutschlandfunk.de"] },
+        { "name": "ZDF heute", "homepage": "https://www.zdf.de/nachrichten", "feeds": ["https://www.zdf.de/rss/zdf/politik"], "language": "de", "why": "Public broadcaster politics feed.", "paywalled": false, "feed_status": "ok", "domains": ["zdf.de"] },
+        { "name": "n-tv", "homepage": "https://www.n-tv.de", "feeds": ["https://www.n-tv.de/rss"], "language": "de", "why": "Daytime politics and news, not paywalled.", "paywalled": false, "feed_status": "ok", "domains": ["n-tv.de"] },
+        { "name": "Spiegel", "homepage": "https://www.spiegel.de", "feeds": ["https://www.spiegel.de/politik/index.rss"], "language": "de", "why": "National politics desk. Many pieces are paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["spiegel.de"] }
+      ]
+    },
+    {
+      "country": "DE",
+      "topic": "business",
+      "outlets": [
+        { "name": "tagesschau", "homepage": "https://www.tagesschau.de", "feeds": ["https://www.tagesschau.de/wirtschaft/index~rss2.xml"], "language": "de", "why": "ARD business desk, free full text.", "paywalled": false, "feed_status": "ok", "domains": ["tagesschau.de"] },
+        { "name": "Deutschlandfunk", "homepage": "https://www.deutschlandfunk.de", "feeds": ["https://www.deutschlandfunk.de/wirtschaft-106.rss"], "language": "de", "why": "Public-radio business coverage.", "paywalled": false, "feed_status": "ok", "domains": ["deutschlandfunk.de"] },
+        { "name": "n-tv", "homepage": "https://www.n-tv.de", "feeds": ["https://www.n-tv.de/rss"], "language": "de", "why": "Markets and companies without a hard paywall.", "paywalled": false, "feed_status": "ok", "domains": ["n-tv.de"] },
+        { "name": "Spiegel", "homepage": "https://www.spiegel.de", "feeds": ["https://www.spiegel.de/wirtschaft/index.rss"], "language": "de", "why": "Business desk. Often paywalled past the opening.", "paywalled": true, "feed_status": "ok", "domains": ["spiegel.de"] },
+        { "name": "Zeit", "homepage": "https://www.zeit.de", "feeds": ["https://newsfeed.zeit.de/index"], "language": "de", "why": "Serious national paper. Most articles are paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["zeit.de"] }
+      ]
+    },
+    {
+      "country": "DE",
+      "topic": "tech",
+      "outlets": [
+        { "name": "heise", "homepage": "https://www.heise.de", "feeds": ["https://www.heise.de/rss/heise.rdf"], "language": "de", "why": "The main German tech newsroom. Feed includes the story text.", "paywalled": false, "feed_status": "ok", "domains": ["heise.de"] },
+        { "name": "Golem", "homepage": "https://www.golem.de", "feeds": ["https://rss.golem.de/rss.php?feed=RSS2.0"], "language": "de", "why": "Independent German tech site, free to read.", "paywalled": false, "feed_status": "ok", "domains": ["golem.de"] },
+        { "name": "tagesschau", "homepage": "https://www.tagesschau.de", "feeds": ["https://www.tagesschau.de/wirtschaft/technologie/index~rss2.xml"], "language": "de", "why": "Public broadcaster technology desk.", "paywalled": false, "feed_status": "ok", "domains": ["tagesschau.de"] },
+        { "name": "Spiegel", "homepage": "https://www.spiegel.de", "feeds": ["https://www.spiegel.de/netzwelt/index.rss"], "language": "de", "why": "Netzwelt desk. Often paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["spiegel.de"] }
+      ]
+    },
+    {
+      "country": "DE",
+      "topic": "science",
+      "outlets": [
+        { "name": "tagesschau", "homepage": "https://www.tagesschau.de", "feeds": ["https://www.tagesschau.de/wissen/index~rss2.xml"], "language": "de", "why": "ARD science desk, free.", "paywalled": false, "feed_status": "ok", "domains": ["tagesschau.de"] },
+        { "name": "Deutschlandfunk", "homepage": "https://www.deutschlandfunk.de", "feeds": ["https://www.deutschlandfunk.de/wissen-106.rss"], "language": "de", "why": "Public-radio science coverage.", "paywalled": false, "feed_status": "ok", "domains": ["deutschlandfunk.de"] },
+        { "name": "Spiegel", "homepage": "https://www.spiegel.de", "feeds": ["https://www.spiegel.de/wissenschaft/index.rss"], "language": "de", "why": "Science desk. Often paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["spiegel.de"] }
+      ]
+    },
+    {
+      "country": "DE",
+      "topic": "sport",
+      "outlets": [
+        { "name": "sportschau", "homepage": "https://www.sportschau.de", "feeds": ["https://www.sportschau.de/index~rss2.xml"], "language": "de", "why": "ARD sport. Free.", "paywalled": false, "feed_status": "ok", "domains": ["sportschau.de"] },
+        { "name": "NDR Sport", "homepage": "https://www.ndr.de/sport", "feeds": ["https://www.ndr.de/sport/index-rss.xml"], "language": "de", "why": "Public broadcaster sport, including northern clubs.", "paywalled": false, "feed_status": "ok", "domains": ["ndr.de"] },
+        { "name": "Spiegel", "homepage": "https://www.spiegel.de", "feeds": ["https://www.spiegel.de/sport/index.rss"], "language": "de", "why": "National sport desk. Often paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["spiegel.de"] }
+      ]
+    },
+    {
+      "country": "DE",
+      "topic": "culture",
+      "outlets": [
+        { "name": "Deutschlandfunk", "homepage": "https://www.deutschlandfunk.de", "feeds": ["https://www.deutschlandfunk.de/kulturportal-100.rss"], "language": "de", "why": "Public-radio culture coverage.", "paywalled": false, "feed_status": "ok", "domains": ["deutschlandfunk.de"] },
+        { "name": "Deutschlandfunk Kultur", "homepage": "https://www.deutschlandfunkkultur.de", "feeds": ["https://www.deutschlandfunkkultur.de/politik-114.rss"], "language": "de", "why": "Public culture channel.", "paywalled": false, "feed_status": "ok", "domains": ["deutschlandfunkkultur.de"] },
+        { "name": "Spiegel", "homepage": "https://www.spiegel.de", "feeds": ["https://www.spiegel.de/kultur/index.rss"], "language": "de", "why": "Culture desk. Often paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["spiegel.de"] }
+      ]
+    },
+    {
+      "country": "DE",
+      "region": "Hamburg",
+      "topic": "local",
+      "outlets": [
+        { "name": "NDR Hamburg", "homepage": "https://www.ndr.de/nachrichten/hamburg", "feeds": ["https://www.ndr.de/nachrichten/hamburg/index-rss.xml"], "language": "de", "why": "The public broadcaster for Hamburg. The feed includes the story text.", "paywalled": false, "feed_status": "ok", "domains": ["ndr.de"] },
+        { "name": "tagesschau Hamburg", "homepage": "https://www.tagesschau.de", "feeds": ["https://www.tagesschau.de/inland/regional/hamburg/index~rss2.xml"], "language": "de", "why": "ARD's Hamburg regional desk.", "paywalled": false, "feed_status": "ok", "domains": ["tagesschau.de"] },
+        { "name": "Hamburger Abendblatt", "homepage": "https://www.abendblatt.de", "feeds": ["https://www.abendblatt.de/rss"], "language": "de", "why": "The city paper. The feed works, but articles are paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["abendblatt.de"] },
+        { "name": "Hamburger Morgenpost", "homepage": "https://www.mopo.de", "feeds": ["https://www.mopo.de/feed/"], "language": "de", "why": "City tabloid with a working free feed.", "paywalled": false, "feed_status": "ok", "domains": ["mopo.de"] }
+      ]
+    },
+    {
+      "country": "NL",
+      "topic": "general",
+      "outlets": [
+        { "name": "NOS", "homepage": "https://nos.nl", "feeds": ["https://feeds.nos.nl/nosnieuwsalgemeen"], "language": "nl", "why": "Dutch public broadcaster. Free.", "paywalled": false, "feed_status": "ok", "domains": ["nos.nl"] },
+        { "name": "NU.nl", "homepage": "https://www.nu.nl", "feeds": ["https://www.nu.nl/rss/Algemeen"], "language": "nl", "why": "Largest free Dutch news site.", "paywalled": false, "feed_status": "ok", "domains": ["nu.nl"] },
+        { "name": "RTL Nieuws", "homepage": "https://www.rtlnieuws.nl", "feeds": ["https://www.rtlnieuws.nl/rss.xml"], "language": "nl", "why": "Major commercial newsroom, articles are free.", "paywalled": false, "feed_status": "ok", "domains": ["rtlnieuws.nl"] },
+        { "name": "DutchNews", "homepage": "https://www.dutchnews.nl", "feeds": ["https://www.dutchnews.nl/feed/"], "language": "en", "why": "English-language reporting on the Netherlands.", "paywalled": false, "feed_status": "ok", "domains": ["dutchnews.nl"] },
+        { "name": "NOS Binnenland", "homepage": "https://nos.nl", "feeds": ["https://feeds.nos.nl/nosnieuwsbinnenland"], "language": "nl", "why": "Public broadcaster's domestic desk.", "paywalled": false, "feed_status": "ok", "domains": ["nos.nl"] }
+      ]
+    },
+    {
+      "country": "NL",
+      "topic": "politics",
+      "outlets": [
+        { "name": "NOS", "homepage": "https://nos.nl", "feeds": ["https://feeds.nos.nl/nosnieuwspolitiek"], "language": "nl", "why": "Public broadcaster politics desk.", "paywalled": false, "feed_status": "ok", "domains": ["nos.nl"] },
+        { "name": "NU.nl", "homepage": "https://www.nu.nl", "feeds": ["https://www.nu.nl/rss/Binnenland"], "language": "nl", "why": "Free domestic news.", "paywalled": false, "feed_status": "ok", "domains": ["nu.nl"] },
+        { "name": "NRC", "homepage": "https://www.nrc.nl", "feeds": ["https://www.nrc.nl/rss/"], "language": "nl", "why": "Paper of record. Most articles are paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["nrc.nl"] },
+        { "name": "de Volkskrant", "homepage": "https://www.volkskrant.nl", "feeds": ["https://www.volkskrant.nl/voorpagina/rss.xml"], "language": "nl", "why": "National paper. Most articles are paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["volkskrant.nl"] },
+        { "name": "Trouw", "homepage": "https://www.trouw.nl", "feeds": ["https://www.trouw.nl/voorpagina/rss.xml"], "language": "nl", "why": "National paper. Most articles are paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["trouw.nl"] }
+      ]
+    },
+    {
+      "country": "NL",
+      "topic": "business",
+      "outlets": [
+        { "name": "NOS", "homepage": "https://nos.nl", "feeds": ["https://feeds.nos.nl/nosnieuwseconomie"], "language": "nl", "why": "Public broadcaster economy desk.", "paywalled": false, "feed_status": "ok", "domains": ["nos.nl"] },
+        { "name": "NU.nl", "homepage": "https://www.nu.nl", "feeds": ["https://www.nu.nl/rss/Economie"], "language": "nl", "why": "Free business news.", "paywalled": false, "feed_status": "ok", "domains": ["nu.nl"] },
+        { "name": "RTL Nieuws", "homepage": "https://www.rtlnieuws.nl", "feeds": ["https://www.rtlnieuws.nl/rss.xml"], "language": "nl", "why": "Commercial newsroom, free articles.", "paywalled": false, "feed_status": "ok", "domains": ["rtlnieuws.nl"] },
+        { "name": "NRC", "homepage": "https://www.nrc.nl", "feeds": ["https://www.nrc.nl/rss/"], "language": "nl", "why": "Business coverage. Paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["nrc.nl"] },
+        { "name": "de Volkskrant", "homepage": "https://www.volkskrant.nl", "feeds": ["https://www.volkskrant.nl/voorpagina/rss.xml"], "language": "nl", "why": "Business coverage. Paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["volkskrant.nl"] }
+      ]
+    },
+    {
+      "country": "NL",
+      "topic": "tech",
+      "outlets": [
+        { "name": "NOS", "homepage": "https://nos.nl", "feeds": ["https://feeds.nos.nl/nosnieuwstech"], "language": "nl", "why": "Public broadcaster tech desk.", "paywalled": false, "feed_status": "ok", "domains": ["nos.nl"] },
+        { "name": "NU.nl", "homepage": "https://www.nu.nl", "feeds": ["https://www.nu.nl/rss/Tech"], "language": "nl", "why": "Free tech news.", "paywalled": false, "feed_status": "ok", "domains": ["nu.nl"] }
+      ]
+    },
+    {
+      "country": "NL",
+      "topic": "sport",
+      "outlets": [
+        { "name": "NOS", "homepage": "https://nos.nl", "feeds": ["https://feeds.nos.nl/nossportalgemeen"], "language": "nl", "why": "Public broadcaster sport.", "paywalled": false, "feed_status": "ok", "domains": ["nos.nl"] },
+        { "name": "NU.nl", "homepage": "https://www.nu.nl", "feeds": ["https://www.nu.nl/rss/Sport"], "language": "nl", "why": "Free sport news.", "paywalled": false, "feed_status": "ok", "domains": ["nu.nl"] }
+      ]
+    },
+    {
+      "country": "NL",
+      "topic": "culture",
+      "outlets": [
+        { "name": "NOS", "homepage": "https://nos.nl", "feeds": ["https://feeds.nos.nl/nosnieuwscultuurenmedia"], "language": "nl", "why": "Public broadcaster culture desk.", "paywalled": false, "feed_status": "ok", "domains": ["nos.nl"] }
+      ]
+    },
+    {
+      "country": "GB",
+      "topic": "general",
+      "outlets": [
+        { "name": "BBC", "homepage": "https://www.bbc.co.uk/news", "feeds": ["https://feeds.bbci.co.uk/news/rss.xml"], "language": "en", "why": "British public broadcaster. Free.", "paywalled": false, "feed_status": "ok", "domains": ["bbc.co.uk", "bbc.com"] },
+        { "name": "The Guardian", "homepage": "https://www.theguardian.com", "feeds": ["https://www.theguardian.com/uk-news/rss"], "language": "en", "why": "Free national newsroom.", "paywalled": false, "feed_status": "ok", "domains": ["theguardian.com"] },
+        { "name": "Sky News", "homepage": "https://news.sky.com", "feeds": ["https://feeds.skynews.com/feeds/rss/home.xml"], "language": "en", "why": "Free television news site.", "paywalled": false, "feed_status": "ok", "domains": ["sky.com", "news.sky.com"] },
+        { "name": "The Independent", "homepage": "https://www.independent.co.uk", "feeds": ["https://www.independent.co.uk/news/uk/rss"], "language": "en", "why": "Free UK news site.", "paywalled": false, "feed_status": "ok", "domains": ["independent.co.uk"] },
+        { "name": "BBC UK", "homepage": "https://www.bbc.co.uk/news/uk", "feeds": ["https://feeds.bbci.co.uk/news/uk/rss.xml"], "language": "en", "why": "BBC domestic desk.", "paywalled": false, "feed_status": "ok", "domains": ["bbc.co.uk", "bbc.com"] }
+      ]
+    },
+    {
+      "country": "GB",
+      "topic": "politics",
+      "outlets": [
+        { "name": "BBC", "homepage": "https://www.bbc.co.uk/news/politics", "feeds": ["https://feeds.bbci.co.uk/news/politics/rss.xml"], "language": "en", "why": "BBC politics desk.", "paywalled": false, "feed_status": "ok", "domains": ["bbc.co.uk", "bbc.com"] },
+        { "name": "The Guardian", "homepage": "https://www.theguardian.com/politics", "feeds": ["https://www.theguardian.com/politics/rss"], "language": "en", "why": "Free politics coverage.", "paywalled": false, "feed_status": "ok", "domains": ["theguardian.com"] },
+        { "name": "Sky News", "homepage": "https://news.sky.com", "feeds": ["https://feeds.skynews.com/feeds/rss/politics.xml"], "language": "en", "why": "Free politics desk.", "paywalled": false, "feed_status": "ok", "domains": ["sky.com", "news.sky.com"] }
+      ]
+    },
+    {
+      "country": "GB",
+      "topic": "business",
+      "outlets": [
+        { "name": "BBC", "homepage": "https://www.bbc.co.uk/news/business", "feeds": ["https://feeds.bbci.co.uk/news/business/rss.xml"], "language": "en", "why": "BBC business desk, free.", "paywalled": false, "feed_status": "ok", "domains": ["bbc.co.uk", "bbc.com"] },
+        { "name": "The Guardian", "homepage": "https://www.theguardian.com/business", "feeds": ["https://www.theguardian.com/business/rss"], "language": "en", "why": "Free business coverage.", "paywalled": false, "feed_status": "ok", "domains": ["theguardian.com"] },
+        { "name": "Sky News", "homepage": "https://news.sky.com", "feeds": ["https://feeds.skynews.com/feeds/rss/business.xml"], "language": "en", "why": "Free business desk.", "paywalled": false, "feed_status": "ok", "domains": ["sky.com", "news.sky.com"] },
+        { "name": "Financial Times", "homepage": "https://www.ft.com", "feeds": ["https://www.ft.com/rss/home"], "language": "en", "why": "The business paper. Almost every article is paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["ft.com"] }
+      ]
+    },
+    {
+      "country": "GB",
+      "topic": "tech",
+      "outlets": [
+        { "name": "BBC", "homepage": "https://www.bbc.co.uk/news/technology", "feeds": ["https://feeds.bbci.co.uk/news/technology/rss.xml"], "language": "en", "why": "BBC technology desk.", "paywalled": false, "feed_status": "ok", "domains": ["bbc.co.uk", "bbc.com"] },
+        { "name": "The Guardian", "homepage": "https://www.theguardian.com/technology", "feeds": ["https://www.theguardian.com/technology/rss"], "language": "en", "why": "Free technology coverage.", "paywalled": false, "feed_status": "ok", "domains": ["theguardian.com"] },
+        { "name": "Sky News", "homepage": "https://news.sky.com", "feeds": ["https://feeds.skynews.com/feeds/rss/technology.xml"], "language": "en", "why": "Free technology desk.", "paywalled": false, "feed_status": "ok", "domains": ["sky.com", "news.sky.com"] }
+      ]
+    },
+    {
+      "country": "GB",
+      "topic": "science",
+      "outlets": [
+        { "name": "BBC", "homepage": "https://www.bbc.co.uk/news/science_and_environment", "feeds": ["https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"], "language": "en", "why": "BBC science and environment desk.", "paywalled": false, "feed_status": "ok", "domains": ["bbc.co.uk", "bbc.com"] },
+        { "name": "The Guardian", "homepage": "https://www.theguardian.com/science", "feeds": ["https://www.theguardian.com/science/rss"], "language": "en", "why": "Free science coverage.", "paywalled": false, "feed_status": "ok", "domains": ["theguardian.com"] }
+      ]
+    },
+    {
+      "country": "GB",
+      "topic": "sport",
+      "outlets": [
+        { "name": "BBC Sport", "homepage": "https://www.bbc.co.uk/sport", "feeds": ["https://feeds.bbci.co.uk/sport/rss.xml"], "language": "en", "why": "BBC sport, free.", "paywalled": false, "feed_status": "ok", "domains": ["bbc.co.uk", "bbc.com"] },
+        { "name": "The Guardian", "homepage": "https://www.theguardian.com/sport", "feeds": ["https://www.theguardian.com/sport/rss"], "language": "en", "why": "Free sport coverage.", "paywalled": false, "feed_status": "ok", "domains": ["theguardian.com"] }
+      ]
+    },
+    {
+      "country": "GB",
+      "topic": "culture",
+      "outlets": [
+        { "name": "BBC", "homepage": "https://www.bbc.co.uk/news/entertainment_and_arts", "feeds": ["https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"], "language": "en", "why": "BBC arts and entertainment desk.", "paywalled": false, "feed_status": "ok", "domains": ["bbc.co.uk", "bbc.com"] },
+        { "name": "The Guardian", "homepage": "https://www.theguardian.com/culture", "feeds": ["https://www.theguardian.com/culture/rss"], "language": "en", "why": "Free culture coverage.", "paywalled": false, "feed_status": "ok", "domains": ["theguardian.com"] }
+      ]
+    },
+    {
+      "country": "INT",
+      "topic": "general",
+      "outlets": [
+        { "name": "BBC World", "homepage": "https://www.bbc.co.uk/news/world", "feeds": ["https://feeds.bbci.co.uk/news/world/rss.xml"], "language": "en", "why": "Public world desk. Reuters and AP do not offer a free feed, so this is the wire substitute.", "paywalled": false, "feed_status": "ok", "domains": ["bbc.co.uk", "bbc.com"] },
+        { "name": "DW", "homepage": "https://www.dw.com", "feeds": ["https://rss.dw.com/rdf/rss-en-all"], "language": "en", "why": "German public international broadcaster, in English.", "paywalled": false, "feed_status": "ok", "domains": ["dw.com"] },
+        { "name": "DW World", "homepage": "https://www.dw.com", "feeds": ["https://rss.dw.com/rdf/rss-en-world"], "language": "en", "why": "DW's world desk.", "paywalled": false, "feed_status": "ok", "domains": ["dw.com"] },
+        { "name": "The Guardian", "homepage": "https://www.theguardian.com/world", "feeds": ["https://www.theguardian.com/world/rss"], "language": "en", "why": "Free international reporting.", "paywalled": false, "feed_status": "ok", "domains": ["theguardian.com"] },
+        { "name": "tagesschau", "homepage": "https://www.tagesschau.de", "feeds": ["https://www.tagesschau.de/ausland/index~rss2.xml"], "language": "de", "why": "ARD world desk, for German listeners.", "paywalled": false, "feed_status": "ok", "domains": ["tagesschau.de"] }
+      ]
+    }
+  ]
+}

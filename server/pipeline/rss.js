@@ -1,5 +1,7 @@
-// Read a handful of public news feeds. The text we keep is the feed's own
-// summary, so the checker can look for a quote without scraping the full site.
+// Read feeds from the trusted registry. Full article pages are fetched only
+// when fetchIfAllowed says the domain is on the list for this question.
+
+import { domainAllowed } from './registry.js';
 
 export const FEEDS = [
   { url: 'https://www.ndr.de/nachrichten/hamburg/index-rss.xml', publication: 'NDR Hamburg' },
@@ -77,6 +79,12 @@ export function htmlToText(html) {
     .trim();
 }
 
+// Returns '' without calling the network when the page is not on an allowed domain.
+export async function fetchIfAllowed(url, domains, fetchImpl = fetch) {
+  if (!domainAllowed(url, domains)) return '';
+  return readPage(url, fetchImpl);
+}
+
 export async function readPage(url, fetchImpl = fetch) {
   try {
     const response = await fetchImpl(url, {
@@ -107,12 +115,17 @@ export async function loadSearch(query, language, fetchImpl = fetch) {
   }
 }
 
-export async function loadFeeds(fetchImpl = fetch) {
-  const batches = await Promise.all(FEEDS.map(async feed => {
+// feedUrls + outlet: read only that outlet. With no arguments, the three
+// original feeds are used by older tests.
+export async function loadFeeds(fetchImpl = fetch, feedUrls = null, outlet = null) {
+  const jobs = feedUrls
+    ? feedUrls.map(url => ({ url, publication: outlet.name, language: outlet.language || 'en' }))
+    : FEEDS.map(feed => ({ ...feed, language: feed.publication === 'BBC' ? 'en' : 'de' }));
+  const batches = await Promise.all(jobs.map(async feed => {
     try {
       const response = await fetchImpl(feed.url, { headers: { 'User-Agent': 'LiquidBriefing/0.1' } });
       if (!response.ok) return [];
-      return parseFeed(await response.text(), feed.publication);
+      return parseFeed(await response.text(), feed.publication).map(item => ({ ...item, language: feed.language }));
     } catch {
       return [];
     }

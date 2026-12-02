@@ -74,6 +74,28 @@ export async function searchWeb(apiKey, question, language) {
   return Array.isArray(parsed.articles) ? parsed.articles : [];
 }
 
+const TOPICS = ['general', 'politics', 'business', 'tech', 'science', 'sport', 'culture', 'local'];
+
+// The small model only chooses a shelf in the registry. It does not search.
+export async function understandQuestion(apiKey, question, language) {
+  const model = process.env.OPENAI_EXTRACT_MODEL || 'gpt-5-mini';
+  try {
+    const parsed = await chatJson(apiKey, model, [
+      'Classify a news question. Reply with JSON only: {"country":"DE|NL|GB|INT","region":"Hamburg or empty","topic":"general|politics|business|tech|science|sport|culture|local"}.',
+      'Use DE for Germany, NL for the Netherlands, GB for the United Kingdom, INT only when the question is clearly worldwide and names no country.',
+      'Use local and region Hamburg when the question is about that city.',
+      `The listener's language code is ${language}. Use it only when the question names no place.`,
+    ].join(' '), question || 'the news today', 300);
+    return {
+      country: ['DE', 'NL', 'GB', 'INT'].includes(parsed.country) ? parsed.country : null,
+      region: parsed.region === 'Hamburg' ? 'Hamburg' : null,
+      topic: TOPICS.includes(parsed.topic) ? parsed.topic : null,
+    };
+  } catch {
+    return { country: null, region: null, topic: null };
+  }
+}
+
 export async function writeScript(apiKey, { language, name, minWords, maxWords, claims }) {
   const model = process.env.OPENAI_WRITER_MODEL || 'gpt-5-mini';
   const langName = { en: 'English', de: 'German', nl: 'Dutch' }[language] || 'English';
