@@ -68,7 +68,7 @@ Then open http://localhost:3000, choose **Try the sample briefing**, and press t
 
 Open http://localhost:3000/check to try the checker. The box starts filled with the Norland article and one honest claim. Press **Check claims**. Change the quote to a paraphrase and press it again. The paraphrase must be rejected.
 
-To add keys, duplicate `.env.example`, name the copy `.env`, and paste each key after the `=` on `OPENAI_API_KEY` and `ELEVENLABS_API_KEY`. No quotes. Save the file. The sample briefing does not read those keys yet. Supabase lines can stay empty. Restart `npm start` after any change to `.env`. The service role key, if you add one later, must not go in the page or in chat.
+Paste only the OpenAI and ElevenLabs keys into `.env`. The Supabase address and public key are already filled in, and the page uses that same project when those lines are left empty. Login works with that. The service role key stays blank until you copy it from the Supabase dashboard. The sample briefing does not call OpenAI or ElevenLabs yet. Restart `npm start` after any change to `.env`.
 
 ## What the tests are guarding
 

@@ -16,8 +16,13 @@ style.textContent = base + '\n' + extra;
 document.head.appendChild(style);
 document.body.insertAdjacentHTML('afterbegin', body);
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+// The hackathon project. These two values are public by design (they are already
+// in the GitHub Pages page). A listener still only sees their own rows.
+// If .env leaves the Supabase lines empty, login uses this project.
+const DEFAULT_SUPABASE_URL = 'https://vceblqjzqcfkqzzvehps.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_bpH24kOPE1aSiS389x5Oqw_tHQNYYmr';
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || DEFAULT_SUPABASE_URL;
+const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY;
 const source = app
   .replace('/*__I18N__*/', () => i18n)
   .replace('/*__DEWEY__*/', () => dewey)
