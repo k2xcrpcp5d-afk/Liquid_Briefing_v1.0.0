@@ -68,7 +68,7 @@ Then open http://localhost:3000, choose **Try the sample briefing**, and press t
 
 Open http://localhost:3000/check to try the checker. The box starts filled with the Norland article and one honest claim. Press **Check claims**. Change the quote to a paraphrase and press it again. The paraphrase must be rejected.
 
-Paste only the OpenAI and ElevenLabs keys into `.env`. The Supabase address and public key are already filled in, and the page uses that same project when those lines are left empty. Login works with that. The service role key stays blank until you copy it from the Supabase dashboard. The sample briefing does not call OpenAI or ElevenLabs yet. Restart `npm start` after any change to `.env`.
+Paste the OpenAI and ElevenLabs keys into `.env`, save, and restart `npm start`. With both keys filled in, **Start briefing** reads NDR Hamburg, tagesschau and BBC, keeps only sentences the checker can tie to a quote, and speaks them with Pip's voice. That spends a little credit. Each server run stops after 8 real episodes. Leave either key empty and the button plays the saved sample instead. The Supabase address is already filled in. Login works without the service role key.
 
 ## What the tests are guarding
 
@@ -81,6 +81,6 @@ Paste only the OpenAI and ElevenLabs keys into `.env`. The Supabase address and 
 
 The live n8n account was not changed by this work. Its start address is still public, and anyone who opens the GitHub Pages site can spend OpenAI and ElevenLabs credit. In the n8n editor, unpublish or switch off the workflow that owns `lb-start` (and, while you are there, `lb-status` and `lb-audio`) until you are ready to demo the old site. This repository cannot do that for you.
 
-## What week 3 will add
+## A real episode
 
-A typed question will search a real news source, run this same checker, write a script, and only then call ElevenLabs. Until that exists, the button is honest: it plays a sample and says so.
+Type a question such as "Was gibt es Neues in Hamburg?" and press start. Wait while the steps move. The player then shows only sentences that survived the checker, each with **Read the article**. If nothing in the feeds could be checked, Pip says so instead of inventing a story. The sound is a real ElevenLabs voice when the keys are set. The saved sample tone is only used when a key is missing.

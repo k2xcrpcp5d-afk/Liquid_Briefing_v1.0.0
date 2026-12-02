@@ -4,6 +4,9 @@
 // job is also written to the jobs table. The service key stays on the server.
 import crypto from 'node:crypto';
 import { sampleResult } from './sample-episode.js';
+import { hasModelKeys, runEpisode } from './pipeline/episode.js';
+
+let realEpisodes = 0;
 
 const jobs = new Map();
 
@@ -19,10 +22,16 @@ const STAGES = [
 
 const delay = ms => new Promise(r => setTimeout(r, ms));
 
-function listenerName(body) {
-  const profile = body && body.profile && body.profile.profile;
-  const name = profile && profile.display_name;
-  return String(name || 'Ada').slice(0, 30);
+function requestFrom(body) {
+  const wrapped = (body && body.profile) || {};
+  const account = wrapped.profile || wrapped;
+  const today = wrapped.today || {};
+  const language = ['en', 'de', 'nl'].includes(today.language) ? today.language : account.language;
+  return {
+    name: String(account.display_name || 'Ada').slice(0, 30),
+    question: String((body && body.question) || today.question || '').slice(0, 400),
+    language: ['en', 'de', 'nl'].includes(language) ? language : 'en',
+  };
 }
 
 // The page sends "Authorization: Bearer <token>". We only read the user id
@@ -101,8 +110,18 @@ export function createJob(body, authHeader) {
     created_at: new Date().toISOString(),
   };
   jobs.set(id, job);
-  // Don't make the request wait. The page polls.
-  runSample(job, listenerName(body)).catch(err => {
+  const request = requestFrom(body);
+  // Tests set SAMPLE_INSTANT so they never call OpenAI or ElevenLabs.
+  const real = process.env.SAMPLE_INSTANT !== '1' && hasModelKeys();
+  const limit = Number(process.env.MAX_REAL_EPISODES || 8);
+  if (real && realEpisodes >= limit) {
+    job.status = 'error';
+    job.error = `Stopped after ${limit} real episodes so a test cannot keep spending credit.`;
+    return job;
+  }
+  if (real) realEpisodes += 1;
+  const run = real ? runEpisode(job, request) : runSample(job, request.name);
+  run.catch(err => {
     job.status = 'error';
     job.error = err.message;
   });

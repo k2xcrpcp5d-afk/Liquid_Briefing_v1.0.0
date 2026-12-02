@@ -34,7 +34,7 @@ export async function createApp({ frontend = true } = {}) {
       return res.status(404).type('text/plain').send('No audio for this job yet.');
     }
     res.set('Content-Type', 'audio/mpeg');
-    res.send(sampleAudio());
+    res.send(job.audio || sampleAudio());
   });
 
   app.get('/check', (_req, res) => {

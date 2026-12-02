@@ -100,7 +100,7 @@ export function validateClaims(article, rawClaims, storyId = 'sty_local') {
 
     // Every number in the sentence must sit in the quote itself.
     // A figure that appears in a different paragraph of the same article does not count.
-    const sNum = extractNumbers(statement, 'en');
+    const sNum = extractNumbers(statement, language);
     const qNum = extractNumbers(quote, language);
     for (const n of sNum.nums) {
       if (n.isYear) continue;
