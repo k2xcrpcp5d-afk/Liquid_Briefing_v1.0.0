@@ -52,10 +52,13 @@ export async function searchWeb(apiKey, question, language) {
     body: JSON.stringify({
       model,
       tools: [{ type: 'web_search' }],
+      // One lookup. Extra searches add seconds and about a cent each, and the host only needs a few findings.
+      max_tool_calls: 1,
+      reasoning: { effort: 'low' },
       instructions: [
-        `Find recent news that answers the listener. Today is ${new Date().toISOString().slice(0, 10)}. Search widely, not one site.`,
+        `Find recent news that answers the listener. Today is ${new Date().toISOString().slice(0, 10)}. One search is enough.`,
         'Reply with JSON only: {"articles":[{"title":"","url":"","publisher":"","quotes":["one or two exact sentences copied from the article"]}]}',
-        'Collect about 8 articles from different outlets. Each quote must be verbatim from that page and must contain any number you would mention.',
+        'Collect about 4 articles. Each quote must be verbatim from that page and must contain any number you would mention.',
         `Prefer ${language === 'de' ? 'German' : language === 'nl' ? 'Dutch' : 'English'} sources when they exist.`,
       ].join(' '),
       input: question || 'What is the most important news today?',

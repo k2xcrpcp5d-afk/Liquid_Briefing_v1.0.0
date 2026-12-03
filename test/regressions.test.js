@@ -5,11 +5,17 @@ import assert from 'node:assert/strict';
 import { createApp } from '../server/app.js';
 import { requestFrom } from '../server/jobs.js';
 import { lengthMentionOk, minutesAsked, statedMinutes } from '../server/pipeline/fill.js';
-import { memoryNote, needsTopic, reviewBriefingLine } from '../server/pipeline/briefing.js';
+import { memoryNote, needsTopic, reviewBriefingLine, shouldSearch } from '../server/pipeline/briefing.js';
 import { loadRegistry } from '../server/pipeline/registry.js';
 import { loadTopicShelves, textMatchesShelf } from '../server/pipeline/scout.js';
 
 const quote = 'SpaceX said the Starship vehicle completed a flight test from the Texas coast after the countdown.';
+
+test('a full topic shelf skips the paid web search', () => {
+  assert.equal(shouldSearch(true, 4), false);
+  assert.equal(shouldSearch(true, 3), true);
+  assert.equal(shouldSearch(false, 8), true);
+});
 
 test('a past SpaceX briefing is remembered and the introduction is skipped', () => {
   const first = memoryNote('What happened with SpaceX last week?', [], '');

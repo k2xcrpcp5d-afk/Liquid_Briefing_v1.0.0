@@ -139,6 +139,15 @@ export function remember(question, history) {
   };
 }
 
+// A topic shelf with a few stories is enough for a 3 minute briefing.
+// The paid web search is only for questions that shelf cannot cover.
+export const ENOUGH_FINDINGS = 4;
+export const SEARCH_BUDGET_MS = 8000;
+
+export function shouldSearch(hasShelf, findingCount) {
+  return !hasShelf || findingCount < ENOUGH_FINDINGS;
+}
+
 export function memoryNote(question, history, listener) {
   const recalled = remember(question, history);
   const familiar = recalled.familiar || knowsTopic(question, listener);

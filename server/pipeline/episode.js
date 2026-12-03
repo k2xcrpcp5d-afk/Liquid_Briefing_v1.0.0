@@ -10,7 +10,7 @@ import { speak } from './voice.js';
 import { loadTopicShelves, matchTopicShelf, textMatchesShelf } from './scout.js';
 import { fetchOfficialPosts } from './social.js';
 import { WORDS_PER_SECOND, coverageNote, lengthMentionOk, minutesAsked, scriptText, secondsOf, trimToMax, wordCount } from './fill.js';
-import { askCopy, claimsFromItems, claimsFromQuotes, hostStyle, memoryNote, needsTopic, reviewBriefingLine, topicAnchors } from './briefing.js';
+import { askCopy, claimsFromItems, claimsFromQuotes, hostStyle, memoryNote, needsTopic, reviewBriefingLine, SEARCH_BUDGET_MS, shouldSearch, topicAnchors } from './briefing.js';
 const NONE = {
   en: names => `I checked ${names}. None of those outlets had a sentence I could verify for this question.`,
   de: names => `Ich habe ${names} gelesen. Darin war kein Satz, den ich fuer diese Frage belegen konnte.`,
@@ -119,13 +119,6 @@ export async function runEpisode(job, request) {
   logTiming('routing', timings.routing_ms);
 
   setStage(job, 'reading', 0.3);
-  const searchStarted = Date.now();
-  let webClaims = [];
-  try { webClaims = claimsFromQuotes(await searchWeb(apiKey, question, language)); }
-  catch (error) { job.note = error.message; }
-  timings.web_search_ms = Date.now() - searchStarted;
-  logTiming('web search', timings.web_search_ms);
-
   const outlets = topicMatch.shelf ? topicMatch.shelf.outlets : [];
   const checkedNames = outlets.map(outlet => outlet.name);
   const feedStarted = Date.now();
@@ -134,10 +127,20 @@ export async function runEpisode(job, request) {
   if (topicMatch.shelf) feedItems = feedItems.filter(item => textMatchesShelf(`${item.title} ${item.text_content}`, topicMatch.shelf));
   timings.feed_fetch_ms = Date.now() - feedStarted;
   logTiming('feed fetch', timings.feed_fetch_ms);
-  let claims = dedupeClaims([
-    ...webClaims,
-    ...claimsFromItems(pickArticles(feedItems, question, 8)),
-  ]);
+  let claims = claimsFromItems(pickArticles(feedItems, question, 5));
+  const searchStarted = Date.now();
+  if (shouldSearch(Boolean(topicMatch.shelf), claims.length)) {
+    try {
+      const articles = await Promise.race([
+        searchWeb(apiKey, question, language),
+        new Promise(resolve => setTimeout(() => resolve([]), SEARCH_BUDGET_MS)),
+      ]);
+      claims = dedupeClaims([...claims, ...claimsFromQuotes(articles)]);
+    } catch (error) { job.note = error.message; }
+  }
+  timings.web_search_ms = Date.now() - searchStarted;
+  logTiming('web search', timings.web_search_ms);
+  claims = claims.slice(0, 5);
   job.scout = topicMatch.shelf
     ? { triggered: true, decided_by: 'curated-shelf', shelf: topicMatch.shelf.id, accepted: checkedNames, rejected: [], skipped: topicMatch.shelf.unavailable || [] }
     : { triggered: false, decided_by: 'open-web', shelf: null, accepted: [], rejected: [], skipped: [] };
