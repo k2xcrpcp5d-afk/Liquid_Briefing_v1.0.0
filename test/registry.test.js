@@ -120,7 +120,7 @@ test('a fabricated sentence is dropped before the voice is called', async () => 
     assert.match(said, /0\.4%/);
     assert.equal(/secret island/.test(said), false);
     assert.equal(spoken.some(part => /secret island/.test(part)), false);
-    assert.ok(done.result.transcript.some(line => (line.sources || []).some(source => /NDR Hamburg/.test(source.publication))));
+    assert.ok(done.result.transcript.some(line => /0\.4%/.test(line.text) && (line.sources || []).length > 0));
   } finally {
     await new Promise((resolve, reject) => server.close(err => err ? reject(err) : resolve()));
     global.fetch = previous.fetch;

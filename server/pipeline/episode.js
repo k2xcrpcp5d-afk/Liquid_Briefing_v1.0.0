@@ -4,7 +4,7 @@
 // words. Numbers, quotations, and fresh events have to be in those findings.
 // A country headline about something else is never used to fill the time.
 
-import { loadFeeds, pickArticles } from './rss.js';
+import { loadFeeds, loadSearch, pickArticles } from './rss.js';
 import { searchWeb, writeScript } from './openai.js';
 import { speak } from './voice.js';
 import { loadTopicShelves, matchTopicShelf, textMatchesShelf } from './scout.js';
@@ -128,6 +128,17 @@ export async function runEpisode(job, request) {
   logTiming('feed fetch', timings.feed_fetch_ms);
   let claims = claimsFromItems(pickArticles(feedItems, question, 5));
   const searchStarted = Date.now();
+  if (shouldSearch(question, claims)) {
+    // Any subject, not only the shelves. The question itself is the search.
+    const news = await Promise.race([
+      loadSearch(question, language),
+      new Promise(resolve => setTimeout(() => resolve([]), SEARCH_BUDGET_MS)),
+    ]);
+    if (news.length) {
+      console.log(`[briefing] news search items ${news.length}`);
+      claims = dedupeClaims([...claims, ...claimsFromItems(news.slice(0, 5))]);
+    }
+  }
   if (shouldSearch(question, claims)) {
     // A subject the feeds do not mention has nowhere else to come from.
     // Eight seconds was cutting that search off before it returned.
