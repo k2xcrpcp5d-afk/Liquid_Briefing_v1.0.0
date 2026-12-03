@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createApp } from '../server/app.js';
 import { requestFrom } from '../server/jobs.js';
 import { lengthMentionOk, minutesAsked, statedMinutes } from '../server/pipeline/fill.js';
-import { memoryNote, needsTopic, reviewBriefingLine, shouldSearch } from '../server/pipeline/briefing.js';
+import { articlesFromSearchText, memoryNote, needsTopic, reviewBriefingLine, shouldSearch } from '../server/pipeline/briefing.js';
 import { loadRegistry } from '../server/pipeline/registry.js';
 import { loadTopicShelves, textMatchesShelf } from '../server/pipeline/scout.js';
 
@@ -23,6 +23,15 @@ test('one invented number does not throw away the rest of the briefing', () => {
   assert.match(verdict.text, /faster launch cadence/);
   assert.equal(/11/.test(verdict.text), false);
   assert.match(verdict.text, /next days/);
+});
+
+test('a prose search answer about the Cybercab is kept', () => {
+  const prose = 'Tesla showed the Cybercab in Texas. The company said the robotaxi has no steering wheel and is meant to enter limited service next year.';
+  const articles = articlesFromSearchText(prose);
+  assert.equal(articles.length, 1);
+  assert.match(articles[0].quotes[0], /Cybercab/);
+  const fenced = articlesFromSearchText('```json\n{"articles":[{"title":"Cab","url":"https://example.com/cab","publisher":"Wire","quotes":["The Cybercab has no wheel."] }]}\n```');
+  assert.equal(fenced[0].publisher, 'Wire');
 });
 
 test('cybercab still searches when the shelf stories are about something else', () => {

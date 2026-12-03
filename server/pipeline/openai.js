@@ -1,6 +1,8 @@
 // One call to OpenAI. The key is read from the environment on the server.
 // It is never sent to the browser.
 
+import { articlesFromSearchText } from './briefing.js';
+
 async function chatJson(apiKey, model, system, user, maxTokens) {
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
@@ -52,9 +54,6 @@ export async function searchWeb(apiKey, question, language) {
     body: JSON.stringify({
       model,
       tools: [{ type: 'web_search' }],
-      // One lookup. Extra searches add seconds and about a cent each, and the host only needs a few findings.
-      max_tool_calls: 1,
-      reasoning: { effort: 'low' },
       instructions: [
         `Find recent news that answers the listener. Today is ${new Date().toISOString().slice(0, 10)}. One search is enough.`,
         'Reply with JSON only: {"articles":[{"title":"","url":"","publisher":"","quotes":["one or two exact sentences copied from the article"]}]}',
@@ -74,9 +73,7 @@ export async function searchWeb(apiKey, question, language) {
     if (item.type !== 'message') continue;
     for (const part of item.content || []) if (part.type === 'output_text') text += part.text || '';
   }
-  let parsed;
-  try { parsed = JSON.parse(text || '{}'); } catch { parsed = {}; }
-  return Array.isArray(parsed.articles) ? parsed.articles : [];
+  return articlesFromSearchText(text);
 }
 
 const TOPICS = ['general', 'politics', 'business', 'tech', 'science', 'sport', 'culture', 'local'];

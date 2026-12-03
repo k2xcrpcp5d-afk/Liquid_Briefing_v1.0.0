@@ -10,7 +10,7 @@ import { speak } from './voice.js';
 import { loadTopicShelves, matchTopicShelf, textMatchesShelf } from './scout.js';
 import { fetchOfficialPosts } from './social.js';
 import { WORDS_PER_SECOND, coverageNote, lengthMentionOk, minutesAsked, scriptText, secondsOf, trimToMax, wordCount } from './fill.js';
-import { askCopy, claimsFromItems, claimsFromQuotes, hostStyle, memoryNote, needsTopic, reviewBriefingLine, SEARCH_BUDGET_MS, shouldSearch, topicAnchors } from './briefing.js';
+import { askCopy, claimsFromItems, claimsFromQuotes, findingsAbout, hostStyle, memoryNote, needsTopic, reviewBriefingLine, SEARCH_BUDGET_MS, shouldSearch, topicAnchors } from './briefing.js';
 const NONE = {
   en: names => `I checked ${names}. None of those outlets had a sentence I could verify for this question.`,
   de: names => `Ich habe ${names} gelesen. Darin war kein Satz, den ich fuer diese Frage belegen konnte.`,
@@ -133,13 +133,24 @@ export async function runEpisode(job, request) {
   let claims = claimsFromItems(pickArticles(feedItems, question, 5));
   const searchStarted = Date.now();
   if (shouldSearch(question, claims)) {
+    // A subject the feeds do not mention has nowhere else to come from.
+    // Eight seconds was cutting that search off before it returned.
+    const budget = findingsAbout(question, claims) === 0 ? 20000 : SEARCH_BUDGET_MS;
     try {
       const articles = await Promise.race([
         searchWeb(apiKey, question, language),
-        new Promise(resolve => setTimeout(() => resolve([]), SEARCH_BUDGET_MS)),
+        new Promise(resolve => setTimeout(() => resolve(null), budget)),
       ]);
-      claims = dedupeClaims([...claims, ...claimsFromQuotes(articles)]);
-    } catch (error) { job.note = error.message; }
+      if (articles == null) console.log('[briefing] web search timed out');
+      else {
+        const found = claimsFromQuotes(articles);
+        console.log(`[briefing] web search findings ${found.length}`);
+        claims = dedupeClaims([...claims, ...found]);
+      }
+    } catch (error) {
+      job.note = error.message;
+      console.log('[briefing] web search failed:', error.message);
+    }
   }
   timings.web_search_ms = Date.now() - searchStarted;
   logTiming('web search', timings.web_search_ms);

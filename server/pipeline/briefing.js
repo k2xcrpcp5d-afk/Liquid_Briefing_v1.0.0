@@ -105,6 +105,25 @@ export function reviewBriefingLine(line, { claimsById = {}, anchors = [], claims
   };
 }
 
+// The search often answers in sentences, or wraps the JSON in a code fence.
+// Either shape has to become findings, or a Cybercab question comes back empty.
+export function articlesFromSearchText(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return [];
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const body = fenced ? fenced[1] : raw;
+  const start = body.indexOf('{');
+  const end = body.lastIndexOf('}');
+  if (start >= 0 && end > start) {
+    try {
+      const parsed = JSON.parse(body.slice(start, end + 1));
+      if (Array.isArray(parsed.articles)) return parsed.articles;
+    } catch { /* the model wrote prose */ }
+  }
+  if (raw.length < 80) return [];
+  return [{ title: 'Web search', publisher: 'Web', url: '', quotes: [raw.slice(0, 600)] }];
+}
+
 export function claimsFromQuotes(articles) {
   const claims = [];
   for (const article of articles || []) {
