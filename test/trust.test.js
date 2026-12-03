@@ -6,7 +6,7 @@ import { domainAllowed, keepTrusted, mergeDomains, untrustedReason, webAddress }
 import { loadSearch, parseFeed } from '../server/pipeline/rss.js';
 import { runEpisode, vettedDomains } from '../server/pipeline/episode.js';
 import { searchWeb } from '../server/pipeline/openai.js';
-import { articlesFromSearchText, claimsFromQuotes } from '../server/pipeline/briefing.js';
+import { articlesFromSearchText, claimsFromQuotes, findingsAbout, knowsTopic, mentions, shouldSearch, topicAnchors } from '../server/pipeline/briefing.js';
 import { loadTopicShelves } from '../server/pipeline/scout.js';
 
 // Runs one real episode with every outside call replaced. routes maps an address
@@ -334,6 +334,35 @@ test('when no trusted outlet has anything, the listener is told so plainly', asy
   assert.equal(/evil|open web/i.test(job.result.transcript[0].text), false);
   assert.equal(job.result.disclosure, 'No trusted outlet had anything on this question, so no fact was reported.');
   assert.deepEqual(job.result.script_checks.sources_checked, []);
+});
+
+test("'NASA Mars news' counts the findings about NASA and Mars", () => {
+  const anchors = topicAnchors('NASA Mars news');
+  assert.ok(anchors.includes('nasa') && anchors.includes('mars'), anchors.join(', '));
+  assert.equal(anchors.includes('news'), false);
+  const rover = { statement: "Nasa's Mars rover found a layered rock in Jezero crater, the agency said." };
+  // Before, both words were too short to count: 0 findings, so a paid web search with a 20 second budget, every time.
+  assert.equal(findingsAbout('NASA Mars news', [rover, rover, rover, rover]), 4);
+  assert.equal(shouldSearch('NASA Mars news', [rover, rover, rover, rover]), false);
+  assert.equal(knowsTopic('NASA Mars news', 'Follows: NASA, space.'), true);
+});
+
+test('short names count, but stopwords and look-alikes do not', () => {
+  const anchors = topicAnchors('What is new with the ECB, AI and the EU in Iran?');
+  for (const word of ['ecb', 'ai', 'eu', 'iran']) assert.ok(anchors.includes(word), word);
+  for (const word of ['what', 'is', 'new', 'with', 'the', 'and', 'in']) assert.equal(anchors.includes(word), false, word);
+  assert.deepEqual(topicAnchors('What Is The News'), []);
+  assert.deepEqual(topicAnchors('Was gibt es Neues bei der EZB?').filter(word => word.length < 5), ['EZB'.toLowerCase()]);
+  // A short anchor is a word of its own: "ai" is not in "said" or "rain", "eu" is not in "Europe".
+  assert.equal(findingsAbout('AI news', [{ statement: 'The minister said the rain will stop by Friday afternoon.' }]), 0);
+  assert.equal(findingsAbout('EU news', [{ statement: 'Europe faces a neutral outlook, Reuters reported on Friday.' }]), 0);
+  assert.equal(findingsAbout('AI news', [{ statement: "OpenAI's rivals say AI chips are scarce this quarter." }]), 1);
+  // "US" and "IT" are names only in capitals, so the pronouns do not count.
+  assert.deepEqual(topicAnchors('IT jobs in the US').filter(word => word.length < 5), ['IT', 'US']);
+  assert.equal(mentions('They told us it was over.', 'US'), false);
+  assert.equal(mentions('The US economy grew in the third quarter.', 'US'), true);
+  // Long words still match inside longer ones, as before.
+  assert.equal(mentions('Two rockets launched from Florida.', 'rocket'), true);
 });
 
 test('a quote becomes a finding only with an http(s) link', () => {
