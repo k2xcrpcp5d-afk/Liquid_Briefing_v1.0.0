@@ -31,6 +31,17 @@ export function topicAnchors(question) {
   return [...new Set(String(question || '').toLowerCase().split(/[^a-z0-9äöüß]+/).filter(word => word.length > 4 && !STOP.has(word)))];
 }
 
+// The subject is whatever was asked, plus the words in what we found about it.
+// A shelf of rockets must not be required for a briefing to stay on topic.
+export function topicWords(question, claims) {
+  const words = new Set(topicAnchors(question));
+  for (const claim of claims || []) {
+    const blob = `${claim.statement || ''} ${claim.internal ? claim.internal.evidence_quote : ''}`;
+    for (const word of topicAnchors(blob)) words.add(word);
+  }
+  return [...words];
+}
+
 function otherSubject(text) {
   return /\b(today|yesterday|tomorrow|announced|launched|elected|resigned|demanded|bought|killed|closed|opened|rose|fell|voted)\b/i.test(text);
 }

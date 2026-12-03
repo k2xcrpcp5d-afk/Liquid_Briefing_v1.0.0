@@ -10,7 +10,7 @@ import { speak } from './voice.js';
 import { loadTopicShelves, matchTopicShelf, textMatchesShelf } from './scout.js';
 import { fetchOfficialPosts } from './social.js';
 import { WORDS_PER_SECOND, coverageNote, lengthMentionOk, minutesAsked, scriptText, secondsOf, trimToMax, wordCount } from './fill.js';
-import { askCopy, claimsFromItems, claimsFromQuotes, findingsAbout, hostStyle, memoryNote, needsTopic, reviewBriefingLine, SEARCH_BUDGET_MS, shouldSearch, topicAnchors } from './briefing.js';
+import { askCopy, claimsFromItems, claimsFromQuotes, findingsAbout, hostStyle, memoryNote, needsTopic, reviewBriefingLine, SEARCH_BUDGET_MS, shouldSearch, topicWords } from './briefing.js';
 const NONE = {
   en: names => `I checked ${names}. None of those outlets had a sentence I could verify for this question.`,
   de: names => `Ich habe ${names} gelesen. Darin war kein Satz, den ich fuer diese Frage belegen konnte.`,
@@ -114,10 +114,6 @@ export async function runEpisode(job, request) {
 
   const routeStarted = Date.now();
   const topicMatch = matchTopicShelf(question, loadTopicShelves());
-  const anchors = [...new Set([
-    ...topicAnchors(question),
-    ...(topicMatch.shelf ? topicMatch.shelf.keywords.map(word => word.toLowerCase()) : []),
-  ])];
   timings.routing_ms = Date.now() - routeStarted;
   logTiming('routing', timings.routing_ms);
 
@@ -155,6 +151,7 @@ export async function runEpisode(job, request) {
   timings.web_search_ms = Date.now() - searchStarted;
   logTiming('web search', timings.web_search_ms);
   claims = claims.slice(0, 5);
+  const anchors = topicWords(question, claims);
   job.scout = topicMatch.shelf
     ? { triggered: true, decided_by: 'curated-shelf', shelf: topicMatch.shelf.id, accepted: checkedNames, rejected: [], skipped: topicMatch.shelf.unavailable || [] }
     : { triggered: false, decided_by: 'open-web', shelf: null, accepted: [], rejected: [], skipped: [] };
