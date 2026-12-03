@@ -6,6 +6,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// The domain rule lives in checker/trust.js, so "never loosen a checker rule"
+// covers it. It is re-exported here because older code imports it from here.
+export { domainAllowed } from '../../checker/trust.js';
+
 const TOPICS = ['general', 'politics', 'business', 'tech', 'science', 'sport', 'culture', 'local'];
 const COUNTRIES = ['DE', 'NL', 'GB', 'INT'];
 
@@ -13,13 +17,6 @@ const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../sour
 
 export function loadRegistry() {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
-}
-
-export function domainAllowed(url, domains) {
-  let host;
-  try { host = new URL(url).hostname.toLowerCase().replace(/^www\./, ''); }
-  catch { return false; }
-  return domains.some(domain => host === domain || host.endsWith('.' + domain));
 }
 
 export function allDomains(registry) {
