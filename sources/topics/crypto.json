@@ -1,0 +1,13 @@
+{
+  "id": "crypto",
+  "title": "Crypto",
+  "keywords": ["bitcoin", "ethereum", "crypto", "cryptocurrency", "blockchain", "stablecoin"],
+  "checked_on": "2026-12-02",
+  "unavailable": [],
+  "outlets": [
+    { "name": "CoinDesk", "homepage": "https://www.coindesk.com", "feeds": ["https://www.coindesk.com/arc/outboundfeeds/rss/"], "language": "en", "why": "The main crypto newsroom. Some stories are metered.", "paywalled": true, "feed_status": "ok", "domains": ["coindesk.com"] },
+    { "name": "Cointelegraph", "homepage": "https://cointelegraph.com", "feeds": ["https://cointelegraph.com/rss"], "language": "en", "why": "Free crypto news with a working feed.", "paywalled": false, "feed_status": "ok", "domains": ["cointelegraph.com"] },
+    { "name": "Decrypt", "homepage": "https://decrypt.co", "feeds": ["https://decrypt.co/feed"], "language": "en", "why": "Free crypto reporting.", "paywalled": false, "feed_status": "ok", "domains": ["decrypt.co"] },
+    { "name": "The Block", "homepage": "https://www.theblock.co", "feeds": ["https://www.theblock.co/rss.xml"], "language": "en", "why": "Crypto newsroom. Some analysis is paywalled.", "paywalled": true, "feed_status": "ok", "domains": ["theblock.co"] }
+  ]
+}

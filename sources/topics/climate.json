@@ -1,0 +1,15 @@
+{
+  "id": "climate",
+  "title": "Climate",
+  "keywords": ["climate", "emissions", "global warming", "greenhouse", "carbon"],
+  "checked_on": "2026-12-02",
+  "unavailable": [
+    { "name": "NASA Climate", "reason": "climate.nasa.gov/feed did not return a feed on 2026-12-02." }
+  ],
+  "outlets": [
+    { "name": "Carbon Brief", "homepage": "https://www.carbonbrief.org", "feeds": ["https://www.carbonbrief.org/feed/"], "language": "en", "why": "Specialist climate desk. Free to read.", "paywalled": false, "feed_status": "ok", "domains": ["carbonbrief.org"] },
+    { "name": "The Guardian", "homepage": "https://www.theguardian.com/environment", "feeds": ["https://www.theguardian.com/environment/rss"], "language": "en", "why": "Free environment desk.", "paywalled": false, "feed_status": "ok", "domains": ["theguardian.com"] },
+    { "name": "BBC Science", "homepage": "https://www.bbc.co.uk/news/science_and_environment", "feeds": ["https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"], "language": "en", "why": "Public broadcaster science and environment desk.", "paywalled": false, "feed_status": "ok", "domains": ["bbc.co.uk", "bbc.com"] },
+    { "name": "Climate Home News", "homepage": "https://www.climatechangenews.com", "feeds": ["https://www.climatechangenews.com/feed/"], "language": "en", "why": "Specialist climate news, free feed.", "paywalled": false, "feed_status": "ok", "domains": ["climatechangenews.com"] }
+  ]
+}

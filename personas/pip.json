@@ -1,0 +1,14 @@
+{
+  "id": "pip",
+  "note": "Stub. Week 4 is when the writer reads this file. Editing it does nothing yet.",
+  "depth": "plain",
+  "context": ["what changes for this person today"],
+  "structure": { "minutes": 3, "max_stories": 4, "order": "soonest" },
+  "tone": {
+    "warmth": "high",
+    "vocabulary": "everyday",
+    "max_words_per_sentence": 14,
+    "banned_words": ["basis points", "consensus", "bullish"]
+  },
+  "voice_id": "bIHbv24MWmeRgasZH58o"
+}

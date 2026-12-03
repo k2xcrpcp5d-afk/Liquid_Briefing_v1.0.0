@@ -1,0 +1,18 @@
+{
+  "id": "space",
+  "title": "Space",
+  "keywords": ["spacex", "starship", "falcon", "nasa", "rocket", "spaceflight", "orbit", "spacecraft"],
+  "checked_on": "2026-12-02",
+  "unavailable": [
+    { "name": "SpaceX updates", "reason": "spacex.com has no public RSS, and the updates page is an empty script rather than article text." },
+    { "name": "NASASpaceflight", "reason": "nasaspaceflight.com/feed returned 403 on 2026-12-02." },
+    { "name": "Reuters science", "reason": "Reuters does not publish a free news feed." }
+  ],
+  "outlets": [
+    { "name": "SpaceNews", "homepage": "https://spacenews.com", "feeds": ["https://spacenews.com/feed/"], "language": "en", "why": "The specialist space trade paper. The feed includes the story text.", "paywalled": false, "feed_status": "ok", "domains": ["spacenews.com"] },
+    { "name": "Ars Technica Space", "homepage": "https://arstechnica.com/space", "feeds": ["https://arstechnica.com/space/feed/"], "language": "en", "why": "Free, reported space coverage with full text in the feed.", "paywalled": false, "feed_status": "ok", "domains": ["arstechnica.com"] },
+    { "name": "NASA", "homepage": "https://www.nasa.gov", "feeds": ["https://www.nasa.gov/news-release/feed/"], "language": "en", "why": "The agency's own news releases.", "paywalled": false, "feed_status": "ok", "domains": ["nasa.gov"] },
+    { "name": "Spaceflight Now", "homepage": "https://spaceflightnow.com", "feeds": ["https://spaceflightnow.com/feed/"], "language": "en", "why": "Launch-by-launch reporting. Used because NASASpaceflight's feed is blocked.", "paywalled": false, "feed_status": "ok", "domains": ["spaceflightnow.com"] },
+    { "name": "BBC Science", "homepage": "https://www.bbc.co.uk/news/science_and_environment", "feeds": ["https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"], "language": "en", "why": "Public broadcaster science desk, including space.", "paywalled": false, "feed_status": "ok", "domains": ["bbc.co.uk", "bbc.com"] }
+  ]
+}

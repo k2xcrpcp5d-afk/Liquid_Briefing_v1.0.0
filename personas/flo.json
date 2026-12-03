@@ -1,0 +1,14 @@
+{
+  "id": "flo",
+  "note": "Stub. Week 4 is when the writer reads this file. Editing it does nothing yet.",
+  "depth": "practical",
+  "context": ["what is disrupted", "for how long", "the workaround"],
+  "structure": { "minutes": 3, "max_stories": 4, "order": "most urgent first" },
+  "tone": {
+    "warmth": "steady",
+    "vocabulary": "plain",
+    "max_words_per_sentence": 16,
+    "banned_words": ["you should buy"]
+  },
+  "voice_id": "SAz9YHcvj6GT2YYXdXww"
+}
