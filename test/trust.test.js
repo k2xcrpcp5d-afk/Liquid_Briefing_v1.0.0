@@ -3,8 +3,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { domainAllowed, keepTrusted, mergeDomains, untrustedReason, webAddress } from '../checker/trust.js';
+import { loadSearch, parseFeed } from '../server/pipeline/rss.js';
+import { vettedDomains } from '../server/pipeline/episode.js';
 
 const TRUSTED = ['bbc.co.uk', 'bbc.com', 'spacenews.com', 'tagesschau.de'];
+
+// Shaped like a real Google News search feed: the description is escaped HTML
+// with a colour code, the outlet is in <source url>, and the link is a redirect.
+const googleNews = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>
+<title>"NASA Mars" - Google News</title>
+<item>
+  <title>NASA's Mars rover finds a layered rock in Jezero crater - BBC</title>
+  <link>https://news.google.com/rss/articles/CBMiBBCfake?oc=5</link>
+  <pubDate>Wed, 03 Dec 2026 08:00:00 GMT</pubDate>
+  <description>&lt;a href="https://news.google.com/rss/articles/CBMiBBCfake?oc=5" target="_blank"&gt;NASA's Mars rover finds a layered rock in Jezero crater&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;BBC&lt;/font&gt;</description>
+  <source url="https://www.bbc.com">BBC</source>
+</item>
+<item>
+  <title>The real truth about the Mars rover NASA is hiding from you - Some Blog</title>
+  <link>https://news.google.com/rss/articles/CBMiBlogfake?oc=5</link>
+  <pubDate>Wed, 03 Dec 2026 09:00:00 GMT</pubDate>
+  <description>&lt;ol&gt;&lt;li&gt;&lt;a href="https://news.google.com/x"&gt;Another outlet's headline about 7 rovers&lt;/a&gt;&lt;/li&gt;&lt;/ol&gt;</description>
+  <source url="https://someblog.example">Some Blog</source>
+</item>
+<item>
+  <title>Starship - the next Mars test flight is planned for the spring - SpaceNews</title>
+  <link>https://news.google.com/rss/articles/CBMiSpaceNewsfake?oc=5</link>
+  <pubDate>Tue, 02 Dec 2026 17:30:00 GMT</pubDate>
+  <description>&lt;a href="https://news.google.com/x"&gt;Starship - the next Mars test flight is planned for the spring&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;SpaceNews&lt;/font&gt;</description>
+  <source url="https://spacenews.com">SpaceNews</source>
+</item>
+<item>
+  <title>A headline with no outlet named at all, about NASA and Mars</title>
+  <link>https://news.google.com/rss/articles/CBMiNoSource?oc=5</link>
+</item>
+</channel></rss>`;
 
 const finding = (source_url, extra = {}) => ({
   claim_id: `c_${source_url}`,
@@ -65,4 +99,72 @@ test('the vetted lists merge into one clean list', () => {
   assert.deepEqual(merged, ['bbc.co.uk', 'nasa.gov', 'spacenews.com']);
   assert.equal(domainAllowed('https://www.nasa.gov/news', merged), true);
   assert.equal(domainAllowed('https://nasa.gov.evil.example/news', merged), false);
+});
+
+test('the live list is the trust list, the country shelves and the topic shelves together', () => {
+  const domains = vettedDomains();
+  // trusted-domains.json, registry.json and sources/topics/*.json each add their own.
+  for (const domain of ['wired.com', 'spiegel.de', 'nos.nl', 'spacenews.com', 'carbonbrief.org', 'abendblatt.de']) {
+    assert.ok(domains.includes(domain), domain);
+  }
+  assert.equal(domains.includes('news.google.com'), false);
+  assert.equal(domains.includes('x.com'), false);
+});
+
+test('a Google News item gives its outlet, its date and only its own headline', () => {
+  const items = parseFeed(googleNews, 'Google News', { headlines: true });
+  const [bbc, blog, spacenews, unnamed] = items;
+  assert.equal(items.length, 4);
+  assert.equal(bbc.publication, 'BBC');
+  assert.equal(bbc.publisher_url, 'https://www.bbc.com');
+  assert.equal(bbc.title, "NASA's Mars rover finds a layered rock in Jezero crater");
+  assert.equal(bbc.text_content, bbc.title);
+  assert.equal(bbc.published, '2026-12-03T08:00:00.000Z');
+  // Cutting at the last " - " used to shorten this headline. <source> names the outlet exactly.
+  assert.equal(spacenews.title, 'Starship - the next Mars test flight is planned for the spring');
+  assert.equal(spacenews.publication, 'SpaceNews');
+  // The description is never used: here it carries another outlet's headline.
+  assert.equal(/Another outlet|7 rovers/.test(blog.text_content), false);
+  assert.equal(unnamed.publisher_url, null);
+});
+
+test('escaped HTML is un-escaped first and then stripped, so no tag or colour code is left', () => {
+  const feed = `<rss><channel>
+    <item><title>Rover news</title><link>https://www.bbc.com/news/rover</link>
+    <description>&lt;a href="https://news.google.com/rss/articles/x" target="_blank"&gt;The rover found a layered rock in the crater, the agency said&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;BBC&lt;/font&gt;</description></item>
+    <item><title>Prices</title><link>https://www.bbc.com/news/prices</link>
+    <description><![CDATA[<p>Growth stayed &lt; 2% while prices rose 0.4% in October, the office said &amp; added more.</p>]]></description></item>
+    <item><title>Atom date</title><link>https://www.bbc.com/news/atom</link><updated>2026-12-02T10:00:00Z</updated>
+    <description>An item long enough to keep, dated the way an Atom feed dates it.</description></item>
+    <item><title>RDF date</title><link>https://www.heise.de/news/1</link><dc:date>2026-12-01T09:00:00+01:00</dc:date>
+    <description>An item long enough to keep, dated the way the heise RDF feed dates it.</description></item>
+  </channel></rss>`;
+  const [rover, prices, atom, rdf] = parseFeed(feed, 'BBC');
+  assert.equal(rover.text_content, 'Rover news. The rover found a layered rock in the crater, the agency said BBC');
+  assert.equal(/<|>|6f6f6f|href|&nbsp;/.test(rover.text_content), false);
+  // A "<" in running text is not a tag, so the number after it survives.
+  assert.match(prices.text_content, /Growth stayed < 2% while prices rose 0\.4% in October, the office said & added more\./);
+  assert.equal(atom.published, '2026-12-02T10:00:00.000Z');
+  assert.equal(rdf.published, '2026-12-01T08:00:00.000Z');
+  assert.equal(parseFeed(feed, 'BBC').every(item => item.publisher_url === null), true);
+});
+
+test('Google News keeps only trusted outlets, and the request has a real timeout', async () => {
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, options });
+    return { ok: true, text: async () => googleNews };
+  };
+  const items = await loadSearch('NASA Mars news', 'nl', { allowedDomains: TRUSTED, limit: 5, timeoutMs: 1234, fetchImpl });
+  assert.deepEqual(items.map(item => item.publication), ['BBC', 'SpaceNews']);
+  assert.ok(items.every(item => item.language === 'nl'), 'Dutch results used to be tagged as German');
+  assert.ok(calls[0].options.signal instanceof AbortSignal, 'the request can be cancelled');
+  assert.equal((await loadSearch('NASA Mars news', 'en', { allowedDomains: TRUSTED, limit: 1, fetchImpl })).length, 1);
+  // No trusted list means no trusted item.
+  assert.equal((await loadSearch('NASA Mars news', 'en', { fetchImpl })).length, 0);
+  // A request that fails or times out gives nothing, instead of hanging the episode.
+  const slow = async (_url, options) => new Promise((_resolve, reject) => {
+    options.signal.addEventListener('abort', () => reject(options.signal.reason));
+  });
+  assert.deepEqual(await loadSearch('NASA Mars news', 'en', { allowedDomains: TRUSTED, timeoutMs: 20, fetchImpl: slow }), []);
 });

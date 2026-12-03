@@ -7,7 +7,9 @@
 import { loadFeeds, loadSearch, pickArticles } from './rss.js';
 import { searchWeb, writeScript } from './openai.js';
 import { speak } from './voice.js';
-import { loadTopicShelves, matchTopicShelf, textMatchesShelf } from './scout.js';
+import { allDomains, loadRegistry } from './registry.js';
+import { loadTopicShelves, loadTrustedDomains, matchTopicShelf, textMatchesShelf } from './scout.js';
+import { mergeDomains } from '../../checker/trust.js';
 import { fetchOfficialPosts } from './social.js';
 import { WORDS_PER_SECOND, coverageNote, lengthMentionOk, minutesAsked, scriptText, secondsOf, trimToMax, wordCount } from './fill.js';
 import { askCopy, claimsFromItems, claimsFromQuotes, findingsAbout, hostStyle, memoryNote, needsTopic, reviewBriefingLine, SEARCH_BUDGET_MS, shouldSearch, topicWords } from './briefing.js';
@@ -19,6 +21,14 @@ const NONE = {
 
 export function hasModelKeys() {
   return Boolean(process.env.OPENAI_API_KEY && process.env.ELEVENLABS_API_KEY);
+}
+
+// Every domain people have vetted so far: the trust list for proposed outlets,
+// every country shelf in the registry, and every topic shelf. Searches are
+// limited to it, and every finding has to pass it (checker/trust.js).
+export function vettedDomains(shelves = loadTopicShelves()) {
+  const shelfDomains = shelves.flatMap(shelf => (shelf.outlets || []).flatMap(outlet => outlet.domains || []));
+  return mergeDomains(loadTrustedDomains(), allDomains(loadRegistry()), shelfDomains);
 }
 
 export function lengthBand(length) {
@@ -113,7 +123,9 @@ export async function runEpisode(job, request) {
   }
 
   const routeStarted = Date.now();
-  const topicMatch = matchTopicShelf(question, loadTopicShelves());
+  const shelves = loadTopicShelves();
+  const topicMatch = matchTopicShelf(question, shelves);
+  const allowedDomains = vettedDomains(shelves);
   timings.routing_ms = Date.now() - routeStarted;
   logTiming('routing', timings.routing_ms);
 
@@ -130,10 +142,9 @@ export async function runEpisode(job, request) {
   const searchStarted = Date.now();
   if (shouldSearch(question, claims)) {
     // Any subject, not only the shelves. The question itself is the search.
-    const news = await Promise.race([
-      loadSearch(question, language),
-      new Promise(resolve => setTimeout(() => resolve([]), SEARCH_BUDGET_MS)),
-    ]);
+    // Only outlets on the vetted list are kept, and the request is cancelled
+    // after the budget instead of left running.
+    const news = await loadSearch(question, language, { allowedDomains, limit: 5, timeoutMs: SEARCH_BUDGET_MS });
     if (news.length) {
       console.log(`[briefing] news search items ${news.length}`);
       claims = dedupeClaims([...claims, ...claimsFromItems(news.slice(0, 5))]);

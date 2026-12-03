@@ -1,12 +1,14 @@
 // Read feeds from the trusted registry. Full article pages are fetched only
 // when fetchIfAllowed says the domain is on the list for this question.
 
-import { domainAllowed } from './registry.js';
+import { domainAllowed, hostOf, untrustedReason } from '../../checker/trust.js';
 
 const networkFetch = globalThis.fetch;
 const FEED_TTL_MS = 3 * 60 * 1000;
 const FEED_CACHE = new Map();
 export const FETCH_TIMEOUT_MS = 3500;
+// Google News gets a real deadline: the request is cancelled, not just ignored.
+export const SEARCH_TIMEOUT_MS = 8000;
 
 export function clearFeedCache() {
   FEED_CACHE.clear();
@@ -20,11 +22,37 @@ export const FEEDS = [
 
 const SKIP = new Set('the and for with from that this what news there about today heute eine einer einem der die das und ist sind sind was gibt gibt es over into your you'.split(' '));
 
+const ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', shy: '',
+  ndash: '–', mdash: '—', hellip: '…', middot: '·', euro: '€', pound: '£',
+  lsquo: '‘', rsquo: '’', sbquo: '‚', ldquo: '“', rdquo: '”', bdquo: '„', laquo: '«', raquo: '»',
+  auml: 'ä', ouml: 'ö', uuml: 'ü', Auml: 'Ä', Ouml: 'Ö', Uuml: 'Ü', szlig: 'ß', eacute: 'é', egrave: 'è', euml: 'ë', iuml: 'ï',
+};
+
+// One level of entities, in one pass, so "&amp;lt;" becomes "&lt;" and not "<".
+function unescapeEntities(text) {
+  return String(text || '').replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (whole, name) => {
+    if (name[0] === '#') {
+      const code = /^#x/i.test(name) ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+    }
+    return Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : whole;
+  });
+}
+
+// Only things that look like tags: "<a href=...>", "</font>", "<br/>". A "<" in
+// running text ("growth < 2%") is left alone, so its number is not cut away.
+function stripTags(text) {
+  return text.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<\/?[a-z][^<>]*>/gi, ' ');
+}
+
+// Un-escape first, then strip tags. Google News sends its description as escaped
+// HTML (&lt;a href=...&gt;). Stripping tags first left that HTML, and the digits
+// of its colour code (#6f6f6f), in the text. The escaped HTML carries its own
+// entities (&amp;nbsp;), so the same two steps run once more.
 function decode(raw) {
   const inner = String(raw || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
-  return inner
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+  return stripTags(unescapeEntities(stripTags(unescapeEntities(inner))))
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -39,25 +67,55 @@ function entryLink(block) {
   return href ? decode(href[1]) : '';
 }
 
+// Google News names the outlet in <source url="https://www.bbc.com">BBC</source>.
+function sourceOf(block) {
+  const match = block.match(/<source\b([^>]*)>([\s\S]*?)<\/source>/i);
+  const url = match && match[1].match(/\burl\s*=\s*["']([^"']*)["']/i);
+  if (!url) return { name: '', url: '' };
+  return { name: decode(match[2]), url: decode(url[1]) };
+}
+
+// RSS says <pubDate>, Atom <published> or <updated>, RDF feeds (heise) <dc:date>.
+function dateOf(block) {
+  for (const name of ['pubDate', 'published', 'updated', 'dc:date']) {
+    const time = Date.parse(field(block, name));
+    if (Number.isFinite(time)) return new Date(time).toISOString();
+  }
+  return null;
+}
+
 // RSS uses <item>. Atom (The Verge, for example) uses <entry> and a link href.
-export function parseFeed(xml, publication) {
+// headlines: true is for a search feed such as Google News. There only the
+// item's own headline is used. Its description lists other outlets' headlines,
+// and those outlets were never checked.
+export function parseFeed(xml, publication, { headlines = false } = {}) {
   const items = [];
   const re = /<item\b[\s\S]*?<\/item>|<entry\b[\s\S]*?<\/entry>/gi;
   let match;
   while ((match = re.exec(xml))) {
     const block = match[0];
-    const title = field(block, 'title');
+    const source = sourceOf(block);
+    let title = field(block, 'title');
+    // Google News ends each headline with " - Outlet". The outlet is named in
+    // <source>, so cut exactly that. Cutting at the last " - " broke headlines that contain one.
+    if (source.name && title.endsWith(` - ${source.name}`)) title = title.slice(0, -(source.name.length + 3)).trim();
     let link = field(block, 'link');
     if (!/^https?:/i.test(link)) link = entryLink(block) || link;
-    const summary = field(block, 'content:encoded') || field(block, 'description') || field(block, 'summary') || field(block, 'content');
-    if (!title || !link || summary.length < 40) continue;
-    items.push({
+    if (!title || !link) continue;
+    const shared = {
       title,
       permalink: link,
-      publication,
-      text_content: `${title}. ${summary}`.slice(0, 12000),
+      publisher_url: source.url || null,
+      published: dateOf(block),
       language: publication === 'BBC' ? 'en' : 'de',
-    });
+    };
+    if (headlines) {
+      items.push({ ...shared, publication: source.name || hostOf(link) || publication, text_content: title });
+      continue;
+    }
+    const summary = field(block, 'content:encoded') || field(block, 'description') || field(block, 'summary') || field(block, 'content');
+    if (summary.length < 40) continue;
+    items.push({ ...shared, publication, text_content: `${title}. ${summary}`.slice(0, 12000) });
   }
   return items;
 }
@@ -116,16 +174,21 @@ export async function readPage(url, fetchImpl = fetch) {
   }
 }
 
-export async function loadSearch(query, language, fetchImpl = fetch) {
+// Google News for any subject. An item is kept only when its outlet's own
+// address (<source url>) is on the trusted list. With no list, nothing is kept.
+// The request is cancelled after timeoutMs.
+export async function loadSearch(query, language, { allowedDomains = [], limit = 5, timeoutMs = SEARCH_TIMEOUT_MS, fetchImpl = fetch } = {}) {
   try {
-    const response = await fetchImpl(searchUrl(query, language), { headers: { 'User-Agent': 'LiquidBriefing/0.1' } });
-    if (!response.ok) return [];
-    return parseFeed(await response.text(), 'Web').map(item => {
-      const parts = item.title.split(' - ');
-      if (parts.length > 1) item.publication = parts[parts.length - 1].trim();
-      item.language = language === 'en' ? 'en' : 'de';
-      return item;
+    const response = await fetchImpl(searchUrl(query, language), {
+      headers: { 'User-Agent': 'LiquidBriefing/0.1' },
+      signal: AbortSignal.timeout(timeoutMs),
     });
+    if (!response.ok) return [];
+    const lang = ['en', 'de', 'nl'].includes(language) ? language : 'en';
+    const items = parseFeed(await response.text(), 'Google News', { headlines: true }).map(item => ({ ...item, language: lang }));
+    const trusted = items.filter(item => !untrustedReason({ source_url: item.permalink, publisher_url: item.publisher_url }, allowedDomains));
+    console.log(`[briefing] news search kept ${trusted.length} of ${items.length} items from trusted outlets`);
+    return trusted.slice(0, limit);
   } catch {
     return [];
   }
