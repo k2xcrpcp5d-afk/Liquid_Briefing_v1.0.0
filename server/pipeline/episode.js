@@ -77,6 +77,18 @@ function dedupeClaims(list) {
   return claims.slice(0, 24);
 }
 
+// Stop waiting after ms. The timer is cleared, so a search that answered in time
+// does not keep the process waiting for nothing.
+async function waitAtMost(promise, ms, fallback) {
+  let timer;
+  const late = new Promise(resolve => { timer = setTimeout(() => resolve(fallback), ms); });
+  try {
+    return await Promise.race([promise, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function logTiming(label, ms) {
   console.log(`[briefing] ${label} ${ms}ms`);
 }
@@ -155,10 +167,8 @@ export async function runEpisode(job, request) {
     // Eight seconds was cutting that search off before it returned.
     const budget = findingsAbout(question, claims) === 0 ? 20000 : SEARCH_BUDGET_MS;
     try {
-      const articles = await Promise.race([
-        searchWeb(apiKey, question, language),
-        new Promise(resolve => setTimeout(() => resolve(null), budget)),
-      ]);
+      // The search may only look at vetted domains.
+      const articles = await waitAtMost(searchWeb(apiKey, question, language, { allowedDomains }), budget, null);
       if (articles == null) console.log('[briefing] web search timed out');
       else {
         const found = claimsFromQuotes(articles);

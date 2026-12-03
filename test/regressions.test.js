@@ -44,11 +44,11 @@ test('any subject stays on topic once the findings mention it', () => {
   assert.equal(other.ok, false);
 });
 
-test('a prose search answer about the Cybercab is kept', () => {
+// This test used to assert that a prose answer was kept as a finding from "Web"
+// with no link. That was the model's own summary, not a source, so A1 closed it.
+test('a prose search answer about the Cybercab makes no finding, but fenced JSON still does', () => {
   const prose = 'Tesla showed the Cybercab in Texas. The company said the robotaxi has no steering wheel and is meant to enter limited service next year.';
-  const articles = articlesFromSearchText(prose);
-  assert.equal(articles.length, 1);
-  assert.match(articles[0].quotes[0], /Cybercab/);
+  assert.deepEqual(articlesFromSearchText(prose), []);
   const fenced = articlesFromSearchText('```json\n{"articles":[{"title":"Cab","url":"https://example.com/cab","publisher":"Wire","quotes":["The Cybercab has no wheel."] }]}\n```');
   assert.equal(fenced[0].publisher, 'Wire');
 });

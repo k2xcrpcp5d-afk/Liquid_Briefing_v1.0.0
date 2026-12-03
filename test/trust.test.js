@@ -5,6 +5,36 @@ import assert from 'node:assert/strict';
 import { domainAllowed, keepTrusted, mergeDomains, untrustedReason, webAddress } from '../checker/trust.js';
 import { loadSearch, parseFeed } from '../server/pipeline/rss.js';
 import { vettedDomains } from '../server/pipeline/episode.js';
+import { searchWeb } from '../server/pipeline/openai.js';
+import { articlesFromSearchText, claimsFromQuotes } from '../server/pipeline/briefing.js';
+
+// Replaces fetch for one call to searchWeb and records the request body.
+async function withSearchReply(reply, fn) {
+  const previous = global.fetch;
+  const bodies = [];
+  global.fetch = async (url, options) => {
+    if (!String(url).includes('api.openai.com/v1/responses')) throw new Error(`unexpected network call: ${url}`);
+    bodies.push(JSON.parse(options.body));
+    return { ok: true, json: async () => reply };
+  };
+  try {
+    return await fn(bodies);
+  } finally {
+    global.fetch = previous;
+  }
+}
+
+const searchReply = (articles, sources) => ({
+  output: [
+    ...(sources ? [{ type: 'web_search_call', status: 'completed', action: { type: 'search', query: 'q', sources: sources.map(url => ({ type: 'url', url })) } }] : []),
+    { type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ articles }), annotations: [] }] },
+  ],
+});
+
+const article = (url, publisher = 'BBC') => ({
+  title: 'Rover finds rock', url, publisher,
+  quotes: ['The rover found a layered rock in Jezero crater, the agency said on Wednesday.'],
+});
 
 const TRUSTED = ['bbc.co.uk', 'bbc.com', 'spacenews.com', 'tagesschau.de'];
 
@@ -167,4 +197,66 @@ test('Google News keeps only trusted outlets, and the request has a real timeout
     options.signal.addEventListener('abort', () => reject(options.signal.reason));
   });
   assert.deepEqual(await loadSearch('NASA Mars news', 'en', { allowedDomains: TRUSTED, timeoutMs: 20, fetchImpl: slow }), []);
+});
+
+test('the web search asks only the trusted domains, for its sources, at low reasoning', async () => {
+  const reply = searchReply([article('https://www.bbc.co.uk/news/rover')], ['https://www.bbc.co.uk/news/rover?utm_source=openai']);
+  await withSearchReply(reply, async bodies => {
+    const found = await searchWeb('test-key', 'NASA Mars news', 'en', { allowedDomains: TRUSTED });
+    assert.equal(found.length, 1);
+    const [body] = bodies;
+    assert.deepEqual(body.tools, [{ type: 'web_search', filters: { allowed_domains: TRUSTED } }]);
+    assert.deepEqual(body.include, ['web_search_call.action.sources']);
+    assert.deepEqual(body.reasoning, { effort: 'low' });
+    assert.equal(body.text.format.type, 'json_schema');
+    assert.equal(body.text.format.strict, true);
+    assert.equal(body.input, 'NASA Mars news');
+  });
+});
+
+test('a web result on an untrusted domain, or one the search never returned, is dropped', async () => {
+  const reply = searchReply([
+    article('https://www.bbc.co.uk/news/rover'),
+    article('https://evil.example/rover', 'Evil'),
+    article('https://www.bbc.co.uk/news/made-up-page'),
+    article('javascript://bbc.co.uk/%0Aalert(1)'),
+  ], ['https://bbc.co.uk/news/rover/', 'https://evil.example/rover']);
+  await withSearchReply(reply, async () => {
+    const found = await searchWeb('test-key', 'NASA Mars news', 'en', { allowedDomains: TRUSTED });
+    assert.deepEqual(found.map(item => item.url), ['https://www.bbc.co.uk/news/rover']);
+  });
+  // When the reply lists no sources, the trusted list alone decides.
+  await withSearchReply(searchReply([article('https://www.bbc.co.uk/news/a'), article('https://evil.example/b', 'Evil')]), async () => {
+    const found = await searchWeb('test-key', 'NASA Mars news', 'en', { allowedDomains: TRUSTED });
+    assert.deepEqual(found.map(item => item.url), ['https://www.bbc.co.uk/news/a']);
+  });
+  // No trusted list: no search at all, and no money spent on one.
+  await withSearchReply(reply, async bodies => {
+    assert.deepEqual(await searchWeb('test-key', 'NASA Mars news', 'en'), []);
+    assert.equal(bodies.length, 0);
+  });
+});
+
+test('a prose answer from the search makes no finding', async () => {
+  const prose = 'Tesla showed the Cybercab in Texas. The company said the robotaxi has no steering wheel and is meant to enter limited service next year.';
+  assert.deepEqual(articlesFromSearchText(prose), []);
+  assert.deepEqual(claimsFromQuotes(articlesFromSearchText(prose)), []);
+  const proseReply = { output: [{ type: 'message', content: [{ type: 'output_text', text: prose }] }] };
+  await withSearchReply(proseReply, async () => {
+    assert.deepEqual(await searchWeb('test-key', 'What is the Cybercab?', 'en', { allowedDomains: TRUSTED }), []);
+  });
+});
+
+test('a quote becomes a finding only with an http(s) link', () => {
+  const quote = 'The rover found a layered rock in Jezero crater, the agency said on Wednesday.';
+  const claims = claimsFromQuotes([
+    { url: 'javascript:alert(1)', publisher: 'BBC', quotes: [quote] },
+    { url: '', publisher: 'Web', quotes: [quote] },
+    { publisher: 'BBC', quotes: [quote] },
+    { url: 'https://www.bbc.co.uk/news/rover', publisher: '', quotes: [quote] },
+  ]);
+  assert.equal(claims.length, 1);
+  assert.equal(claims[0].source_url, 'https://www.bbc.co.uk/news/rover');
+  // With no outlet name, the site's own name is used instead of "Web".
+  assert.equal(claims[0].publication, 'bbc.co.uk');
 });

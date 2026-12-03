@@ -5,6 +5,7 @@
 
 import { extractNumbers } from '../../checker/numbers.js';
 import { hasAdvice } from '../../checker/validate.js';
+import { hostOf, webAddress } from '../../checker/trust.js';
 import { socialLineAttributes } from './social.js';
 
 const STOP = new Set('what when where which while with from that this there about after before today yesterday tomorrow happened happening news week weeks last next your youre want know tell something anything please today heute nachrichten nieuw nieuws'.split(' '));
@@ -116,8 +117,9 @@ export function reviewBriefingLine(line, { claimsById = {}, anchors = [], claims
   };
 }
 
-// The search often answers in sentences, or wraps the JSON in a code fence.
-// Either shape has to become findings, or a Cybercab question comes back empty.
+// The search answers in JSON, sometimes wrapped in a code fence. A prose answer
+// is the model's own summary, not a source: it used to become a finding from
+// "Web" with no link. Now it is logged and gives no finding.
 export function articlesFromSearchText(text) {
   const raw = String(text || '').trim();
   if (!raw) return [];
@@ -129,15 +131,18 @@ export function articlesFromSearchText(text) {
     try {
       const parsed = JSON.parse(body.slice(start, end + 1));
       if (Array.isArray(parsed.articles)) return parsed.articles;
-    } catch { /* the model wrote prose */ }
+    } catch { /* not JSON, so it is prose */ }
   }
-  if (raw.length < 80) return [];
-  return [{ title: 'Web search', publisher: 'Web', url: '', quotes: [raw.slice(0, 600)] }];
+  console.log('[briefing] web search answered in prose, so it gave no finding:', raw.slice(0, 300));
+  return [];
 }
 
+// A quote becomes a finding only with an http(s) page to link to.
 export function claimsFromQuotes(articles) {
   const claims = [];
   for (const article of articles || []) {
+    const url = article && (article.url || article.permalink);
+    if (!webAddress(url)) continue;
     const quotes = Array.isArray(article.quotes) ? article.quotes : [];
     for (const raw of quotes) {
       const quote = String(raw || '').trim();
@@ -147,8 +152,8 @@ export function claimsFromQuotes(articles) {
         claim_id: id,
         statement: quote,
         status: 'verified',
-        source_url: article.url || article.permalink || '',
-        publication: article.publisher || article.publication || article.title || 'Web',
+        source_url: url,
+        publication: article.publisher || article.publication || hostOf(url),
         source_kind: 'article',
         internal: { evidence_quote: quote },
       });

@@ -2,6 +2,10 @@
 // It is never sent to the browser.
 
 import { articlesFromSearchText } from './briefing.js';
+import { domainAllowed, webAddress } from '../../checker/trust.js';
+
+// gpt-5 and the o-series take a reasoning effort. Older models reject the field.
+const REASONING_MODEL = /^(gpt-5|o\d)/i;
 
 async function chatJson(apiKey, model, system, user, maxTokens) {
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -42,8 +46,68 @@ export async function extractClaims(apiKey, article) {
   return Array.isArray(parsed.claims) ? parsed.claims.slice(0, 4) : [];
 }
 
-// Ask the model to search the open web and come back with real article links and copied sentences.
-export async function searchWeb(apiKey, question, language) {
+// OpenAI caps how many domains one search accepts. Check the current limit if the list grows.
+export const MAX_SEARCH_DOMAINS = 100;
+
+const SEARCH_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['articles'],
+  properties: {
+    articles: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['title', 'url', 'publisher', 'quotes'],
+        properties: {
+          title: { type: 'string' },
+          url: { type: 'string' },
+          publisher: { type: 'string' },
+          quotes: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    },
+  },
+};
+
+// Host and path of a page, so "https://www.bbc.co.uk/news/a/?utm_source=openai"
+// and "https://bbc.co.uk/news/a" count as the same page.
+function pageKey(url) {
+  const parsed = webAddress(url);
+  if (!parsed) return '';
+  return parsed.hostname.toLowerCase().replace(/^www\./, '') + parsed.pathname.replace(/\/+$/, '');
+}
+
+// The pages the search really used: the sources it reports, the pages it
+// opened, and the pages its answer cites.
+function returnedSources(data) {
+  const urls = [];
+  for (const item of data.output || []) {
+    if (item.type === 'web_search_call' && item.action) {
+      for (const source of item.action.sources || []) if (source && source.url) urls.push(source.url);
+      if (item.action.url) urls.push(item.action.url);
+    }
+    if (item.type === 'message') {
+      for (const part of item.content || []) {
+        for (const note of part.annotations || []) if (note && note.type === 'url_citation' && note.url) urls.push(note.url);
+      }
+    }
+  }
+  return new Set(urls.map(pageKey).filter(Boolean));
+}
+
+// Ask the model to search the trusted outlets only, and come back with article
+// links and copied sentences. The model types its own JSON, so an address in it
+// is kept only when it is on the trusted list, and, when the search reports the
+// pages it used, only when it is one of them.
+export async function searchWeb(apiKey, question, language, { allowedDomains = [] } = {}) {
+  if (!allowedDomains.length) {
+    console.log('[briefing] web search skipped: there is no trusted list to search');
+    return [];
+  }
+  const domains = allowedDomains.slice(0, MAX_SEARCH_DOMAINS);
+  if (domains.length < allowedDomains.length) console.log(`[briefing] web search uses the first ${domains.length} of ${allowedDomains.length} trusted domains`);
   const model = process.env.OPENAI_RESEARCH_MODEL || 'gpt-5-mini';
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
@@ -53,11 +117,14 @@ export async function searchWeb(apiKey, question, language) {
     },
     body: JSON.stringify({
       model,
-      tools: [{ type: 'web_search' }],
+      tools: [{ type: 'web_search', filters: { allowed_domains: domains } }],
+      include: ['web_search_call.action.sources'],
+      ...(REASONING_MODEL.test(model) ? { reasoning: { effort: 'low' } } : {}),
+      text: { format: { type: 'json_schema', name: 'findings', strict: true, schema: SEARCH_SCHEMA } },
       instructions: [
         `Find recent news that answers the listener. Today is ${new Date().toISOString().slice(0, 10)}. One search is enough.`,
-        'Reply with JSON only: {"articles":[{"title":"","url":"","publisher":"","quotes":["one or two exact sentences copied from the article"]}]}',
-        'Collect about 4 articles. Each quote must be verbatim from that page and must contain any number you would mention.',
+        'Use only pages from the allowed outlets. Give each article\'s own address as its url.',
+        'Collect about 4 articles. Each quote must be one or two sentences copied verbatim from that page, and must contain any number you would mention.',
         `Prefer ${language === 'de' ? 'German' : language === 'nl' ? 'Dutch' : 'English'} sources when they exist.`,
       ].join(' '),
       input: question || 'What is the most important news today?',
@@ -73,7 +140,15 @@ export async function searchWeb(apiKey, question, language) {
     if (item.type !== 'message') continue;
     for (const part of item.content || []) if (part.type === 'output_text') text += part.text || '';
   }
-  return articlesFromSearchText(text);
+  const sources = returnedSources(data);
+  const articles = articlesFromSearchText(text);
+  const kept = articles.filter(article => {
+    const url = article && article.url;
+    if (!webAddress(url) || !domainAllowed(url, allowedDomains)) return false;
+    return sources.size === 0 || sources.has(pageKey(url));
+  });
+  if (kept.length < articles.length) console.log(`[briefing] web search kept ${kept.length} of ${articles.length} articles: the rest were not trusted pages the search returned`);
+  return kept;
 }
 
 const TOPICS = ['general', 'politics', 'business', 'tech', 'science', 'sport', 'culture', 'local'];
