@@ -3,6 +3,15 @@
 
 import { domainAllowed } from './registry.js';
 
+const networkFetch = globalThis.fetch;
+const FEED_TTL_MS = 3 * 60 * 1000;
+const FEED_CACHE = new Map();
+export const FETCH_TIMEOUT_MS = 3500;
+
+export function clearFeedCache() {
+  FEED_CACHE.clear();
+}
+
 export const FEEDS = [
   { url: 'https://www.ndr.de/nachrichten/hamburg/index-rss.xml', publication: 'NDR Hamburg' },
   { url: 'https://www.tagesschau.de/xml/rss2/', publication: 'tagesschau' },
@@ -96,7 +105,7 @@ export async function readPage(url, fetchImpl = fetch) {
   try {
     const response = await fetchImpl(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; LiquidBriefing/0.1)' },
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (!response.ok) return '';
     const raw = await response.text();
@@ -124,19 +133,30 @@ export async function loadSearch(query, language, fetchImpl = fetch) {
 
 // feedUrls + outlet: read only that outlet. With no arguments, the three
 // original feeds are used by older tests.
+async function readOneFeed(feed, fetchImpl) {
+  // Tests replace fetch, so they must not reuse a previous test's stories.
+  const useCache = fetchImpl === networkFetch && !process.env.NODE_TEST_CONTEXT;
+  const hit = useCache && FEED_CACHE.get(feed.url);
+  if (hit && Date.now() - hit.at < FEED_TTL_MS) return hit.items;
+  try {
+    const response = await fetchImpl(feed.url, {
+      headers: { 'User-Agent': 'LiquidBriefing/0.1' },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!response.ok) return [];
+    const items = parseFeed(await response.text(), feed.publication).map(item => ({ ...item, language: feed.language }));
+    if (useCache) FEED_CACHE.set(feed.url, { at: Date.now(), items });
+    return items;
+  } catch {
+    return [];
+  }
+}
+
 export async function loadFeeds(fetchImpl = fetch, feedUrls = null, outlet = null) {
   const jobs = feedUrls
     ? feedUrls.map(url => ({ url, publication: outlet.name, language: outlet.language || 'en' }))
     : FEEDS.map(feed => ({ ...feed, language: feed.publication === 'BBC' ? 'en' : 'de' }));
-  const batches = await Promise.all(jobs.map(async feed => {
-    try {
-      const response = await fetchImpl(feed.url, { headers: { 'User-Agent': 'LiquidBriefing/0.1' } });
-      if (!response.ok) return [];
-      return parseFeed(await response.text(), feed.publication).map(item => ({ ...item, language: feed.language }));
-    } catch {
-      return [];
-    }
-  }));
+  const batches = await Promise.all(jobs.map(feed => readOneFeed(feed, fetchImpl)));
   const seen = new Set();
   const all = [];
   for (const item of batches.flat()) {

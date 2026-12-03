@@ -16,6 +16,8 @@ async function chatJson(apiKey, model, system, user, maxTokens) {
       ],
       response_format: { type: 'json_object' },
       max_completion_tokens: maxTokens,
+      // gpt-5 spends time "thinking" unless this is set. Low is enough for routing and a script.
+      ...(/gpt-5/i.test(model) ? { reasoning_effort: 'low' } : {}),
     }),
   });
   const data = await response.json().catch(() => ({}));
@@ -114,12 +116,13 @@ export async function proposeSources(apiKey, question, shelves) {
   };
 }
 
-export async function writeScript(apiKey, { language, name, minWords, maxWords, claims }) {
+export async function writeScript(apiKey, { language, name, minWords, maxWords, minutes, claims }) {
   const model = process.env.OPENAI_WRITER_MODEL || 'gpt-5-mini';
   const langName = { en: 'English', de: 'German', nl: 'Dutch' }[language] || 'English';
   const parsed = await chatJson(apiKey, model, [
     `You write a spoken news briefing for Pip, a warm plain-spoken host. Write in ${langName}.`,
-    `The spoken script must be between ${minWords} and ${maxWords} words. Fill that length. Do not stop early.`,
+    `The listener asked for ${minutes} minutes. The spoken script must be between ${minWords} and ${maxWords} words. Fill that length. Do not stop early.`,
+    `Do not mention a length in the greeting or the closer. If you do, the only number you may say is ${minutes}. Never say 2 minutes.`,
     'Use only the claims you are given. Every story or background segment must list the claim_ids it uses.',
     'Claims with role background are context from the same sources. Start those sentences with "For context".',
     'A claim with source_kind social is the account speaking. Write "SpaceX says" or "Elon Musk posted". Never state a post as a fact.',

@@ -5,6 +5,37 @@
 
 export const WORDS_PER_SECOND = 2.5;
 
+// The buttons are 3, 5 and 10 minutes. The server stores those as short, medium, long.
+export function minutesAsked(length) {
+  if (length === 'medium') return 5;
+  if (length === 'long') return 10;
+  return 3;
+}
+
+const MINUTE_WORDS = [
+  [10, ['10', 'ten', 'tien', 'zehn']],
+  [5, ['5', 'five', 'vijf', 'fünf', 'fuenf']],
+  [3, ['3', 'three', 'drie', 'drei']],
+  [2, ['2', 'two', 'twee', 'zwei']],
+  [1, ['1', 'one', 'een', 'ein']],
+];
+
+// null when the line does not name a length. 10 is checked before 1 so "10" is not read as "1".
+export function statedMinutes(text) {
+  const n = String(text || '').toLowerCase();
+  if (!/(minute|minuten|minuut)/.test(n)) return null;
+  for (const [minutes, words] of MINUTE_WORDS) {
+    if (words.some(word => new RegExp(`\\b${word}\\b`, 'i').test(n))) return minutes;
+  }
+  return null;
+}
+
+// A hello or goodbye may stay silent about length. If it names one, it has to be the button the listener pressed.
+export function lengthMentionOk(text, minutes) {
+  const said = statedMinutes(text);
+  return said == null || said === minutes;
+}
+
 export function wordCount(text) {
   return String(text || '').split(/\s+/).filter(Boolean).length;
 }

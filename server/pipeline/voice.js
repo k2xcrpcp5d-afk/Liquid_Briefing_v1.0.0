@@ -46,17 +46,19 @@ export async function speak(apiKey, text) {
   const pieces = chunkScript(text);
   let modelId = null;
   let lastError = 'ElevenLabs did not return audio.';
-  const buffers = [];
-  for (let i = 0; i < pieces.length; i++) {
-    const tryModels = modelId ? [modelId] : MODELS;
-    let audio = null;
-    for (const candidate of tryModels) {
-      const result = await speakOnce(apiKey, pieces[i], candidate);
-      if (result.audio) { audio = result.audio; modelId = candidate; break; }
-      lastError = result.error;
-    }
-    if (!audio) throw new Error(lastError);
-    buffers.push(i === 0 ? audio : stripId3(audio));
+  let first = null;
+  for (const candidate of MODELS) {
+    const result = await speakOnce(apiKey, pieces[0], candidate);
+    if (result.audio) { first = result.audio; modelId = candidate; break; }
+    lastError = result.error;
   }
-  return Buffer.concat(buffers);
+  if (!first) throw new Error(lastError);
+  if (pieces.length === 1) return first;
+  // The later pieces use the model that already worked, all at once.
+  const rest = await Promise.all(pieces.slice(1).map(async piece => {
+    const result = await speakOnce(apiKey, piece, modelId);
+    if (!result.audio) throw new Error(result.error || lastError);
+    return stripId3(result.audio);
+  }));
+  return Buffer.concat([first, ...rest]);
 }

@@ -22,7 +22,7 @@ const STAGES = [
 
 const delay = ms => new Promise(r => setTimeout(r, ms));
 
-function requestFrom(body) {
+export function requestFrom(body) {
   const wrapped = (body && body.profile) || {};
   const account = wrapped.profile || wrapped;
   const today = wrapped.today || {};

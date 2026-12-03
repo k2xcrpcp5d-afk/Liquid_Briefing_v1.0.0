@@ -40,6 +40,14 @@ function scoreShelf(question, shelf) {
 }
 
 // A clear keyword winner is used as-is. A tie, or no match, goes to the model.
+export function textMatchesShelf(text, shelf) {
+  if (!shelf) return true;
+  return (shelf.keywords || []).some(keyword => {
+    const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${escaped}\\b`, 'i').test(text || '');
+  });
+}
+
 export function matchTopicShelf(question, shelves) {
   const ranked = shelves
     .map(shelf => ({ shelf, score: scoreShelf(question, shelf) }))

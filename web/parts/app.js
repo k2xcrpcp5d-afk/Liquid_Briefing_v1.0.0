@@ -404,10 +404,10 @@ async function saveToLibrary(R, job, blob) {
       if (r.ok) audio_path = path;
     }
     const P = R.profile || {};
-    const compact = { transcript: R.transcript || [], profile: { listener_name: P.listener_name, duration_seconds: P.duration_seconds, language: P.language, character: P.character ? { id: P.character.id, name: P.character.name } : null },
+    const compact = { transcript: R.transcript || [], profile: { listener_name: P.listener_name, duration_seconds: P.duration_seconds, minutes_asked: P.minutes_asked, language: P.language, character: P.character ? { id: P.character.id, name: P.character.name } : null },
       planner: { interpretation: (R.planner || {}).interpretation || null, better_character: (R.planner || {}).better_character || null, short_reason: (R.planner || {}).short_reason || null }, script_checks: { short_note: (R.script_checks || {}).short_note || null } };
     const segsN = new Set((R.transcript || []).map(s => s.story_id).filter(Boolean)).size;
-    await sb('/rest/v1/briefings', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { job_id: String(job), host: P.character ? P.character.id : today.character, language: P.language || today.language, length_min: Math.round((P.duration_seconds || 180) / 60),
+    await sb('/rest/v1/briefings', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { job_id: String(job), host: P.character ? P.character.id : today.character, language: P.language || today.language, length_min: P.minutes_asked || Math.round((P.duration_seconds || 180) / 60),
       question: (today && today.question) || null, summary: compact.planner.interpretation, stories: segsN, duration_s: Number.isFinite(audio.duration) ? Math.round(audio.duration) : null, audio_path, result: compact } });
   } catch (e) { /* the briefing still plays; the library just misses this one */ }
 }
@@ -552,7 +552,7 @@ function render(R, src, hasAudio) {
   segs = R.transcript || [];
   const P = R.profile || {};
   const stories = new Set(segs.map(s => s.story_id).filter(Boolean)).size;
-  const m = Math.round(P.duration_seconds / 60);
+  const m = P.minutes_asked || Math.round((P.duration_seconds || 180) / 60);
   const host = CR((P.character && P.character.id) || today.character);
   $('pTitle').textContent = t('hostFor', { h: host.name, n: P.listener_name || t('you') });
   $('pMeta').textContent = t('meta', { s: stories, st: stories === 1 ? t('story1') : t('storyN'), m });
