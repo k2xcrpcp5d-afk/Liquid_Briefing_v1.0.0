@@ -151,13 +151,22 @@ export function remember(question, history) {
   };
 }
 
-// A topic shelf with a few stories is enough for a 3 minute briefing.
-// The paid web search is only for questions that shelf cannot cover.
+// Free feeds are enough only when they actually mention the subject.
+// "Cybercab" is not on the space or AI shelf, so four unrelated stories must not turn the search off.
 export const ENOUGH_FINDINGS = 4;
 export const SEARCH_BUDGET_MS = 8000;
 
-export function shouldSearch(hasShelf, findingCount) {
-  return !hasShelf || findingCount < ENOUGH_FINDINGS;
+export function findingsAbout(question, claims) {
+  const anchors = topicAnchors(question);
+  if (!anchors.length) return 0;
+  return (claims || []).filter(claim => {
+    const blob = `${claim.statement || ''} ${claim.internal ? claim.internal.evidence_quote : ''}`.toLowerCase();
+    return anchors.some(word => blob.includes(word));
+  }).length;
+}
+
+export function shouldSearch(question, claims) {
+  return findingsAbout(question, claims) < ENOUGH_FINDINGS;
 }
 
 export function memoryNote(question, history, listener) {

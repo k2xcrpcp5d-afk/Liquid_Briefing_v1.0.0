@@ -132,7 +132,7 @@ export async function runEpisode(job, request) {
   logTiming('feed fetch', timings.feed_fetch_ms);
   let claims = claimsFromItems(pickArticles(feedItems, question, 5));
   const searchStarted = Date.now();
-  if (shouldSearch(Boolean(topicMatch.shelf), claims.length)) {
+  if (shouldSearch(question, claims)) {
     try {
       const articles = await Promise.race([
         searchWeb(apiKey, question, language),

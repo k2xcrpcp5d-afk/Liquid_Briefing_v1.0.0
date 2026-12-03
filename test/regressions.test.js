@@ -25,10 +25,11 @@ test('one invented number does not throw away the rest of the briefing', () => {
   assert.match(verdict.text, /next days/);
 });
 
-test('a full topic shelf skips the paid web search', () => {
-  assert.equal(shouldSearch(true, 4), false);
-  assert.equal(shouldSearch(true, 3), true);
-  assert.equal(shouldSearch(false, 8), true);
+test('cybercab still searches when the shelf stories are about something else', () => {
+  const spacex = { statement: 'SpaceX launched a rocket from Texas.' };
+  assert.equal(shouldSearch('What is the Cybercab?', [spacex, spacex, spacex, spacex]), true);
+  assert.equal(shouldSearch('What happened with SpaceX?', [spacex, spacex, spacex, spacex]), false);
+  assert.equal(shouldSearch('What is the Cybercab?', []), true);
 });
 
 test('a past SpaceX briefing is remembered and the introduction is skipped', () => {
