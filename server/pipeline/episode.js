@@ -10,7 +10,7 @@ import { speak } from './voice.js';
 import { loadTopicShelves, matchTopicShelf, textMatchesShelf } from './scout.js';
 import { fetchOfficialPosts } from './social.js';
 import { WORDS_PER_SECOND, coverageNote, lengthMentionOk, minutesAsked, scriptText, secondsOf, trimToMax, wordCount } from './fill.js';
-import { askCopy, claimsFromItems, claimsFromQuotes, hostStyle, knowsTopic, needsTopic, reviewBriefingLine, topicAnchors } from './briefing.js';
+import { askCopy, claimsFromItems, claimsFromQuotes, hostStyle, memoryNote, needsTopic, reviewBriefingLine, topicAnchors } from './briefing.js';
 const NONE = {
   en: names => `I checked ${names}. None of those outlets had a sentence I could verify for this question.`,
   de: names => `Ich habe ${names} gelesen. Darin war kein Satz, den ich fuer diese Frage belegen konnte.`,
@@ -88,6 +88,7 @@ export async function runEpisode(job, request) {
   const timings = { article_download_ms: 0, claim_extract_ms: 0 };
   const started = Date.now();
   const hostId = request.host || 'pip';
+  const memory = memoryNote(question, request.memory, request.listener);
   setStage(job, 'planning', 0.12);
 
   if (needsTopic(question)) {
@@ -161,7 +162,7 @@ export async function runEpisode(job, request) {
         language, name, minWords, maxWords, minutes, claims, question,
         host: hostStyle(hostId),
         listener: request.listener,
-        familiar: knowsTopic(question, request.listener),
+        memory: memory.note,
       });
     } catch (error) { job.note = error.message; }
   }
@@ -215,6 +216,7 @@ export async function runEpisode(job, request) {
       short_note: honest,
       mode: 'answer',
       verified: claims.length,
+      memory: { returning: memory.returning, familiar: memory.familiar, earlier: memory.earlier },
       sources_checked: checkedNames,
       scout: job.scout,
       background: spoken.filter(line => line.kind === 'explanation').length,

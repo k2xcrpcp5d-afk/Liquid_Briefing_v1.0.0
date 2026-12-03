@@ -362,6 +362,12 @@ $('profChange').onclick = () => {
 const BUCKET = 'briefings';
 let libRows = [];
 function libDate(iso) { try { return new Intl.DateTimeFormat(LANG, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)); } catch (e) { return iso; } }
+async function recentMemory() {
+  try {
+    const rows = libRows.length ? libRows : (session ? await sb('/rest/v1/briefings?select=question,summary,created_at&order=created_at.desc&limit=8') : []);
+    return (rows || []).slice(0, 8).map(row => ({ question: row.question || '', summary: row.summary || '', at: row.created_at || null }));
+  } catch (e) { return []; }
+}
 async function loadLibrary() {
   $('libList').innerHTML = `<p class="hint">${esc(t('libLoading'))}</p>`;
   try {
@@ -495,6 +501,7 @@ async function start() {
   try {
     const P = profile;
     today.question = $('question').value.trim().slice(0, 400);
+    const memory = await recentMemory();
     const payload = { profile: { display_name: P.display_name, identity: P.identity, character: P.character || today.character, topics: P.topics, companies: P.companies, expertise: P.expertise, tone: P.tone, region: P.region, country: P.country, language: P.language, default_length: P.default_length },
       today: { length: today.length, character: today.character, language: today.language, question: today.question } };
     let job_id;
@@ -502,7 +509,7 @@ async function start() {
       // Our own server. The body is JSON, not a long address, and no outside account is called.
       const headers = { 'Content-Type': 'application/json' };
       if (session && session.access_token) headers.Authorization = 'Bearer ' + session.access_token;
-      const r = await fetch('/api/jobs', { method: 'POST', headers, body: JSON.stringify({ profile: payload, question: today.question }) });
+      const r = await fetch('/api/jobs', { method: 'POST', headers, body: JSON.stringify({ profile: payload, question: today.question, memory }) });
       if (!r.ok) throw new Error(t('noStart', { s: r.status }));
       ({ job_id } = await r.json());
     } else {

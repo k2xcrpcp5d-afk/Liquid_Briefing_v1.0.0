@@ -120,6 +120,36 @@ export function knowsTopic(question, listener) {
   return topicAnchors(question).some(word => blob.includes(word));
 }
 
+// Past briefings are the memory. A shared word with today's question means
+// this topic was already heard, so the host dives in instead of introducing it.
+export function remember(question, history) {
+  const anchors = topicAnchors(question);
+  const rows = (Array.isArray(history) ? history : []).filter(row => row && row.question).slice(0, 8);
+  const same = rows.filter(row => {
+    const blob = `${row.question} ${row.summary || ''}`.toLowerCase();
+    return anchors.some(word => blob.includes(word));
+  });
+  return {
+    returning: rows.length > 0,
+    familiar: same.length > 0,
+    earlier: same.slice(0, 3).map(row => ({
+      question: String(row.question).slice(0, 200),
+      summary: String(row.summary || '').slice(0, 280),
+    })),
+  };
+}
+
+export function memoryNote(question, history, listener) {
+  const recalled = remember(question, history);
+  const familiar = recalled.familiar || knowsTopic(question, listener);
+  const prior = recalled.earlier.map(row => `${row.question}${row.summary ? ` (${row.summary})` : ''}`).join(' | ');
+  let note;
+  if (!recalled.returning && !familiar) note = 'This is their first briefing. Say hello. Do not say welcome back. Introduce the topic.';
+  else if (familiar) note = `Welcome them back. They already heard about this topic, so do not introduce it from scratch. Dive into what changed. Earlier: ${prior || 'the topic is in their profile.'}`;
+  else note = 'Welcome them back. This topic is new to them, so introduce it after the hello.';
+  return { returning: recalled.returning, familiar, earlier: recalled.earlier.length, note };
+}
+
 // Feed text is the finding. No second model call to rephrase it into a quote.
 export function claimsFromItems(items) {
   const claims = [];

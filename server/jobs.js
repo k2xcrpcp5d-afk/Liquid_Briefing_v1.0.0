@@ -41,7 +41,16 @@ export function requestFrom(body) {
       Array.isArray(account.topics) && account.topics.length ? `Follows: ${account.topics.join(', ')}.` : '',
       Array.isArray(account.companies) && account.companies.length ? `Companies: ${account.companies.join(', ')}.` : '',
     ].filter(Boolean).join(' '),
+    memory: sanitizeMemory((body && body.memory) || account.memory),
   };
+}
+
+function sanitizeMemory(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 8).map(row => ({
+    question: String((row && row.question) || '').slice(0, 200),
+    summary: String((row && row.summary) || '').slice(0, 280),
+  })).filter(row => row.question);
 }
 
 // The page sends "Authorization: Bearer <token>". We only read the user id

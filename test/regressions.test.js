@@ -5,11 +5,39 @@ import assert from 'node:assert/strict';
 import { createApp } from '../server/app.js';
 import { requestFrom } from '../server/jobs.js';
 import { lengthMentionOk, minutesAsked, statedMinutes } from '../server/pipeline/fill.js';
-import { needsTopic, reviewBriefingLine } from '../server/pipeline/briefing.js';
+import { memoryNote, needsTopic, reviewBriefingLine } from '../server/pipeline/briefing.js';
 import { loadRegistry } from '../server/pipeline/registry.js';
 import { loadTopicShelves, textMatchesShelf } from '../server/pipeline/scout.js';
 
 const quote = 'SpaceX said the Starship vehicle completed a flight test from the Texas coast after the countdown.';
+
+test('a past SpaceX briefing is remembered and the introduction is skipped', () => {
+  const first = memoryNote('What happened with SpaceX last week?', [], '');
+  assert.equal(first.returning, false);
+  assert.equal(first.familiar, false);
+  assert.match(first.note, /first briefing/);
+  const again = memoryNote('What happened with SpaceX last week?', [
+    { question: 'What happened with SpaceX last week?', summary: 'Starship flew.' },
+    { question: 'News from Hamburg', summary: 'The port.' },
+  ], '');
+  assert.equal(again.returning, true);
+  assert.equal(again.familiar, true);
+  assert.match(again.note, /Dive into what changed/);
+  assert.match(again.note, /Starship flew/);
+  const other = memoryNote('What happened with SpaceX last week?', [
+    { question: 'News from Hamburg', summary: 'The port.' },
+  ], '');
+  assert.equal(other.returning, true);
+  assert.equal(other.familiar, false);
+  assert.match(other.note, /This topic is new/);
+  const request = requestFrom({
+    question: 'SpaceX',
+    memory: [{ question: 'SpaceX yesterday', summary: 'A flight.' }, { question: '' }],
+    profile: { profile: { display_name: 'Ole' }, today: { length: 'short', language: 'en' } },
+  });
+  assert.equal(request.memory.length, 1);
+  assert.equal(request.memory[0].summary, 'A flight.');
+});
 
 test('an empty question asks for a topic instead of reading the country news', () => {
   assert.equal(needsTopic(''), true);

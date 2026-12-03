@@ -116,15 +116,13 @@ export async function proposeSources(apiKey, question, shelves) {
   };
 }
 
-export async function writeScript(apiKey, { language, name, minWords, maxWords, minutes, claims, host, listener, familiar, question }) {
+export async function writeScript(apiKey, { language, name, minWords, maxWords, minutes, claims, host, listener, memory, question }) {
   const model = process.env.OPENAI_WRITER_MODEL || 'gpt-5-mini';
   const langName = { en: 'English', de: 'German', nl: 'Dutch' }[language] || 'English';
   const parsed = await chatJson(apiKey, model, [
     `You write a spoken news briefing the host says out loud to one person. Write in ${langName}. This is your own wording, not a stack of article quotes.`,
     `Host: ${host}. You are talking to ${name}. ${listener || 'No extra profile.'}`,
-    familiar
-      ? `${name} already follows this topic. Skip the introduction and dive straight in.`
-      : `${name} did not ask for this topic before. After the hello, introduce it in a few plain sentences so the rest makes sense.`,
+    memory || `${name} has no earlier briefing. After the hello, introduce the topic.`,
     `Shape, in this order: hello by name and welcome back to their daily morning briefing; the introduction or the dive-in; what happened, in your own sentences, using the findings; where this topic is heading; what that means for competitors or the industry only when they are affected; what to look out for in the next few days.`,
     'Do not paste a finding. A finding line is still your sentence, with kind "finding" and the claim_ids it uses. Everything else is kind "greeting", "explanation", "outlook", or "closer", with empty claim_ids.',
     'Every number and every direct quotation must come from the findings. Do not invent a recent event that is not in them. Stable background, meaning, and the outlook are your own words.',
