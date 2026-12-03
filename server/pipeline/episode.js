@@ -38,14 +38,17 @@ function gate(lines, byId, minutes, anchors, claims) {
     const kind = line.kind || 'story';
     if ((kind === 'greeting' || kind === 'closer') && !lengthMentionOk(line.text, minutes)) continue;
     const verdict = reviewBriefingLine(line, { claimsById: byId, anchors, claims });
-    if (!verdict.ok) continue;
+    if (!verdict.ok) {
+      console.log('[briefing] dropped a line:', verdict.reasons.join('; '));
+      continue;
+    }
     const fromClaims = verdict.claim_ids.map(id => byId[id]).filter(Boolean).map(claim => ({
       url: claim.source_url,
       publication: claim.publication,
     }));
     kept.push({
       kind,
-      text: String(line.text || '').trim(),
+      text: String(verdict.text || line.text || '').trim(),
       claim_ids: verdict.claim_ids,
       sources: verdict.showSource ? fromClaims : [],
     });

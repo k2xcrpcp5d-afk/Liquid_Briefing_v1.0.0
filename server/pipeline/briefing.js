@@ -67,9 +67,13 @@ export function reviewBriefingLine(line, { claimsById = {}, anchors = [], claims
   if (!text) return { ok: true, reasons, claim_ids: ids, kind };
   if (hasAdvice(text)) reasons.push('sounds like investment advice');
 
-  const pool = poolNumbers(ids.length ? ids.map(id => claimsById[id]) : claims);
-  const missing = numberMissing(text, pool);
-  if (missing.length) reasons.push('number not in the findings: ' + missing.map(n => n.tok).join(', '));
+  // Any finding may supply a number. One bad figure used to delete the whole
+  // paragraph, which left only the hello, about five seconds of audio.
+  const pool = poolNumbers(claims.length ? claims : ids.map(id => claimsById[id]).filter(Boolean));
+  const pieces = text.split(/(?<=[.!?])\s+/).filter(sentence => numberMissing(sentence, pool).length === 0);
+  const keptText = pieces.join(' ').trim();
+  if (!keptText) reasons.push('number not in the findings');
+  else if (keptText !== text) reasons.push('dropped a sentence whose number was not in the findings');
 
   const evidence = (ids.length ? ids.map(id => claimsById[id]) : claims).map(claim => (
     `${claim.statement || ''} ${claim.internal ? claim.internal.evidence_quote : ''} ${claim.evidence_quote || ''}`
@@ -89,8 +93,16 @@ export function reviewBriefingLine(line, { claimsById = {}, anchors = [], claims
   // own explanation and outlook stay, as long as they do not do that.
   if (!ids.length && !touched && otherSubject(text) && kind !== 'greeting' && kind !== 'closer') reasons.push('another topic');
 
-  const showSource = ids.length > 0 && kind !== 'explanation' && kind !== 'greeting' && kind !== 'closer';
-  return { ok: reasons.length === 0, reasons: [...new Set(reasons)], claim_ids: showSource ? ids : ids, kind, showSource };
+  const showSource = ids.length > 0 && kind !== 'explanation' && kind !== 'greeting' && kind !== 'closer' && kind !== 'outlook';
+  const blocking = reasons.filter(reason => !reason.startsWith('dropped a sentence'));
+  return {
+    ok: blocking.length === 0 && Boolean(keptText),
+    reasons: [...new Set(reasons)],
+    claim_ids: ids,
+    kind,
+    showSource,
+    text: keptText || text,
+  };
 }
 
 export function claimsFromQuotes(articles) {

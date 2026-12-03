@@ -11,6 +11,20 @@ import { loadTopicShelves, textMatchesShelf } from '../server/pipeline/scout.js'
 
 const quote = 'SpaceX said the Starship vehicle completed a flight test from the Texas coast after the countdown.';
 
+test('one invented number does not throw away the rest of the briefing', () => {
+  const claims = [{ claim_id: 'c1', status: 'verified', statement: 'The flight reached orbit.', internal: { evidence_quote: 'The flight reached orbit.' } }];
+  const verdict = reviewBriefingLine({
+    kind: 'explanation',
+    text: 'Hi Ole, welcome back. SpaceX is building toward a faster launch cadence. Flight 11 is the one to watch. The next days are about whether the tower catch is repeated.',
+    claim_ids: [],
+  }, { claims, anchors: ['spacex'] });
+  assert.equal(verdict.ok, true);
+  assert.match(verdict.text, /welcome back/);
+  assert.match(verdict.text, /faster launch cadence/);
+  assert.equal(/11/.test(verdict.text), false);
+  assert.match(verdict.text, /next days/);
+});
+
 test('a full topic shelf skips the paid web search', () => {
   assert.equal(shouldSearch(true, 4), false);
   assert.equal(shouldSearch(true, 3), true);
