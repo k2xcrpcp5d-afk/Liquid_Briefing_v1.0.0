@@ -9,15 +9,39 @@ import { searchWeb, writeScript } from './openai.js';
 import { speak } from './voice.js';
 import { allDomains, loadRegistry } from './registry.js';
 import { loadTopicShelves, loadTrustedDomains, matchTopicShelf, textMatchesShelf } from './scout.js';
-import { mergeDomains } from '../../checker/trust.js';
+import { keepTrusted, mergeDomains } from '../../checker/trust.js';
 import { fetchOfficialPosts } from './social.js';
 import { WORDS_PER_SECOND, coverageNote, lengthMentionOk, minutesAsked, scriptText, secondsOf, trimToMax, wordCount } from './fill.js';
 import { askCopy, claimsFromItems, claimsFromQuotes, findingsAbout, hostStyle, memoryNote, needsTopic, reviewBriefingLine, SEARCH_BUDGET_MS, shouldSearch, topicWords } from './briefing.js';
+// Trusted outlets had findings, but no sentence about them survived.
 const NONE = {
   en: names => `I checked ${names}. None of those outlets had a sentence I could verify for this question.`,
   de: names => `Ich habe ${names} gelesen. Darin war kein Satz, den ich fuer diese Frage belegen konnte.`,
   nl: names => `Ik heb ${names} gelezen. Daar stond geen zin in die ik voor deze vraag kon staven.`,
 };
+// No trusted outlet had anything at all. Said plainly, instead of naming outlets that were never used.
+const NOTHING_TRUSTED = {
+  en: 'I looked for this in the outlets I trust, and none of them had anything on it that I could verify. So I will not guess.',
+  de: 'Ich habe in den Quellen gesucht, denen ich vertraue. Keine davon hatte dazu etwas, das ich belegen kann. Darum rate ich nicht.',
+  nl: 'Ik heb gezocht in de bronnen die ik vertrouw. Geen daarvan had er iets over dat ik kan staven. Dus ik ga niet gokken.',
+};
+
+// Outlet names, in the order they first appear, once each.
+function outletNames(claims) {
+  return [...new Set((claims || []).map(claim => claim && claim.publication).filter(Boolean))];
+}
+
+export function nothingFoundLine(language, foundOutlets) {
+  if (!foundOutlets.length) return NOTHING_TRUSTED[language] || NOTHING_TRUSTED.en;
+  return (NONE[language] || NONE.en)(foundOutlets.join(', '));
+}
+
+// What the listener is told about sources: the outlets the spoken lines rest on.
+export function disclosureFor(usedOutlets, foundOutlets) {
+  if (usedOutlets.length) return `Facts in this briefing come only from these trusted outlets: ${usedOutlets.join(', ')}.`;
+  if (foundOutlets.length) return `Trusted outlets had reports (${foundOutlets.join(', ')}), but no sentence about them passed the check, so none was spoken.`;
+  return 'No trusted outlet had anything on this question, so no fact was reported.';
+}
 
 export function hasModelKeys() {
   return Boolean(process.env.OPENAI_API_KEY && process.env.ELEVENLABS_API_KEY);
@@ -143,14 +167,20 @@ export async function runEpisode(job, request) {
 
   setStage(job, 'reading', 0.3);
   const outlets = topicMatch.shelf ? topicMatch.shelf.outlets : [];
-  const checkedNames = outlets.map(outlet => outlet.name);
+  const shelfNames = outlets.map(outlet => outlet.name);
+  // The one door (checker/trust.js). Each batch of findings goes through it as
+  // it arrives, so the "do we need to search?" counts only trusted findings.
+  const turnedAway = [];
+  const admit = list => keepTrusted(list, allowedDomains, {
+    onDrop: (claim, reason) => turnedAway.push(`${claim.publication || 'a finding'}: ${reason}`),
+  });
   const feedStarted = Date.now();
   const feedBatches = await Promise.all(outlets.map(outlet => loadFeeds(undefined, outlet.feeds, outlet)));
   let feedItems = feedBatches.flat();
   if (topicMatch.shelf) feedItems = feedItems.filter(item => textMatchesShelf(`${item.title} ${item.text_content}`, topicMatch.shelf));
   timings.feed_fetch_ms = Date.now() - feedStarted;
   logTiming('feed fetch', timings.feed_fetch_ms);
-  let claims = claimsFromItems(pickArticles(feedItems, question, 5));
+  let claims = admit(claimsFromItems(pickArticles(feedItems, question, 5)));
   const searchStarted = Date.now();
   if (shouldSearch(question, claims)) {
     // Any subject, not only the shelves. The question itself is the search.
@@ -159,7 +189,7 @@ export async function runEpisode(job, request) {
     const news = await loadSearch(question, language, { allowedDomains, limit: 5, timeoutMs: SEARCH_BUDGET_MS });
     if (news.length) {
       console.log(`[briefing] news search items ${news.length}`);
-      claims = dedupeClaims([...claims, ...claimsFromItems(news.slice(0, 5))]);
+      claims = dedupeClaims([...claims, ...admit(claimsFromItems(news))]);
     }
   }
   if (shouldSearch(question, claims)) {
@@ -171,7 +201,7 @@ export async function runEpisode(job, request) {
       const articles = await waitAtMost(searchWeb(apiKey, question, language, { allowedDomains }), budget, null);
       if (articles == null) console.log('[briefing] web search timed out');
       else {
-        const found = claimsFromQuotes(articles);
+        const found = admit(claimsFromQuotes(articles));
         console.log(`[briefing] web search findings ${found.length}`);
         claims = dedupeClaims([...claims, ...found]);
       }
@@ -185,15 +215,18 @@ export async function runEpisode(job, request) {
   claims = claims.slice(0, 5);
   const anchors = topicWords(question, claims);
   job.scout = topicMatch.shelf
-    ? { triggered: true, decided_by: 'curated-shelf', shelf: topicMatch.shelf.id, accepted: checkedNames, rejected: [], skipped: topicMatch.shelf.unavailable || [] }
-    : { triggered: false, decided_by: 'open-web', shelf: null, accepted: [], rejected: [], skipped: [] };
+    ? { triggered: true, decided_by: 'curated-shelf', shelf: topicMatch.shelf.id, accepted: shelfNames, rejected: [], skipped: topicMatch.shelf.unavailable || [] }
+    : { triggered: false, decided_by: 'trusted-search', shelf: null, accepted: [], rejected: [], skipped: [] };
   if (process.env.SOCIAL_SOURCES === 'true') {
     const posts = await fetchOfficialPosts(question);
-    if (posts.length) {
-      claims = dedupeClaims(claims.concat(claimsFromItems(posts)));
-      checkedNames.push(...new Set(posts.map(post => post.publication)));
-    }
+    if (posts.length) claims = dedupeClaims(claims.concat(admit(claimsFromItems(posts))));
   }
+
+  // The door, right before the writer. Every path above already admits its
+  // findings. This last pass is the guarantee that nothing added later skips it.
+  claims = admit(claims);
+  if (turnedAway.length) console.log(`[briefing] the trusted-domain door turned away ${turnedAway.length} findings: ${[...new Set(turnedAway)].slice(0, 8).join('; ')}`);
+  const foundOutlets = outletNames(claims);
 
   logTiming('article download', timings.article_download_ms);
   logTiming('claim extract', timings.claim_extract_ms);
@@ -214,7 +247,7 @@ export async function runEpisode(job, request) {
   }
   timings.writing_ms = Date.now() - writeStarted;
   logTiming('writing', timings.writing_ms);
-  const none = (NONE[language] || NONE.en)(checkedNames.join(', ') || 'the open web');
+  const none = nothingFoundLine(language, foundOutlets);
 
   setStage(job, 'checking', 0.72);
   const checkStarted = Date.now();
@@ -241,7 +274,9 @@ export async function runEpisode(job, request) {
 
   const short = Boolean(claims.length) && estimated < band.min;
   const empty = !claims.length;
-  const honest = empty || short ? coverageNote(estimated, band, claims.length, checkedNames.join(', ')) : null;
+  const honest = empty || short ? coverageNote(estimated, band, claims.length, foundOutlets.join(', ')) : null;
+  // The outlets the spoken lines rest on. Not the shelf, and not every outlet that was looked at.
+  const usedOutlets = outletNames([...new Set(spoken.flatMap(line => line.claim_ids))].map(id => byId[id]));
   job.audio = audio;
   job.result = {
     run_id: job.id,
@@ -263,7 +298,8 @@ export async function runEpisode(job, request) {
       mode: 'answer',
       verified: claims.length,
       memory: { returning: memory.returning, familiar: memory.familiar, earlier: memory.earlier },
-      sources_checked: checkedNames,
+      sources_checked: usedOutlets,
+      untrusted_dropped: turnedAway.length,
       scout: job.scout,
       background: spoken.filter(line => line.kind === 'explanation').length,
       target_seconds: `${band.min}-${band.max}`,
@@ -277,7 +313,7 @@ export async function runEpisode(job, request) {
       sources: line.sources || [],
       t: null,
     })),
-    disclosure: `Checked only these outlets: ${checkedNames.join(', ')}.`,
+    disclosure: disclosureFor(usedOutlets, foundOutlets),
     audio_available: Boolean(audio && audio.length),
   };
   job.status = 'done';

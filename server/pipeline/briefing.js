@@ -226,6 +226,8 @@ export function claimsFromItems(items) {
       statement: quote,
       status: 'verified',
       source_url: item.permalink || '',
+      // Google News: the outlet's own address, which the trusted-domain door checks.
+      publisher_url: item.publisher_url || null,
       publication: item.publication || 'Web',
       source_kind: item.source_kind || 'article',
       account: item.account || null,

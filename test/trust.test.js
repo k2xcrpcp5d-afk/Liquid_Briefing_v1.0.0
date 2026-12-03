@@ -4,9 +4,46 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { domainAllowed, keepTrusted, mergeDomains, untrustedReason, webAddress } from '../checker/trust.js';
 import { loadSearch, parseFeed } from '../server/pipeline/rss.js';
-import { vettedDomains } from '../server/pipeline/episode.js';
+import { runEpisode, vettedDomains } from '../server/pipeline/episode.js';
 import { searchWeb } from '../server/pipeline/openai.js';
 import { articlesFromSearchText, claimsFromQuotes } from '../server/pipeline/briefing.js';
+import { loadTopicShelves } from '../server/pipeline/scout.js';
+
+// Runs one real episode with every outside call replaced. routes maps an address
+// to an RSS string. writer(user) returns the segments. Returns the finished job.
+async function episodeWith({ question, routes = {}, writer, search = { output: [] }, language = 'en' }) {
+  const previous = { fetch: global.fetch, openai: process.env.OPENAI_API_KEY, eleven: process.env.ELEVENLABS_API_KEY };
+  process.env.OPENAI_API_KEY = 'test-openai';
+  process.env.ELEVENLABS_API_KEY = 'test-eleven';
+  const seen = { writer: null, search: null };
+  global.fetch = async (url, options = {}) => {
+    const address = String(url);
+    if (address.includes('elevenlabs.io')) return { ok: true, arrayBuffer: async () => new Uint8Array(32).buffer };
+    if (address.includes('/v1/responses')) {
+      seen.search = JSON.parse(options.body);
+      return { ok: true, json: async () => search };
+    }
+    if (address.includes('api.openai.com')) {
+      const body = JSON.parse(options.body);
+      seen.writer = { system: body.messages[0].content, user: JSON.parse(body.messages[1].content) };
+      return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ segments: writer(seen.writer.user) }) } }] }) };
+    }
+    const rss = routes[address] || Object.entries(routes).find(([prefix]) => address.startsWith(prefix))?.[1];
+    return { ok: true, text: async () => rss || '<?xml version="1.0"?><rss><channel></channel></rss>' };
+  };
+  const job = { id: 'test-job' };
+  try {
+    await runEpisode(job, { name: 'Ada', language, question, length: 'short', host: 'pip', memory: [], listener: '' });
+    return { job, seen };
+  } finally {
+    global.fetch = previous.fetch;
+    if (previous.openai == null) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = previous.openai;
+    if (previous.eleven == null) delete process.env.ELEVENLABS_API_KEY; else process.env.ELEVENLABS_API_KEY = previous.eleven;
+  }
+}
+
+const rssOf = items => `<?xml version="1.0"?><rss><channel>${items.map(([title, link, text]) => `<item><title>${title}</title><link>${link}</link><description>${text}</description></item>`).join('')}</channel></rss>`;
+const spaceFeed = name => loadTopicShelves().find(shelf => shelf.id === 'space').outlets.find(outlet => outlet.name === name).feeds[0];
 
 // Replaces fetch for one call to searchWeb and records the request body.
 async function withSearchReply(reply, fn) {
@@ -245,6 +282,58 @@ test('a prose answer from the search makes no finding', async () => {
   await withSearchReply(proseReply, async () => {
     assert.deepEqual(await searchWeb('test-key', 'What is the Cybercab?', 'en', { allowedDomains: TRUSTED }), []);
   });
+});
+
+test('the disclosure names the outlets the spoken lines used, not the whole shelf', async () => {
+  const routes = {
+    [spaceFeed('SpaceNews')]: rssOf([
+      ['Starship flies', 'https://spacenews.com/starship-flight', 'SpaceX said the Starship vehicle completed its flight test and the booster returned to the tower.'],
+      ['Starship pad', 'https://spacenews.com/starship-pad', 'SpaceX said the Starship launch pad needs repairs after the flight test this week.'],
+    ]),
+    // A redirect host that is not on any vetted list. The door turns it away.
+    [spaceFeed('Ars Technica Space')]: rssOf([
+      ['SpaceX via a tracker', 'https://feeds.tracker.example/~r/ars/spacex', 'SpaceX said a tracker link should never reach the listener as a source.'],
+    ]),
+    [spaceFeed('NASA')]: rssOf([
+      ['NASA and SpaceX', 'https://www.nasa.gov/news-release/spacex-crew', 'NASA said SpaceX will fly the next crew rotation to the space station.'],
+    ]),
+    'https://news.google.com/': googleNews.replace(/NASA's Mars rover finds a layered rock in Jezero crater/g, 'SpaceX Starship flight test ends with the booster back on the tower'),
+  };
+  const { job, seen } = await episodeWith({
+    question: 'What is happening with SpaceX?',
+    routes,
+    writer: user => {
+      const fromSpaceNews = user.claims.find(claim => claim.source === 'SpaceNews');
+      return [
+        { kind: 'greeting', text: 'Hi Ada.', claim_ids: [] },
+        { kind: 'finding', text: 'SpaceX says Starship finished its flight test.', claim_ids: [fromSpaceNews.id] },
+      ];
+    },
+  });
+  const sources = seen.writer.user.claims.map(claim => claim.source);
+  assert.ok(sources.includes('NASA') && sources.includes('BBC'), sources.join(', '));
+  assert.equal(sources.some(source => /Ars|Some Blog/.test(source)), false, 'untrusted findings never reach the writer');
+  assert.equal(job.result.disclosure, 'Facts in this briefing come only from these trusted outlets: SpaceNews.');
+  assert.deepEqual(job.result.script_checks.sources_checked, ['SpaceNews']);
+  assert.ok(job.result.script_checks.untrusted_dropped >= 1);
+});
+
+test('when no trusted outlet has anything, the listener is told so plainly', async () => {
+  const untrusted = rssOf([['Cybercab', 'https://evil.example/cybercab', 'Tesla showed the Cybercab, a robotaxi with no steering wheel, in Texas.']]);
+  const search = searchReply([article('https://evil.example/cybercab', 'Evil')], ['https://evil.example/cybercab']);
+  const { job, seen } = await episodeWith({
+    question: 'What is the Cybercab?',
+    routes: { 'https://news.google.com/': untrusted },
+    search,
+    writer: () => { throw new Error('the writer must not be called without trusted findings'); },
+  });
+  assert.equal(seen.writer, null);
+  assert.ok(seen.search, 'the restricted web search ran');
+  assert.equal(job.result.transcript.length, 1);
+  assert.match(job.result.transcript[0].text, /outlets I trust, and none of them had anything on it/);
+  assert.equal(/evil|open web/i.test(job.result.transcript[0].text), false);
+  assert.equal(job.result.disclosure, 'No trusted outlet had anything on this question, so no fact was reported.');
+  assert.deepEqual(job.result.script_checks.sources_checked, []);
 });
 
 test('a quote becomes a finding only with an http(s) link', () => {
