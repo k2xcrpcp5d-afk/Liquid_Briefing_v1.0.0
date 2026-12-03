@@ -92,9 +92,9 @@ export function linesFromClaims(claims, name) {
 
 export function trimToMax(lines, maxSeconds) {
   const copy = lines.slice();
-  const factual = () => copy.filter(line => line.kind === 'story' || line.kind === 'background');
+  const factual = () => copy.filter(line => line.kind === 'story' || line.kind === 'background' || line.kind === 'finding' || line.kind === 'explanation');
   while (secondsOf(scriptText(copy)) > maxSeconds && factual().length > 1) {
-    const index = copy.findLastIndex(line => line.kind === 'story' || line.kind === 'background');
+    const index = copy.findLastIndex(line => line.kind === 'story' || line.kind === 'background' || line.kind === 'finding' || line.kind === 'explanation');
     if (index < 0) break;
     copy.splice(index, 1);
   }

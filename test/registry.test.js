@@ -77,6 +77,9 @@ test('a fabricated sentence is dropped before the voice is called', async () => 
       spoken.push(JSON.parse(options.body).text);
       return { ok: true, arrayBuffer: async () => new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]).buffer };
     }
+    if (address.includes('/v1/responses')) {
+      return { ok: true, json: async () => ({ output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ articles: [{ title: 'Hamburg prices', url: 'https://www.ndr.de/norland', publisher: 'NDR Hamburg', quotes: [quote] }] }) }] }] }) };
+    }
     if (address.includes('api.openai.com')) {
       const body = JSON.parse(options.body);
       const system = body.messages ? body.messages[0].content : '';
@@ -117,7 +120,7 @@ test('a fabricated sentence is dropped before the voice is called', async () => 
     assert.match(said, /0\.4%/);
     assert.equal(/secret island/.test(said), false);
     assert.equal(spoken.some(part => /secret island/.test(part)), false);
-    assert.ok(done.result.script_checks.sources_checked.includes('NDR Hamburg'));
+    assert.ok(done.result.transcript.some(line => (line.sources || []).some(source => /NDR Hamburg/.test(source.publication))));
   } finally {
     await new Promise((resolve, reject) => server.close(err => err ? reject(err) : resolve()));
     global.fetch = previous.fetch;

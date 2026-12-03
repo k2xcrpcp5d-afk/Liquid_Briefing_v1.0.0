@@ -1,0 +1,122 @@
+// A topic briefing answers the question. Findings come from articles.
+// The host then explains them in the listener's language. Stable background
+// can be the model's own knowledge. A recent event, a number, or a quotation
+// has to be in what we retrieved. Another subject is not filler.
+
+import { extractNumbers } from '../../checker/numbers.js';
+import { hasAdvice } from '../../checker/validate.js';
+import { socialLineAttributes } from './social.js';
+
+const STOP = new Set('what when where which while with from that this there about after before today yesterday tomorrow happened happening news week weeks last next your youre want know tell something anything please today heute nachrichten nieuw nieuws'.split(' '));
+
+const HOSTS = {
+  pip: 'Pip, a student before class. Short sentences, curious, explains a term the moment it appears.',
+  tide: 'Tide, a markets host before the open. What moved, whether it was expected, and what it does to competitors. Never buy or sell advice.',
+  flo: 'Flo, a shift lead. What is disrupted, where, for how long, and the workaround.',
+  brook: 'Brook, a shop owner over coffee. What this does to costs, customers, and cash. No lecture.',
+  rain: 'Rain, a parent on local radio. Calm, concrete, what it means at home.',
+};
+
+export function hostStyle(id) {
+  return HOSTS[id] || HOSTS.pip;
+}
+
+export function needsTopic(question) {
+  const q = String(question || '').trim().toLowerCase().replace(/[.!?]+$/g, '');
+  if (!q) return true;
+  return /^(the news|news|headlines|what'?s new|whats new|what is new|was gibt es neues|was gibt's neues|nachrichten|het nieuws|nieuws|wat is er nieuw|what is happening|what'?s happening|was ist los|was passiert|wat gebeurt er)$/.test(q);
+}
+
+export function topicAnchors(question) {
+  return [...new Set(String(question || '').toLowerCase().split(/[^a-z0-9äöüß]+/).filter(word => word.length > 4 && !STOP.has(word)))];
+}
+
+function recentEvent(text) {
+  return /\b(today|yesterday|tomorrow|announced|launched|elected|resigned|demanded|bought|killed|closed|opened|rose|fell|said|reported|voted|landed|caught|exploded|crashed)\b/i.test(text);
+}
+
+function quotedSpans(text) {
+  const spans = [];
+  const re = /["“]([^"”]{15,})["”]/g;
+  let match;
+  while ((match = re.exec(text))) spans.push(match[1]);
+  return spans;
+}
+
+function poolNumbers(claims) {
+  const nums = [];
+  for (const claim of claims) {
+    const blob = `${claim.statement || ''} ${claim.internal ? claim.internal.evidence_quote : ''} ${claim.evidence_quote || ''}`;
+    nums.push(...extractNumbers(blob, 'en').nums);
+  }
+  return nums;
+}
+
+function numberMissing(text, pool) {
+  const nums = extractNumbers(text, 'en').nums.filter(n => !n.isYear);
+  return nums.filter(n => !pool.some(p => p.v === n.v || p.raw === n.raw || p.tok === n.tok));
+}
+
+// A line stays if its numbers and quotations are in the findings, and it is
+// either about the asked topic or stable explanation with no fresh event.
+export function reviewBriefingLine(line, { claimsById = {}, anchors = [], claims = [] } = {}) {
+  const text = String(line.text || '').trim();
+  const kind = line.kind || 'story';
+  const ids = [...new Set((line.claim_ids || []).filter(id => claimsById[id] && claimsById[id].status !== 'rejected'))];
+  const reasons = [];
+  if (!text) return { ok: true, reasons, claim_ids: ids, kind };
+  if (hasAdvice(text)) reasons.push('sounds like investment advice');
+
+  const pool = poolNumbers(ids.length ? ids.map(id => claimsById[id]) : claims);
+  const missing = numberMissing(text, pool);
+  if (missing.length) reasons.push('number not in the findings: ' + missing.map(n => n.tok).join(', '));
+
+  const evidence = (ids.length ? ids.map(id => claimsById[id]) : claims).map(claim => (
+    `${claim.statement || ''} ${claim.internal ? claim.internal.evidence_quote : ''} ${claim.evidence_quote || ''}`
+  )).join(' ').toLowerCase();
+  for (const span of quotedSpans(text)) {
+    if (!evidence.includes(span.toLowerCase())) reasons.push('quotation was not in the findings');
+  }
+  for (const id of ids) {
+    const claim = claimsById[id];
+    if (claim.source_kind === 'social' && !socialLineAttributes(text, claim.account || claim.publication)) {
+      reasons.push('social post stated as fact');
+    }
+  }
+
+  const touched = anchors.length === 0 || anchors.some(word => text.toLowerCase().includes(word));
+  const explains = kind === 'explanation' || kind === 'greeting' || kind === 'closer' || kind === 'background';
+  if (!ids.length && !touched && recentEvent(text) && !explains) reasons.push('another topic');
+  if (!ids.length && !touched && recentEvent(text) && explains && kind !== 'greeting' && kind !== 'closer') reasons.push('another topic');
+
+  const showSource = ids.length > 0 && kind !== 'explanation' && kind !== 'greeting' && kind !== 'closer';
+  return { ok: reasons.length === 0, reasons: [...new Set(reasons)], claim_ids: showSource ? ids : ids, kind, showSource };
+}
+
+export function claimsFromQuotes(articles) {
+  const claims = [];
+  for (const article of articles || []) {
+    const quotes = Array.isArray(article.quotes) ? article.quotes : [];
+    for (const raw of quotes) {
+      const quote = String(raw || '').trim();
+      if (quote.length < 20 || quote.length > 600) continue;
+      const id = `web_${claims.length}_${quote.slice(0, 24).replace(/\W+/g, '')}`;
+      claims.push({
+        claim_id: id,
+        statement: quote,
+        status: 'verified',
+        source_url: article.url || article.permalink || '',
+        publication: article.publisher || article.publication || article.title || 'Web',
+        source_kind: 'article',
+        internal: { evidence_quote: quote },
+      });
+    }
+  }
+  return claims;
+}
+
+export function askCopy(language) {
+  if (language === 'de') return 'Worüber soll dieses Briefing gehen? Nenn mir ein Thema.';
+  if (language === 'nl') return 'Waar moet deze briefing over gaan? Noem een onderwerp.';
+  return 'What should this briefing be about? Name a topic.';
+}

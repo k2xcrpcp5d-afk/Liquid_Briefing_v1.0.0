@@ -50,6 +50,9 @@ test('a question becomes a checked episode when the keys are set', async () => {
   global.fetch = async (url, options) => {
     const address = String(url);
     if (address.startsWith('http://127.0.0.1') || address.startsWith('http://localhost')) return previous.fetch(url, options);
+    if (address.includes('/v1/responses')) {
+      return json({ output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ articles: [{ title: 'Norland prices', url: 'https://example.com/norland', publisher: 'Example', quotes: [quote] }] }) }] }] });
+    }
     if (address.includes('api.openai.com')) {
       return json({ choices: [{ message: { content: JSON.stringify({ claims: [{ statement: 'Norland producer prices rose 0.4% in October from the previous month.', evidence_quote: quote, claim_type: 'data_release' }] }) } }] });
     }

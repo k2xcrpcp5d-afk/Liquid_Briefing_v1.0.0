@@ -152,10 +152,11 @@ test('an empty country shelf opens the space shelf and the episode reaches the l
       }
       if (system.includes('spoken news briefing')) {
         const user = JSON.parse(body.messages[1].content);
-        return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ segments: [
-          { kind: 'story', text: 'The chancellor resigned yesterday and bought a secret island.', claim_ids: [] },
-          { kind: 'story', text: 'SpaceX described a step.', claim_ids: [user.claims[0].id] },
-        ] }) } }] }) };
+        const bit = 'SpaceX builds orbital rockets, and a booster is the opening stage that lifts the vehicle and then flies back.';
+        const segments = Array.from({ length: 20 }, () => ({ kind: 'explanation', text: bit, claim_ids: [] }));
+        segments.push({ kind: 'story', text: 'The chancellor resigned yesterday and bought a secret island.', claim_ids: [] });
+        segments.push({ kind: 'finding', text: user.claims[0].statement, claim_ids: [user.claims[0].id] });
+        return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ segments }) } }] }) };
       }
       if (system.includes('extract checkable')) {
         const article = body.messages[1].content.split('\n\n').slice(1).join('\n\n');
@@ -190,10 +191,10 @@ test('an empty country shelf opens the space shelf and the episode reaches the l
     assert.ok(done.result.script_checks.sources_checked.includes('SpaceNews'));
     const estimated = done.result.script_checks.estimated_seconds;
     assert.ok(estimated >= 170 && estimated <= 200, estimated);
-    const factual = done.result.transcript.filter(line => line.kind === 'story' || line.kind === 'background');
+    const factual = done.result.transcript.filter(line => line.kind === 'finding' || line.kind === 'explanation');
     assert.ok(factual.length >= 2);
-    assert.ok(factual.every(line => line.sources && line.sources.length > 0));
-    assert.ok(factual.some(line => line.text.startsWith('For context, ')));
+    assert.ok(factual.filter(line => line.kind === 'finding').every(line => line.sources && line.sources.length > 0));
+    assert.ok(factual.some(line => line.kind === 'explanation' && line.sources.length === 0));
     const said = done.result.transcript.map(line => line.text).join(' ');
     assert.equal(/secret island/.test(said), false);
     assert.equal(spoken.some(part => /secret island/.test(part)), false);

@@ -5,10 +5,18 @@ import assert from 'node:assert/strict';
 import { createApp } from '../server/app.js';
 import { requestFrom } from '../server/jobs.js';
 import { lengthMentionOk, minutesAsked, statedMinutes } from '../server/pipeline/fill.js';
+import { needsTopic, reviewBriefingLine } from '../server/pipeline/briefing.js';
 import { loadRegistry } from '../server/pipeline/registry.js';
 import { loadTopicShelves, textMatchesShelf } from '../server/pipeline/scout.js';
 
 const quote = 'SpaceX said the Starship vehicle completed a flight test from the Texas coast after the countdown.';
+
+test('an empty question asks for a topic instead of reading the country news', () => {
+  assert.equal(needsTopic(''), true);
+  assert.equal(needsTopic('the news'), true);
+  assert.equal(needsTopic('Was gibt es Neues'), true);
+  assert.equal(needsTopic('What happened with SpaceX last week?'), false);
+});
 
 test('the 3 minute button stays 3 minutes all the way through the request', () => {
   assert.equal(minutesAsked('short'), 3);
@@ -65,9 +73,12 @@ test('an AfD politics shelf is not used for a SpaceX question', async () => {
       spoken.push(JSON.parse(options.body).text);
       return { ok: true, arrayBuffer: async () => new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]).buffer };
     }
+    if (address.includes('/v1/responses')) {
+      return { ok: true, json: async () => ({ output: [] }) };
+    }
     if (address.includes('api.openai.com')) {
       const body = JSON.parse(options.body);
-      const system = body.messages[0].content;
+      const system = body.messages ? body.messages[0].content : '';
       if (system.includes('Classify a news question')) {
         return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ country: 'DE', region: '', topic: 'politics' }) } }] }) };
       }

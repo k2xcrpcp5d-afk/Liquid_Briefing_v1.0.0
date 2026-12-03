@@ -116,26 +116,28 @@ export async function proposeSources(apiKey, question, shelves) {
   };
 }
 
-export async function writeScript(apiKey, { language, name, minWords, maxWords, minutes, claims }) {
+export async function writeScript(apiKey, { language, name, minWords, maxWords, minutes, claims, host, listener }) {
   const model = process.env.OPENAI_WRITER_MODEL || 'gpt-5-mini';
   const langName = { en: 'English', de: 'German', nl: 'Dutch' }[language] || 'English';
   const parsed = await chatJson(apiKey, model, [
-    `You write a spoken news briefing for Pip, a warm plain-spoken host. Write in ${langName}.`,
-    `The listener asked for ${minutes} minutes. The spoken script must be between ${minWords} and ${maxWords} words. Fill that length. Do not stop early.`,
-    `Do not mention a length in the greeting or the closer. If you do, the only number you may say is ${minutes}. Never say 2 minutes.`,
-    'Use only the claims you are given. Every story or background segment must list the claim_ids it uses.',
-    'Claims with role background are context from the same sources. Start those sentences with "For context".',
-    'A claim with source_kind social is the account speaking. Write "SpaceX says" or "Elon Musk posted". Never state a post as a fact.',
-    'Do not add a number, date, or fact that is not in those claims. No investment advice.',
-    'Greeting and closer segments have empty claim_ids and must not state news.',
-    'Reply with JSON only: {"segments":[{"kind":"greeting|story|background|closer","text":"","claim_ids":["id"]}]}',
+    `You write a spoken news briefing. Write in ${langName}. Answer the question in the order that is easiest to follow.`,
+    `Host: ${host}. Listener: ${name}. ${listener || 'No extra profile.'}`,
+    `The listener asked for ${minutes} minutes. The spoken script must be between ${minWords} and ${maxWords} words. Fill that length with this topic. Do not stop early.`,
+    'Use the findings for what happened, what was announced, and every number or date. Put those lines in kind "finding" and list their claim_ids.',
+    'Then explain, in your own words: what that means, what it could lead to, and which competitors or parts of the industry are affected. Those lines are kind "explanation" and have empty claim_ids.',
+    'Explanation may use stable knowledge, such as what a rocket is. It must not invent a recent event, a number, a date, or a quotation.',
+    'Every sentence stays on the asked topic. A related subject is allowed only when this topic affects it or it affects this topic. No unrelated news.',
+    'A social-media finding is that account speaking. Write "SpaceX says" or "Elon Musk posted". No investment advice.',
+    `Do not mention a length. If you do, the only number of minutes you may say is ${minutes}.`,
+    'Reply with JSON only: {"segments":[{"kind":"greeting|finding|explanation|closer","text":"","claim_ids":["id"]}]}',
   ].join(' '), JSON.stringify({
     listener: name,
+    question_minutes: minutes,
     claims: claims.map(claim => ({
       id: claim.claim_id,
       statement: claim.statement,
+      quote: claim.internal ? claim.internal.evidence_quote : claim.statement,
       source: claim.publication,
-      role: claim.role || 'fresh',
       source_kind: claim.source_kind || 'article',
     })),
   }), 5000);

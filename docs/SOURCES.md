@@ -1,6 +1,14 @@
+# How a briefing answers
+
+You name a topic. The briefing looks up what happened, on the open web and, when the topic has one, on a shelf such as space. The host then answers in your language, in that host's voice, using what your profile already says about you.
+
+What just happened, and every number, has to come from those findings. The explanation around them, what it means and who is affected, is the host's own words. Another subject is not used to fill the time. If you do not name a topic, the briefing asks which one.
+
+The shelves below are still the curated outlets for a named subject. They are not a pile of country headlines to pad a SpaceX question.
+
 # Trusted sources
 
-This is the list of news outlets Liquid Briefing is allowed to read. It lives in `sources/registry.json`. The briefing does not search the whole web.
+This is the list of news outlets for those shelves. It lives in `sources/registry.json`.
 
 ## Why a list, and not "search everything"
 

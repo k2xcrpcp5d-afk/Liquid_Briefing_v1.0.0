@@ -33,6 +33,14 @@ export function requestFrom(body) {
     question: String((body && body.question) || today.question || '').slice(0, 400),
     language: ['en', 'de', 'nl'].includes(language) ? language : 'en',
     length: ['short', 'medium', 'long'].includes(length) ? length : 'short',
+    host: String(today.character || account.character || 'pip'),
+    listener: [
+      account.country ? `Country: ${account.country}.` : '',
+      account.identity ? `Day: ${account.identity}.` : '',
+      account.expertise ? `How close they follow the news: ${account.expertise}.` : '',
+      Array.isArray(account.topics) && account.topics.length ? `Follows: ${account.topics.join(', ')}.` : '',
+      Array.isArray(account.companies) && account.companies.length ? `Companies: ${account.companies.join(', ')}.` : '',
+    ].filter(Boolean).join(' '),
   };
 }
 
