@@ -31,8 +31,8 @@ export function topicAnchors(question) {
   return [...new Set(String(question || '').toLowerCase().split(/[^a-z0-9äöüß]+/).filter(word => word.length > 4 && !STOP.has(word)))];
 }
 
-function recentEvent(text) {
-  return /\b(today|yesterday|tomorrow|announced|launched|elected|resigned|demanded|bought|killed|closed|opened|rose|fell|said|reported|voted|landed|caught|exploded|crashed)\b/i.test(text);
+function otherSubject(text) {
+  return /\b(today|yesterday|tomorrow|announced|launched|elected|resigned|demanded|bought|killed|closed|opened|rose|fell|voted)\b/i.test(text);
 }
 
 function quotedSpans(text) {
@@ -85,9 +85,9 @@ export function reviewBriefingLine(line, { claimsById = {}, anchors = [], claims
   }
 
   const touched = anchors.length === 0 || anchors.some(word => text.toLowerCase().includes(word));
-  const explains = kind === 'explanation' || kind === 'greeting' || kind === 'closer' || kind === 'background';
-  if (!ids.length && !touched && recentEvent(text) && !explains) reasons.push('another topic');
-  if (!ids.length && !touched && recentEvent(text) && explains && kind !== 'greeting' && kind !== 'closer') reasons.push('another topic');
+  // A different subject, told as news, with no link to the question. The host's
+  // own explanation and outlook stay, as long as they do not do that.
+  if (!ids.length && !touched && otherSubject(text) && kind !== 'greeting' && kind !== 'closer') reasons.push('another topic');
 
   const showSource = ids.length > 0 && kind !== 'explanation' && kind !== 'greeting' && kind !== 'closer';
   return { ok: reasons.length === 0, reasons: [...new Set(reasons)], claim_ids: showSource ? ids : ids, kind, showSource };
@@ -111,6 +111,31 @@ export function claimsFromQuotes(articles) {
         internal: { evidence_quote: quote },
       });
     }
+  }
+  return claims;
+}
+
+export function knowsTopic(question, listener) {
+  const blob = String(listener || '').toLowerCase();
+  return topicAnchors(question).some(word => blob.includes(word));
+}
+
+// Feed text is the finding. No second model call to rephrase it into a quote.
+export function claimsFromItems(items) {
+  const claims = [];
+  for (const item of items || []) {
+    const quote = String(item.text_content || '').trim().slice(0, 500);
+    if (quote.length < 40) continue;
+    claims.push({
+      claim_id: `feed_${claims.length}_${quote.slice(0, 18).replace(/\W+/g, '')}`,
+      statement: quote,
+      status: 'verified',
+      source_url: item.permalink || '',
+      publication: item.publication || 'Web',
+      source_kind: item.source_kind || 'article',
+      account: item.account || null,
+      internal: { evidence_quote: quote },
+    });
   }
   return claims;
 }

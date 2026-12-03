@@ -116,27 +116,28 @@ export async function proposeSources(apiKey, question, shelves) {
   };
 }
 
-export async function writeScript(apiKey, { language, name, minWords, maxWords, minutes, claims, host, listener }) {
+export async function writeScript(apiKey, { language, name, minWords, maxWords, minutes, claims, host, listener, familiar, question }) {
   const model = process.env.OPENAI_WRITER_MODEL || 'gpt-5-mini';
   const langName = { en: 'English', de: 'German', nl: 'Dutch' }[language] || 'English';
   const parsed = await chatJson(apiKey, model, [
-    `You write a spoken news briefing. Write in ${langName}. Answer the question in the order that is easiest to follow.`,
-    `Host: ${host}. Listener: ${name}. ${listener || 'No extra profile.'}`,
-    `The listener asked for ${minutes} minutes. The spoken script must be between ${minWords} and ${maxWords} words. Fill that length with this topic. Do not stop early.`,
-    'Use the findings for what happened, what was announced, and every number or date. Put those lines in kind "finding" and list their claim_ids.',
-    'Then explain, in your own words: what that means, what it could lead to, and which competitors or parts of the industry are affected. Those lines are kind "explanation" and have empty claim_ids.',
-    'Explanation may use stable knowledge, such as what a rocket is. It must not invent a recent event, a number, a date, or a quotation.',
-    'Every sentence stays on the asked topic. A related subject is allowed only when this topic affects it or it affects this topic. No unrelated news.',
-    'A social-media finding is that account speaking. Write "SpaceX says" or "Elon Musk posted". No investment advice.',
-    `Do not mention a length. If you do, the only number of minutes you may say is ${minutes}.`,
-    'Reply with JSON only: {"segments":[{"kind":"greeting|finding|explanation|closer","text":"","claim_ids":["id"]}]}',
+    `You write a spoken news briefing the host says out loud to one person. Write in ${langName}. This is your own wording, not a stack of article quotes.`,
+    `Host: ${host}. You are talking to ${name}. ${listener || 'No extra profile.'}`,
+    familiar
+      ? `${name} already follows this topic. Skip the introduction and dive straight in.`
+      : `${name} did not ask for this topic before. After the hello, introduce it in a few plain sentences so the rest makes sense.`,
+    `Shape, in this order: hello by name and welcome back to their daily morning briefing; the introduction or the dive-in; what happened, in your own sentences, using the findings; where this topic is heading; what that means for competitors or the industry only when they are affected; what to look out for in the next few days.`,
+    'Do not paste a finding. A finding line is still your sentence, with kind "finding" and the claim_ids it uses. Everything else is kind "greeting", "explanation", "outlook", or "closer", with empty claim_ids.',
+    'Every number and every direct quotation must come from the findings. Do not invent a recent event that is not in them. Stable background, meaning, and the outlook are your own words.',
+    'Stay on the asked topic. No unrelated subject. No investment advice.',
+    `The listener asked for ${minutes} minutes, so write between ${minWords} and ${maxWords} words. Do not mention a length. If you do, the only number of minutes you may say is ${minutes}.`,
+    'Reply with JSON only: {"segments":[{"kind":"greeting|finding|explanation|outlook|closer","text":"","claim_ids":["id"]}]}',
   ].join(' '), JSON.stringify({
     listener: name,
+    question,
     question_minutes: minutes,
     claims: claims.map(claim => ({
       id: claim.claim_id,
-      statement: claim.statement,
-      quote: claim.internal ? claim.internal.evidence_quote : claim.statement,
+      statement: claim.internal ? claim.internal.evidence_quote : claim.statement,
       source: claim.publication,
       source_kind: claim.source_kind || 'article',
     })),

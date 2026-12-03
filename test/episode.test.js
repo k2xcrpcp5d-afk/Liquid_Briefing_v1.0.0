@@ -54,7 +54,19 @@ test('a question becomes a checked episode when the keys are set', async () => {
       return json({ output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ articles: [{ title: 'Norland prices', url: 'https://example.com/norland', publisher: 'Example', quotes: [quote] }] }) }] }] });
     }
     if (address.includes('api.openai.com')) {
-      return json({ choices: [{ message: { content: JSON.stringify({ claims: [{ statement: 'Norland producer prices rose 0.4% in October from the previous month.', evidence_quote: quote, claim_type: 'data_release' }] }) } }] });
+      const body = JSON.parse(options.body || '{}');
+      const system = body.messages ? body.messages[0].content : '';
+      if (system.includes('spoken news briefing')) {
+        const user = JSON.parse(body.messages[1].content);
+        const id = user.claims[0].id;
+        return json({ choices: [{ message: { content: JSON.stringify({ segments: [
+          { kind: 'greeting', text: 'Hi Ada, welcome back to your morning briefing.', claim_ids: [] },
+          { kind: 'explanation', text: 'Norland is what you asked about, so here is the picture in plain words.', claim_ids: [] },
+          { kind: 'finding', text: 'Prices there rose 0.4% in October from the previous month.', claim_ids: [id] },
+          { kind: 'outlook', text: 'The next thing to watch is whether that pace holds.', claim_ids: [] },
+        ] }) } }] });
+      }
+      return json({ choices: [{ message: { content: '{}' } }] });
     }
     if (address.includes('elevenlabs.io')) {
       return { ok: true, arrayBuffer: async () => audio.buffer.slice(audio.byteOffset, audio.byteOffset + audio.byteLength) };

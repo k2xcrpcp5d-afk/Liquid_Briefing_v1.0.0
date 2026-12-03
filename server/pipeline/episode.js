@@ -4,15 +4,13 @@
 // words. Numbers, quotations, and fresh events have to be in those findings.
 // A country headline about something else is never used to fill the time.
 
-import crypto from 'node:crypto';
-import { validateClaims } from '../../checker/validate.js';
-import { fetchIfAllowed, loadFeeds, pickArticles } from './rss.js';
-import { extractClaims, searchWeb, writeScript } from './openai.js';
+import { loadFeeds, pickArticles } from './rss.js';
+import { searchWeb, writeScript } from './openai.js';
 import { speak } from './voice.js';
 import { loadTopicShelves, matchTopicShelf, textMatchesShelf } from './scout.js';
 import { fetchOfficialPosts } from './social.js';
 import { WORDS_PER_SECOND, coverageNote, lengthMentionOk, minutesAsked, scriptText, secondsOf, trimToMax, wordCount } from './fill.js';
-import { askCopy, claimsFromQuotes, hostStyle, needsTopic, reviewBriefingLine, topicAnchors } from './briefing.js';
+import { askCopy, claimsFromItems, claimsFromQuotes, hostStyle, knowsTopic, needsTopic, reviewBriefingLine, topicAnchors } from './briefing.js';
 const NONE = {
   en: names => `I checked ${names}. None of those outlets had a sentence I could verify for this question.`,
   de: names => `Ich habe ${names} gelesen. Darin war kein Satz, den ich fuer diese Frage belegen konnte.`,
@@ -53,38 +51,6 @@ function gate(lines, byId, minutes, anchors, claims) {
     });
   }
   return kept.filter(line => line.text);
-}
-
-async function readAllowed(url, domains) {
-  // A page outside the chosen outlets is never requested. This is the allowlist.
-  return fetchIfAllowed(url, domains);
-}
-
-async function claimsFromArticles(articles, apiKey, domains, timings = {}) {
-  const chosen = articles.slice(0, 8);
-  const downloadStarted = Date.now();
-  await Promise.all(chosen.map(async article => {
-    article.article_id = crypto.createHash('sha1').update(article.permalink).digest('hex').slice(0, 12);
-    // A social post is already the source. A feed summary of a few sentences is enough to quote.
-    if (article.source_kind !== 'social' && article.text_content.length < 280) {
-      const page = await readAllowed(article.permalink, domains);
-      if (page.length > article.text_content.length) article.text_content = page;
-    }
-  }));
-  timings.article_download_ms = (timings.article_download_ms || 0) + (Date.now() - downloadStarted);
-  const extractStarted = Date.now();
-  const groups = await Promise.all(chosen.map(async article => {
-    if (article.text_content.length < 80) return [];
-    try {
-      const proposed = await extractClaims(apiKey, article);
-      return validateClaims(article, proposed, article.article_id).filter(claim => claim.status === 'verified');
-    } catch (error) {
-      article.error = error.message;
-      return [];
-    }
-  }));
-  timings.claim_extract_ms = (timings.claim_extract_ms || 0) + (Date.now() - extractStarted);
-  return groups.flat();
 }
 
 function dedupeClaims(list) {
@@ -161,7 +127,6 @@ export async function runEpisode(job, request) {
 
   const outlets = topicMatch.shelf ? topicMatch.shelf.outlets : [];
   const checkedNames = outlets.map(outlet => outlet.name);
-  const domains = [...new Set(outlets.flatMap(outlet => outlet.domains || []))];
   const feedStarted = Date.now();
   const feedBatches = await Promise.all(outlets.map(outlet => loadFeeds(undefined, outlet.feeds, outlet)));
   let feedItems = feedBatches.flat();
@@ -170,7 +135,7 @@ export async function runEpisode(job, request) {
   logTiming('feed fetch', timings.feed_fetch_ms);
   let claims = dedupeClaims([
     ...webClaims,
-    ...await claimsFromArticles(pickArticles(feedItems, question, 8), apiKey, domains, timings),
+    ...claimsFromItems(pickArticles(feedItems, question, 8)),
   ]);
   job.scout = topicMatch.shelf
     ? { triggered: true, decided_by: 'curated-shelf', shelf: topicMatch.shelf.id, accepted: checkedNames, rejected: [], skipped: topicMatch.shelf.unavailable || [] }
@@ -178,7 +143,7 @@ export async function runEpisode(job, request) {
   if (process.env.SOCIAL_SOURCES === 'true') {
     const posts = await fetchOfficialPosts(question);
     if (posts.length) {
-      claims = dedupeClaims(claims.concat(await claimsFromArticles(posts, apiKey, domains, timings)));
+      claims = dedupeClaims(claims.concat(claimsFromItems(posts)));
       checkedNames.push(...new Set(posts.map(post => post.publication)));
     }
   }
@@ -193,23 +158,23 @@ export async function runEpisode(job, request) {
   if (claims.length) {
     try {
       writerLines = await writeScript(apiKey, {
-        language, name, minWords, maxWords, minutes, claims,
+        language, name, minWords, maxWords, minutes, claims, question,
         host: hostStyle(hostId),
         listener: request.listener,
+        familiar: knowsTopic(question, request.listener),
       });
     } catch (error) { job.note = error.message; }
   }
   timings.writing_ms = Date.now() - writeStarted;
   logTiming('writing', timings.writing_ms);
   const none = (NONE[language] || NONE.en)(checkedNames.join(', ') || 'the open web');
-  const fallback = claims.map(claim => ({ kind: 'finding', text: claim.statement, claim_ids: [claim.claim_id] }));
 
   setStage(job, 'checking', 0.72);
   const checkStarted = Date.now();
-  let spoken = gate(writerLines || fallback, byId, minutes, anchors, claims);
-  if (!spoken.some(line => line.claim_ids.length) && claims.length) spoken = gate(fallback, byId, minutes, anchors, claims);
+  // The host's own wording is the episode. Raw findings are not read out in its place.
+  let spoken = gate(writerLines || [], byId, minutes, anchors, claims);
   spoken = trimToMax(spoken, band.max);
-  spoken = spoken.filter(line => line.kind === 'finding' || line.kind === 'story' || line.kind === 'explanation' || line.kind === 'background' || lengthMentionOk(line.text, minutes));
+  spoken = spoken.filter(line => line.kind === 'finding' || line.kind === 'story' || line.kind === 'explanation' || line.kind === 'outlook' || line.kind === 'background' || line.kind === 'greeting' || lengthMentionOk(line.text, minutes));
   timings.checking_ms = Date.now() - checkStarted;
   logTiming('checking', timings.checking_ms);
   const hasAnswer = spoken.some(line => line.kind === 'finding' || line.kind === 'story' || line.kind === 'explanation' || line.claim_ids.length);
