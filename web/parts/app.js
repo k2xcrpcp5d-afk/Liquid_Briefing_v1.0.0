@@ -503,7 +503,8 @@ async function start() {
     today.question = $('question').value.trim().slice(0, 400);
     const memory = await recentMemory();
     const payload = { profile: { display_name: P.display_name, identity: P.identity, character: P.character || today.character, topics: P.topics, companies: P.companies, expertise: P.expertise, tone: P.tone, region: P.region, country: P.country, language: P.language, default_length: P.default_length },
-      today: { length: today.length, character: today.character, language: today.language, question: today.question } };
+      // local_hour: the host says "good morning" only when it is morning here.
+      today: { length: today.length, character: today.character, language: today.language, question: today.question, local_hour: new Date().getHours() } };
     let job_id;
     if (JOB_API === 'server') {
       // Our own server. The body is JSON, not a long address, and no outside account is called.

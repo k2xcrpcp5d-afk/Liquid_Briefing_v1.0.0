@@ -193,6 +193,16 @@ export async function proposeSources(apiKey, question, shelves) {
   };
 }
 
+// "Good morning" only when it is morning for the listener. The page sends
+// their local hour. Without it, no time-of-day greeting at all.
+export function timeOfDayNote(hour) {
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return 'You do not know the time of day where they are, so do not say good morning, good evening or the like.';
+  if (hour >= 5 && hour < 12) return 'It is morning where they are.';
+  if (hour >= 12 && hour < 18) return 'It is afternoon where they are, so do not say good morning.';
+  if (hour >= 18 && hour < 23) return 'It is evening where they are, so do not say good morning.';
+  return 'It is night where they are, so do not say good morning.';
+}
+
 // A day as YYYY-MM-DD, or null. The gate reads the same day back from the finding.
 function dayOf(value) {
   const time = Date.parse(value || '');
@@ -200,22 +210,28 @@ function dayOf(value) {
 }
 
 // claims arrive newest first, each with a story_key (briefingMaterial()).
-export async function writeScript(apiKey, { language, name, minWords, maxWords, minutes, claims, host, listener, memory, question }) {
+// memory decides the hello: welcome back or not. industry is true only for the
+// hosts the industry angle fits. localHour is the listener's hour, when known.
+export async function writeScript(apiKey, { language, name, minWords, maxWords, minutes, claims, host, listener, memory, question, localHour, industry = false }) {
   const model = process.env.OPENAI_WRITER_MODEL || 'gpt-5-mini';
   const langName = { en: 'English', de: 'German', nl: 'Dutch' }[language] || 'English';
   const today = new Date().toISOString().slice(0, 10);
   const system = [
     `You write a spoken news briefing the host says out loud to one person. Write in ${langName}. This is your own wording, not a stack of article quotes.`,
     `Host: ${host}. You are talking to ${name}. ${listener || 'No extra profile.'}`,
-    memory || `${name} has no earlier briefing. After the hello, introduce the topic.`,
-    `Shape, in this order: hello by name and welcome back to their daily morning briefing; the introduction or the dive-in; what happened, in your own sentences, using the findings; where this topic is heading; what that means for competitors or the industry only when they are affected; what to look out for in the next few days.`,
-    `Today is ${today}. Findings are newest first, and published is the day the outlet published one, so you may say "yesterday" or "on Tuesday" from it. Findings with the same story_key are one story: tell them together. A finding with background true is older: use it as context, not as news. A finding with headline_only true is only a headline: say no more than it says.`,
-    'Do not paste a finding. A finding line is still your sentence, with kind "finding" and the claim_ids it uses. Everything else is kind "greeting", "explanation", "outlook", or "closer", with empty claim_ids.',
-    'Every number and every direct quotation must come from the findings. Do not invent a recent event that is not in them. Stable background, meaning, and the outlook are your own words.',
+    memory || `${name} has no earlier briefing. Say hello, do not say welcome back, and introduce the topic.`,
+    timeOfDayNote(localHour),
+    'Open with a short hello by name, as the note above says. Then lead with the most important, newest story in the findings, and let it answer the question. Then tell the stories connected to it. Findings with the same story_key are one story: tell them together, and say how each story links to the lead. If the findings say what comes next, say it in a finding line. Do not guess. Then a short goodbye.',
+    industry ? 'Say what it means for competitors or the industry, only when the findings show they are affected.' : '',
+    `Today is ${today}. Findings are newest first, and published is the day the outlet published one, so you may say "yesterday" or "on Tuesday" from it. A finding with background true is older: use it as context, not as news. A finding with headline_only true is only a headline: say no more than it says.`,
+    'Do not paste a finding. A finding line is still your sentence, with kind "finding" and the claim_ids it uses. Everything else is kind "greeting", "transition", "explanation" or "closer", with empty claim_ids.',
+    // The gate (checker/briefing-gate.js) drops host talk that reports news, and caps it at 40% of the words.
+    'A line with empty claim_ids carries no news: no numbers, dates, quotations, or anyone doing something. Use those lines for the hello, a short explanation of a term, the link between two stories, and the goodbye. Keep them to about a third of the words.',
+    'Every number and every direct quotation must come from the findings the line cites. Do not invent a recent event that is not in them.',
     'Stay on the asked topic. No unrelated subject. No investment advice.',
-    `The listener asked for ${minutes} minutes, so write between ${minWords} and ${maxWords} words. Do not mention a length. If you do, the only number of minutes you may say is ${minutes}.`,
-    'Reply with JSON only: {"segments":[{"kind":"greeting|finding|explanation|outlook|closer","text":"","claim_ids":["id"]}]}',
-  ].join(' ');
+    `The listener asked for ${minutes} minutes, so aim for ${minWords} to ${maxWords} words. If the findings do not carry that much, write less: do not stretch. Do not mention a length. If you do, the only number of minutes you may say is ${minutes}.`,
+    'Reply with JSON only: {"segments":[{"kind":"greeting|finding|transition|explanation|closer","text":"","claim_ids":["id"]}]}',
+  ].filter(Boolean).join(' ');
   const user = JSON.stringify({
     listener: name,
     question,

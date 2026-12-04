@@ -13,7 +13,7 @@ import { keepTrusted, mergeDomains } from '../../checker/trust.js';
 import { reviewBriefingScript, unsourcedShare } from '../../checker/briefing-gate.js';
 import { fetchOfficialPosts } from './social.js';
 import { WORDS_PER_SECOND, coverageNote, minutesAsked, scriptText, secondsOf, trimToMax } from './fill.js';
-import { askCopy, briefingMaterial, claimsFromItems, claimsFromQuotes, findingsAbout, findingsWanted, hostStyle, memoryNote, needsTopic, SEARCH_BUDGET_MS, shouldSearch, topicWords } from './briefing.js';
+import { askCopy, briefingMaterial, claimsFromItems, claimsFromQuotes, findingsAbout, findingsWanted, hostStyle, memoryNote, needsTopic, SEARCH_BUDGET_MS, shouldSearch, talksIndustry, topicWords } from './briefing.js';
 // Trusted outlets had findings, but no sentence about them survived.
 const NONE = {
   en: names => `I checked ${names}. None of those outlets had a sentence I could verify for this question.`,
@@ -221,8 +221,10 @@ export async function runEpisode(job, request) {
       writerLines = await writeScript(apiKey, {
         language, name, minWords, maxWords, minutes, claims, question,
         host: hostStyle(hostId),
+        industry: talksIndustry(hostId),
         listener: request.listener,
         memory: memory.note,
+        localHour: request.localHour,
       });
     } catch (error) { job.note = error.message; }
   }
@@ -283,7 +285,7 @@ export async function runEpisode(job, request) {
       short_note: honest,
       mode: 'answer',
       verified: claims.length,
-      memory: { returning: memory.returning, familiar: memory.familiar, earlier: memory.earlier },
+      memory: { returning: memory.returning, familiar: memory.familiar, follows: memory.follows, earlier: memory.earlier },
       stories: new Set(claims.map(claim => claim.story_key)).size,
       sources_checked: usedOutlets,
       untrusted_dropped: turnedAway.length,

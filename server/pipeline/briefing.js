@@ -20,6 +20,14 @@ export function hostStyle(id) {
   return HOSTS[id] || HOSTS.pip;
 }
 
+// "What it means for competitors or the industry" fits a markets host and a
+// shop owner. For Pip, Flo or Rain it only made the writer reach for it.
+const INDUSTRY_HOSTS = new Set(['tide', 'brook']);
+
+export function talksIndustry(id) {
+  return INDUSTRY_HOSTS.has(id);
+}
+
 export function needsTopic(question) {
   const q = String(question || '').trim().toLowerCase().replace(/[.!?]+$/g, '');
   if (!q) return true;
@@ -160,15 +168,24 @@ export function shouldSearch(question, claims) {
   return findingsAbout(question, claims) < ENOUGH_FINDINGS;
 }
 
+// Only an earlier briefing makes someone "returning". A topic in their profile
+// means they follow it, and that is no reason to welcome them back: before,
+// a first-time listener who follows SpaceX was told "welcome back".
 export function memoryNote(question, history, listener) {
   const recalled = remember(question, history);
-  const familiar = recalled.familiar || knowsTopic(question, listener);
+  const follows = knowsTopic(question, listener);
   const prior = recalled.earlier.map(row => `${row.question}${row.summary ? ` (${row.summary})` : ''}`).join(' | ');
   let note;
-  if (!recalled.returning && !familiar) note = 'This is their first briefing. Say hello. Do not say welcome back. Introduce the topic.';
-  else if (familiar) note = `Welcome them back. They already heard about this topic, so do not introduce it from scratch. Dive into what changed. Earlier: ${prior || 'the topic is in their profile.'}`;
-  else note = 'Welcome them back. This topic is new to them, so introduce it after the hello.';
-  return { returning: recalled.returning, familiar, earlier: recalled.earlier.length, note };
+  if (!recalled.returning) {
+    note = 'This is their first briefing. Say hello. Do not say welcome back.';
+    note += follows ? ' They follow this topic, so keep the basics short.' : ' Introduce the topic.';
+  } else if (recalled.familiar) {
+    note = `Welcome them back. They already heard about this topic, so do not introduce it from scratch. Dive into what changed. Earlier: ${prior}`;
+  } else {
+    note = 'Welcome them back. This topic is new to them, so introduce it after the hello.';
+    if (follows) note += ' It is in their profile, so keep the basics short.';
+  }
+  return { returning: recalled.returning, familiar: recalled.familiar, follows, earlier: recalled.earlier.length, note };
 }
 
 // How many findings the writer gets. Five headlines cannot fill three minutes

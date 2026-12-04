@@ -1,11 +1,13 @@
 // B1: give the writer a briefing's worth of material.
-// More findings for longer episodes, dates, story groups and headline-only
-// marks. The writer's request is read from the mocked fetch, so nothing
-// reaches the network.
+// More findings for longer episodes, dates, story groups, headline-only marks,
+// and the prompt fixes. The writer's request is read from the mocked fetch,
+// so nothing reaches the network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { briefingMaterial, findingsWanted, newestFirst, storyKeys } from '../server/pipeline/briefing.js';
+import { briefingMaterial, findingsWanted, memoryNote, newestFirst, storyKeys } from '../server/pipeline/briefing.js';
+import { requestFrom } from '../server/jobs.js';
 import { parseFeed } from '../server/pipeline/rss.js';
+import { timeOfDayNote } from '../server/pipeline/openai.js';
 import { episodeWith, rssOf, spaceFeed } from './support/episode.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -126,4 +128,69 @@ test('Google News findings are marked headline_only for the writer', async () =>
   assert.equal(claim.headline_only, true);
   assert.equal(claim.published, dayOf(3 * 60 * 60 * 1000));
   assert.match(seen.writer.system, /headline_only true is only a headline: say no more than it says/);
+});
+
+test('a first-time listener gets no "welcome back" and no "daily morning briefing" line', async () => {
+  const { seen } = await episodeWith({ question, routes: { [spaceFeed('SpaceNews')]: rssOf(manyItems(3)) }, writer: greetingAndFirst });
+  const prompt = seen.writer.system;
+  assert.doesNotMatch(prompt, /daily morning briefing/);
+  assert.doesNotMatch(prompt, /Welcome them back/);
+  assert.match(prompt, /This is their first briefing\. Say hello\. Do not say welcome back\./);
+  // The page did not send an hour here, so no time-of-day greeting at all.
+  assert.doesNotMatch(prompt, /It is morning/);
+  assert.match(prompt, /do not say good morning, good evening or the like/);
+  // A lead story and the stories connected to it, not the old checklist.
+  assert.match(prompt, /lead with the most important, newest story/);
+  assert.match(prompt, /same story_key are one story/);
+  assert.doesNotMatch(prompt, /where this topic is heading/);
+});
+
+test('"morning" only when it is morning for the listener', async () => {
+  const morning = await episodeWith({ question, localHour: 8, routes: { [spaceFeed('SpaceNews')]: rssOf(manyItems(3)) }, writer: greetingAndFirst });
+  assert.match(morning.seen.writer.system, /It is morning where they are\./);
+  const evening = await episodeWith({ question, localHour: 20, routes: { [spaceFeed('SpaceNews')]: rssOf(manyItems(3)) }, writer: greetingAndFirst });
+  assert.match(evening.seen.writer.system, /It is evening where they are, so do not say good morning\./);
+  assert.match(timeOfDayNote(14), /afternoon/);
+  assert.match(timeOfDayNote(2), /night/);
+  assert.match(timeOfDayNote(undefined), /do not know the time of day/);
+});
+
+test('the page\'s local hour reaches the request, and nothing else does', () => {
+  const hourOf = value => requestFrom({ profile: { profile: { display_name: 'Ada' }, today: { language: 'en', local_hour: value } } }).localHour;
+  assert.equal(hourOf(8), 8);
+  assert.equal(hourOf(0), 0);
+  assert.equal(hourOf(23), 23);
+  assert.equal(hourOf(24), null);
+  assert.equal(hourOf(-1), null);
+  assert.equal(hourOf(7.5), null);
+  assert.equal(hourOf('evening'), null);
+  // Number('') is 0 and Number(true) is 1: neither is an hour the page sent.
+  assert.equal(hourOf(''), null);
+  assert.equal(hourOf('8'), null);
+  assert.equal(hourOf(true), null);
+  assert.equal(hourOf(undefined), null);
+  assert.equal(hourOf(null), null);
+});
+
+test('a topic in the profile with no history is not welcomed back', async () => {
+  const note = memoryNote(question, [], 'Follows: SpaceX, rockets.');
+  assert.equal(note.returning, false);
+  assert.equal(note.familiar, false);
+  assert.equal(note.follows, true);
+  assert.match(note.note, /Do not say welcome back/);
+  assert.doesNotMatch(note.note, /Welcome them back/);
+  const { seen } = await episodeWith({ question, listener: 'Follows: SpaceX, rockets.', routes: { [spaceFeed('SpaceNews')]: rssOf(manyItems(3)) }, writer: greetingAndFirst });
+  assert.match(seen.writer.system, /Do not say welcome back/);
+  assert.doesNotMatch(seen.writer.system, /Welcome them back/);
+  // Someone who did hear a SpaceX briefing before is welcomed back.
+  const again = memoryNote(question, [{ question: 'SpaceX news', summary: 'Starship flew.' }], 'Follows: SpaceX.');
+  assert.match(again.note, /Welcome them back/);
+});
+
+test('"competitors or the industry" is asked only of Tide and Brook', async () => {
+  for (const host of ['pip', 'tide', 'flo', 'brook', 'rain']) {
+    const { seen } = await episodeWith({ question, host, routes: { [spaceFeed('SpaceNews')]: rssOf(manyItems(3)) }, writer: greetingAndFirst });
+    const asked = /competitors or the industry/.test(seen.writer.system);
+    assert.equal(asked, host === 'tide' || host === 'brook', host);
+  }
 });
