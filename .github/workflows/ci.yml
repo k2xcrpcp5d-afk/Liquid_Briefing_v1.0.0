@@ -1,0 +1,145 @@
+# CI: install, lint and test on every pull request and every push to main.
+#
+# Free: a GitHub-hosted runner with no repository secrets, no .env file, no
+# API keys, no paid API calls and no briefing generation.
+#
+# Each step runs only when the repo has what it needs, so a branch without a
+# Node project still passes:
+#   npm ci        if package.json and package-lock.json exist. A package.json
+#                 without a lockfile fails on purpose: CI never runs
+#                 npm install, so installs stay reproducible.
+#   npm run lint  if package.json has a "lint" script.
+#   npm test      if package.json has a "test" script.
+# Node version: .nvmrc, else "engines.node" in package.json, else Node 22
+# (LTS), because nothing in the repo pins a version yet.
+#
+# Every step that runs project code has OpenAI and ElevenLabs blocked (see
+# .github/scripts/network-guard.cjs). A test that tries to reach them fails CI.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Install, lint and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # No keys in CI. These stay blank, and the guard step also blanks any
+      # other OPENAI_* / ELEVENLABS_* style variable the runner might have.
+      OPENAI_API_KEY: ""
+      ELEVENLABS_API_KEY: ""
+      ELEVEN_LABS_API_KEY: ""
+      XI_API_KEY: ""
+      SUPABASE_SERVICE_ROLE_KEY: ""
+      X_BEARER_TOKEN: ""
+      # Loads the network guard into every Node process of a step that uses it.
+      # An npm script that sets NODE_OPTIONS itself must keep this value.
+      NETWORK_GUARD: --require ${{ github.workspace }}/.github/scripts/network-guard.cjs
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Decide what to run
+        id: plan
+        run: |
+          has_node=false run_lint=false run_test=false node_version="" node_version_file=""
+          if [ ! -f package.json ]; then
+            echo "No package.json: skipping Node setup, npm ci, lint and tests."
+          elif [ ! -f package-lock.json ] && [ ! -f npm-shrinkwrap.json ]; then
+            echo "::error::package.json has no package-lock.json. CI installs with 'npm ci' only, so installs are reproducible. Run 'npm install' and commit package-lock.json."
+            exit 1
+          else
+            has_node=true
+            if [ -f .nvmrc ]; then
+              node_version_file=.nvmrc
+              echo "Node version: from .nvmrc."
+            elif [ -n "$(jq -r '.engines.node // empty' package.json)" ]; then
+              node_version_file=package.json
+              echo "Node version: from engines.node in package.json."
+            else
+              node_version=22
+              echo "Node version: 22 (LTS). No .nvmrc or engines.node pins one yet."
+            fi
+            if [ -n "$(jq -r '.scripts.lint // empty' package.json)" ]; then
+              run_lint=true
+            else
+              echo "No lint script in package.json: skipping lint."
+            fi
+            test_script=$(jq -r '.scripts.test // empty' package.json)
+            if [ -n "$test_script" ] && [[ "$test_script" != *"no test specified"* ]]; then
+              run_test=true
+            else
+              echo "No test script in package.json: skipping tests."
+            fi
+          fi
+          {
+            echo "has_node=$has_node"
+            echo "run_lint=$run_lint"
+            echo "run_test=$run_test"
+            echo "node_version=$node_version"
+            echo "node_version_file=$node_version_file"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node
+        if: steps.plan.outputs.has_node == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.plan.outputs.node_version }}
+          node-version-file: ${{ steps.plan.outputs.node_version_file }}
+          cache: npm
+
+      - name: Block OpenAI and ElevenLabs
+        run: |
+          # Blank every other OpenAI / ElevenLabs style key variable for the next steps.
+          compgen -e | grep -iE '^((AZURE_)?OPENAI|ELEVEN|XI_)' | sed 's/$/=/' >> "$GITHUB_ENV" || true
+          # The guard appends each blocked call to this file; the last step checks it.
+          echo "NETWORK_GUARD_LOG=$RUNNER_TEMP/network-guard.log" >> "$GITHUB_ENV"
+          # Backstop for programs that are not Node: the API hosts resolve to a dead address.
+          printf '0.0.0.0 %s\n' api.openai.com api.elevenlabs.io api.us.elevenlabs.io \
+            api.eu.residency.elevenlabs.io api.in.residency.elevenlabs.io api.sg.residency.elevenlabs.io \
+            | sudo tee -a /etc/hosts > /dev/null
+          # Prove the guard blocks calls on this Node version before anything relies on it.
+          node .github/scripts/network-guard.cjs --self-test
+
+      - name: Install dependencies
+        if: steps.plan.outputs.has_node == 'true'
+        env:
+          NODE_OPTIONS: ${{ env.NETWORK_GUARD }}
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        if: steps.plan.outputs.run_lint == 'true'
+        env:
+          NODE_OPTIONS: ${{ env.NETWORK_GUARD }}
+        run: npm run lint
+
+      - name: Test
+        if: steps.plan.outputs.run_test == 'true'
+        env:
+          NODE_OPTIONS: ${{ env.NETWORK_GUARD }}
+        run: npm test
+
+      - name: Fail if anything tried to reach OpenAI or ElevenLabs
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -s "${NETWORK_GUARD_LOG:-}" ]; then
+            echo "::error::Blocked real calls to OpenAI or ElevenLabs. Mock these services in the tests."
+            cat "$NETWORK_GUARD_LOG"
+            exit 1
+          fi
+          echo "The guard recorded no calls to OpenAI or ElevenLabs."

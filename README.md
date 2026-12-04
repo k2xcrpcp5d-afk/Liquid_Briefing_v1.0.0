@@ -97,6 +97,18 @@ node adversarial.js          # attacks on the claim checks (wrong basis, paraphr
 node harnessB.js "<about me>" "custom (use my text)" 90   # Workflow B with fake models
 ```
 
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`. It is free and uses no secrets, no `.env` file and no API keys. It never generates a briefing.
+
+- **Install:** `npm ci` if there is a `package.json` and a `package-lock.json`. A `package.json` without a lockfile fails on purpose: commit the lockfile (CI never runs `npm install`).
+- **Lint:** `npm run lint` if `package.json` has a `lint` script, otherwise skipped.
+- **Test:** `npm test` if `package.json` has a `test` script, otherwise skipped.
+- **Node version:** `.nvmrc`, else `engines.node` in `package.json`, else Node 22 (LTS), because nothing pins a version yet.
+- **No paid calls:** `.github/scripts/network-guard.cjs` blocks every connection to OpenAI and ElevenLabs. If a test tries one, CI fails, even when the test catches the error. Mock these services instead (replacing `global.fetch` is enough). Try it locally: `NODE_OPTIONS="--require ./.github/scripts/network-guard.cjs" npm test`.
+
+Without a `package.json` (the hackathon code), CI only checks the guard and passes. The root scripts above are not run in CI; most need the dataset in `./data`.
+
 ## Data and licence
 
 - The Newstex dataset is provided for the hackathon only. **It is not in this repository** and must be deleted after the event (`data/` and `*.jsonl` are git-ignored).
