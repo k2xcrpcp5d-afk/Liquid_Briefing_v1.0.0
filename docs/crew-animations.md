@@ -9,13 +9,16 @@ The pictures are decoration. They carry no facts, and they are hidden from scree
 (`aria-hidden="true"`). The words on the page carry the meaning. That is why "thinking" and
 "happy" also show a short line of text.
 
+While a briefing is made, water also rises behind the thinking host with the real progress (see
+[The water on the waiting screen](#the-water-on-the-waiting-screen)).
+
 ## How it works
 
 There are two files. One holds the rules, the other puts them on the page.
 
 | File | What it does |
 |---|---|
-| `web/parts/crew-state.js` | **The rules.** Plain functions, no browser code: which state a host is in, which file to show, what to fetch early. `npm test` checks them (`test/crew-state.test.js`). |
+| `web/parts/crew-state.js` | **The rules.** Plain functions, no browser code: which state a host is in, which file to show, what to fetch early, and how high the water on the waiting screen stands. `npm test` checks them (`test/crew-state.test.js`). |
 | `web/parts/crew.js` | **The browser part.** One HTML tag, `<lb-host>`. It asks `crew-state.js` what to show and shows it. |
 
 ```html
@@ -119,7 +122,7 @@ A host's clip is fetched only when it is the one that moves.
 | Quiz row (five hosts rising with the answers) | nothing: stills |
 | Reveal ("your host") | the big host. The carousel under it ("Meet the other hosts") is all stills. |
 | Host picker (carousel on the briefing screen) | the host in front. The others are posters. Once the pick rests for 1.2 s, that host's thinking and talking clips are fetched. |
-| Waiting screen | the host thinking, with "Thinking it through…" |
+| Waiting screen | the host thinking, with "Thinking it through…", and the water rising behind it with the real progress (see below) |
 | Player | the host: happy once with "Your briefing is ready", then idle, talking while the audio plays |
 | Profile tile, library rows, empty library, error screen | nothing: stills |
 
@@ -129,15 +132,81 @@ happy. When the player opens: its talking. The other hosts' clips are not fetche
 (picked in a carousel, or, on the start screen, with the mouse near them); until then only their
 posters are.
 
+## The water on the waiting screen
+
+While a briefing is made, the waiting screen shows two things at once: the host's **thinking**
+clip, and **water that rises behind the host** with the real progress. When the briefing is ready
+the water is full, and then the player takes over (the host is happy there).
+
+**Why it is a layer on the stage now, not water inside the host.** The old drawn crew was SVG, so
+the water could rise inside the host's own body. Iris's hosts are finished video with a see-through
+background: the page cannot reach into a clip and fill it. So the water is its own element,
+`#workFill`, a sibling of the host (`#workHost`) inside `#workStage`, drawn behind it. Because the
+clip's background is see-through, the water shows all around the host, and the host's face is never
+under it.
+
+| In `#workStage`, back to front | What it is |
+|---|---|
+| the stage colour | the host's tile colour (`paintStage`) |
+| `#workFill` (`.water`) | the water: a blue body that rises with `--level`, and two waves on top |
+| `#workPhase`, `#workHost`, `#workLine` | the MAKING pill, the host, and its line ("Thinking it through…") |
+
+**How high it stands.** The rules are the same as for the old drawn water. They are plain
+functions in `crew-state.js`, and `npm test` checks them:
+
+- The job reports its stage and its progress: start 0.04 → planning 0.12 → reading 0.3 →
+  writing 0.5 → checking 0.72 → recording 0.84 → done 1 (`FILL_STAGES`). The local server
+  (`server/jobs.js`, `server/pipeline/episode.js`) and n8n workflow B send these numbers. A test
+  fails if the local server's numbers and the page's stop matching.
+- When a stage really finishes, the water jumps up to the reported progress.
+- Inside a stage it creeps toward the next stage. Every 250 ms (`FILL_TICK_MS`) it moves 1.2 % of
+  the way to 0.02 below the next stage's number, and never past it. After the last stage it creeps
+  toward 0.95. So it never runs ahead of the real work.
+- When the briefing is ready, it is full (1).
+
+| In `app.js` | Rule in `crew-state.js` |
+|---|---|
+| `start()`: the water is emptied while the screen is still hidden, so it never drains on screen | `fillStart()` |
+| `check()`: a running status calls `setStage(stage, progress)` | `fillReport()`: the step and the real progress only go up (a number above 1 counts as 1). A stage without a number moves the step, not the water. |
+| every 250 ms, `animateFill()` (it also updates the timer) | `fillTick()` |
+| `check()`: the status is done | `fillDone()`: every step ticked off, the water full |
+
+`showFill()` writes the level onto `#workFill` twice: as `--level`, which the CSS uses, and as
+`data-level`, for tests and the browser console.
+
+**What it looks like** (the "v1.6" block in `extra.css`, the markup in `body.html`). A blue body
+(a gradient from `#7CC6F2` to `#3A9BDC`) rises from the bottom of the stage: at 0.5 it fills half
+the stage, at 1 all of it. On top are two waves, 120 px from crest to crest. The front one has an
+ink line. A pale one (`#C2E6FC`) sits a little higher behind it and drifts the other way (8 s and
+11 s per wave). The level glides to each new value in 0.25 s. Every host's tile gets the same water. The
+colours are CSS variables on `.water` (`--w-top`, `--w-deep`, `--w-back`), in case a tile ever
+needs its own. On this screen the line under the host is a white pill with ink text, so it stays
+readable on the water and on the dark tiles (Tide, Rain).
+
+**Less motion.** With `prefers-reduced-motion: reduce` the waves stand still, and the level jumps
+to each new value instead of gliding. The water is not hidden: its height is information, so it
+still rises. Saving data does not change the water: CSS draws it, so nothing is downloaded.
+
+**Never the only signal.** The water repeats what the page already says in words. It is
+`aria-hidden`, and the step list, the step name and the timer under the stage stay as they were.
+
+**The player has no water.** The old drawn crew also drained with the time left while the audio
+played, and dripped. That is not back. The player's bar and times already show the time left. Water
+behind the title would make it harder to read, and on the player it would be a new design rather
+than the old one restored. If it is wanted, a small water inside the player's host square would be
+the place.
+
 ## Files
 
 ```
-web/parts/crew-state.js        the rules (an ES module; it must not import anything)
+web/parts/crew-state.js        the rules (an ES module; it must not import anything), the water's too
 web/parts/crew.js              the <lb-host> tag
-web/parts/extra.css            the "v1.5 Iris's 3D crew" block: the square box, layers, bubble, text line
+web/parts/extra.css            the "v1.5 Iris's 3D crew" block: the square box, layers, bubble, text line;
+                               the "v1.6" block: the water on the waiting screen
+web/parts/body.html            the screens; #workFill is the water (its two waves are inline SVG)
 web/parts/i18n.js              crewThinking, crewReady (en, de, nl)
-web/parts/app.js               where hosts are placed and told what happens
-test/crew-state.test.js        the rules, the file list, the Pages build
+web/parts/app.js               where hosts are placed and told what happens; the water's level
+test/crew-state.test.js        the rules, the water, the file list, the Pages build
 web/public/crew/v1/
   webm/<host>-<state>.webm     24 clips, VP9 with alpha, 512 px, 24 fps   (Chrome, Firefox, Edge)
   webp/<host>-<state>.webp     24 clips, animated WebP, 384 px, 12 fps    (Safari, iPhone, iPad)
@@ -204,6 +273,11 @@ window.__crew.motion              // false with reduced motion or data saving
 A pinned state loops, even happy, so a screenshot can be taken at any moment. The pins apply to
 animated hosts only (`animate`); the still ones stay as they are.
 
+The hook does not move the water: the water follows the real job. Its level is in
+`document.getElementById('workFill').dataset.level`. To hold the waiting screen at one stage (for
+a screenshot), the headless check answers the page's job poll (`GET /api/jobs/<id>`) itself with a
+fixed `{ status: 'running', stage, progress }`; the job behind it is still the free sample.
+
 **The real transitions, without keys.** When the server cannot see the API keys it only ever runs
 the free sample episode, which walks its steps in a few seconds. That shows the real order:
 thinking while the steps tick off, happy when it is ready, talking when its audio plays. The page
@@ -248,13 +322,21 @@ nothing points at it.
 - `npm test` checks the rules with no browser and no keys: the states and their order, reduced
   motion, the format choice, the file addresses, what is fetched early, hidden hosts holding no
   clip, the text lines in three languages, every file existing (and nothing else in the folder),
-  the old drawn crew being gone, and the GitHub Pages build pointing at the files.
+  the old drawn crew being gone, and the GitHub Pages build pointing at the files. For the water:
+  it starts empty, creeps toward the first stage, jumps when real progress comes in, never passes
+  the next stage (not even after 12 minutes), only rises over a whole run, is full when ready, and
+  uses the stage names and numbers the local server reports, with one step label per stage.
 - A headless Chrome script runs the real page on a local server with no keys. It is not in the
   repo, because it needs Playwright (for this job it was `/tmp/crew-smoke/smoke.cjs`). It walks
   the sample flow and checks the clip in each state, the timing, no 404s or console errors, hidden
   and scrolled-away hosts holding no clip, at most two `<video>` elements and two playing clips over
   the whole session, the reduced-motion stills, the WebP path with a Safari browser name, and a
-  phone-width window.
+  phone-width window. For the water: it is on the stage behind the host, rises with every step and
+  is full at "READY" while the waiting screen is still up (also with reduced motion, the Safari
+  name and three runs in a row, each starting empty). Holding the screen at fixed stages, it
+  measures the water at 30 % and 72 % of the stage, checks that the host's face is drawn over the
+  water, that the line stays readable, and that the waves drift (or stand still with reduced
+  motion).
 
 ## Known gaps
 
@@ -267,9 +349,10 @@ nothing points at it.
 - **Dewey's glass is not see-through.** His body is filled in, so on dark colours he looks like a
   pale glass ball.
 - **No lip sync.** "Talking" is a looping mouth and gesture motion. It does not follow the words.
-- **Safari and phones are untested.** Everything was checked in headless Chrome on Linux only. A
-  fake Safari browser name proves the WebP code path runs, not how real Safari draws it. A 390 px
-  wide window stood in for a phone. Real Safari, iPhone, Android and Firefox still need a look.
+- **Safari and phones are untested.** Everything (the water too) was checked in headless Chrome
+  on Linux only. A fake Safari browser name proves the WebP code path runs, not how real Safari
+  draws it. A 390 px wide window stood in for a phone. Real Safari, iPhone, Android and Firefox
+  still need a look.
 - **Safari gets animated WebP, not WebM.** Safari may play WebM but drops the see-through
   background, so Safari and all iPhone/iPad browsers get WebP, chosen by the browser's name. The
   WebP clips are 384 px at 12 fps, so a little softer and less smooth than the WebM. They cannot

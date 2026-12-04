@@ -109,7 +109,14 @@
   <!-- WORKING -->
   <section id="vWork" class="hidden">
     <div class="card work" style="padding:0;overflow:hidden">
-      <div class="cstage" id="workStage"><span class="phase" id="workPhase">MAKING</span><lb-host id="workHost" who="pip" animate></lb-host><p class="crew-line" id="workLine"></p></div>
+      <div class="cstage" id="workStage">
+        <!-- The water behind the host rises with the real progress (app.js sets --level; the rules are in crew-state.js). Two waves (120 px from crest to crest) drift on top. -->
+        <div class="water" id="workFill" aria-hidden="true" data-level="0"><div class="water-body">
+          <svg class="water-wave back" width="1200" height="16" viewBox="0 0 1200 16"><path d="M0 4Q30 -4 60 4T120 4T180 4T240 4T300 4T360 4T420 4T480 4T540 4T600 4T660 4T720 4T780 4T840 4T900 4T960 4T1020 4T1080 4T1140 4T1200 4V16H0Z"/></svg>
+          <svg class="water-wave front" width="1200" height="16" viewBox="0 0 1200 16"><path d="M0 8Q30 0 60 8T120 8T180 8T240 8T300 8T360 8T420 8T480 8T540 8T600 8T660 8T720 8T780 8T840 8T900 8T960 8T1020 8T1080 8T1140 8T1200 8V16H0Z"/><path class="water-line" d="M0 8Q30 0 60 8T120 8T180 8T240 8T300 8T360 8T420 8T480 8T540 8T600 8T660 8T720 8T780 8T840 8T900 8T960 8T1020 8T1080 8T1140 8T1200 8"/></svg>
+        </div></div>
+        <span class="phase" id="workPhase">MAKING</span><lb-host id="workHost" who="pip" animate></lb-host><p class="crew-line" id="workLine"></p>
+      </div>
       <div style="padding:18px 22px 22px">
         <h2 id="workT"></h2>
         <p class="hint"><span id="workLabel"></span> · <span class="timer" id="timer">0:00</span></p>

@@ -218,3 +218,22 @@ lb-host>.on{opacity:1}
 .logo lb-host{width:44px;margin:-6px -4px -6px -6px}
 .err lb-host{width:180px;margin:0 auto}
 .libempty lb-host{width:150px}
+
+/* v1.6 the water on the waiting screen (docs/crew-animations.md). It rises behind the thinking host
+   with the real progress: app.js sets --level (0 empty, 1 full; the rules are in crew-state.js).
+   The host, the MAKING pill and the line sit above it, and the line becomes a pill so it stays
+   readable on the water. Reduced motion: the waves stand still and the level jumps instead of
+   gliding, but it still rises. */
+.cstage{isolation:isolate}
+.cstage>.phase,.cstage>lb-host{z-index:1}
+.cstage>.crew-line{position:relative;z-index:1;margin-top:4px;padding:0 14px;color:var(--ink);background:#fff;border:2.5px solid var(--ink);border-radius:999px;font-size:14px}
+.cstage>.crew-line:empty{visibility:hidden}
+.water{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;--w-top:#7CC6F2;--w-deep:#3A9BDC;--w-back:#C2E6FC}
+.water-body{position:absolute;inset:0;background:linear-gradient(var(--w-top),var(--w-deep));transform:translateY(calc((1 - var(--level,0)) * 100%));transition:transform .25s linear}
+.water-wave{position:absolute;left:0;bottom:calc(100% - 1px);width:1200px;height:16px;animation:waterDrift 8s linear infinite}
+.water-wave path{fill:var(--w-top)}
+.water-wave.back{transform:translateX(-50px);animation-duration:11s;animation-direction:reverse}
+.water-wave.back path{fill:var(--w-back)}
+.water-wave .water-line{fill:none;stroke:var(--ink);stroke-width:2.5}
+@keyframes waterDrift{from{transform:translateX(0)}to{transform:translateX(-120px)}}
+@media (prefers-reduced-motion:reduce){.water-wave{animation:none}.water-body{transition:none}}

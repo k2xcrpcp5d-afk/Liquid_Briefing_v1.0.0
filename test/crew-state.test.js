@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import {
   CLIP_MS, CREW_DIR, HOSTS, STATES, crewAsset, crewFiles, crewStart, crewStep, crewView,
   hostId, lineKey, motionAllowed, msToBoundary, pickFormat, prefetchPlan,
+  FILL_STAGES, FILL_TICK_MS, fillDone, fillReport, fillStart, fillTick,
 } from '../web/parts/crew-state.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -280,4 +281,113 @@ test('the GitHub Pages build points at the clips with an address relative to the
   // the committed copies of the public page use the same files
   assert.ok(fs.readFileSync(path.join(root, 'index.html'), 'utf8').includes('"web/public/crew/v1/"'));
   assert.ok(fs.readFileSync(path.join(root, 'web', 'site', 'index.html'), 'utf8').includes('"../public/crew/v1/"'));
+});
+
+// ---- the water that rises behind the thinking host while an episode is made ----------------
+
+// Tick the water n times (n x 250 ms) and return every level on screen, in order.
+function ticks(fill, n) {
+  const levels = [];
+  for (let i = 0; i < n; i++) {
+    fill = fillTick(fill);
+    levels.push(fill.shown);
+  }
+  return { fill, levels };
+}
+const rising = levels => levels.every((v, i) => i === 0 || v >= levels[i - 1]);
+// The page gives up after 12 minutes: the most ticks one episode can see.
+const LONGEST = 720 * 1000 / FILL_TICK_MS;
+
+test('the water starts empty and creeps toward the first stage, never past it', () => {
+  const start = fillStart();
+  assert.deepEqual(start, { stage: 0, real: 0, shown: 0 });
+  const first = fillTick(start);
+  assert.ok(first.shown > 0 && first.shown < 0.002, `one tick is a small step (${first.shown})`);
+  // no report at all: it creeps toward just below 'planning' (0.12 - 0.02) and stops there
+  const cap = FILL_STAGES[1][1] - 0.02;
+  const { fill, levels } = ticks(start, LONGEST);
+  assert.ok(rising(levels), 'the water never goes down');
+  assert.ok(levels.every(v => v <= cap), 'never past the cap');
+  assert.ok(fill.shown > cap - 0.001, `close to the cap after 12 minutes (${fill.shown})`);
+  assert.ok(ticks(start, 100000).fill.shown <= cap, 'not even after a very long time');
+});
+
+test('the water jumps when the job reports real progress', () => {
+  let fill = fillTick(fillStart());
+  fill = fillTick(fillReport(fill, 'start', 0.04));
+  assert.ok(fill.shown >= 0.04, 'up to the reported progress at once');
+  for (const [name, progress] of FILL_STAGES.slice(1)) {
+    const before = fill.shown;
+    fill = fillReport(fill, name, progress);
+    assert.equal(fill.shown, before, 'a report alone does not draw anything');
+    fill = fillTick(fill);
+    assert.ok(fill.shown >= progress && fill.shown > before, `${name}: jumped to ${progress} (${fill.shown})`);
+    assert.equal(FILL_STAGES[fill.stage][0], name);
+  }
+  // a stage without a number (an older workflow): the step moves on, the water only creeps
+  const quiet = fillReport(fillTick(fillStart()), 'reading');
+  assert.equal(quiet.stage, 2);
+  assert.equal(quiet.real, 0);
+  assert.ok(fillTick(quiet).shown < 0.01, 'no jump without a number');
+  // nothing goes back: an earlier stage, a smaller number, an unknown name or a string
+  const late = fillReport(fillStart(), 'checking', 0.72);
+  assert.deepEqual(fillReport(late, 'planning', 0.12), late);
+  assert.deepEqual(fillReport(late, 'done'), late);
+  assert.deepEqual(fillReport(late, 'checking', '0.9'), late);
+  assert.equal(fillReport(late, 'recording', 7).real, 1, 'never more than full');
+});
+
+test('inside every stage the water stops just below the next stage', () => {
+  FILL_STAGES.forEach(([name, progress], i) => {
+    const next = i + 1 < FILL_STAGES.length ? FILL_STAGES[i + 1][1] : 0.97; // the last stage creeps toward 0.97
+    const cap = next - 0.02;
+    const { fill, levels } = ticks(fillReport(fillStart(), name, progress), LONGEST);
+    assert.ok(levels[0] >= progress, `${name}: starts at its own progress`);
+    assert.ok(rising(levels), `${name}: never goes down`);
+    assert.ok(levels.every(v => v <= cap && v < next), `${name}: never past ${cap}`);
+    assert.ok(fill.shown > progress, `${name}: it does move`);
+  });
+});
+
+test('the water is full when the episode is ready, and a whole run only ever rises', () => {
+  // the sample on the local server: a new stage every 450 ms, the page asks every 400 ms
+  let fill = fillStart();
+  const levels = [];
+  const atStage = [];
+  for (let ms = 0; ms < 6 * 450; ms += FILL_TICK_MS) {
+    if (ms % 400 < FILL_TICK_MS) { // a poll answered during this tick
+      const [name, progress] = FILL_STAGES[Math.min(FILL_STAGES.length - 1, Math.floor(ms / 450))];
+      fill = fillReport(fill, name, progress);
+    }
+    fill = fillTick(fill);
+    levels.push(fill.shown);
+    atStage[fill.stage] = fill.shown;
+  }
+  assert.ok(rising(levels), 'never goes down');
+  assert.equal(Object.keys(atStage).length, FILL_STAGES.length, 'every stage was reported');
+  assert.ok(atStage.every((v, i) => i === 0 || v > atStage[i - 1]), 'higher at every later stage');
+  assert.ok(fill.shown < 1, 'not full before the episode is ready');
+  const done = fillDone(fill);
+  assert.equal(done.shown, 1);
+  assert.equal(done.stage, FILL_STAGES.length, 'every step is ticked off');
+  assert.equal(fillTick(done).shown, 1, 'and it stays full');
+  assert.equal(fillDone(fillStart()).shown, 1, 'ready straight away: full too');
+});
+
+test('the water uses the stage names and numbers the jobs report, one step label each', () => {
+  assert.equal(FILL_TICK_MS, 250);
+  assert.deepEqual(FILL_STAGES.map(s => s[0]), ['start', 'planning', 'reading', 'writing', 'checking', 'recording']);
+  assert.ok(FILL_STAGES.every(([, p], i) => p > 0 && p < 1 && (i === 0 || p > FILL_STAGES[i - 1][1])), 'rising numbers below 1');
+  // the local server: the sample walks these stages, a real episode reports them as it goes
+  const jobs = fs.readFileSync(path.join(root, 'server', 'jobs.js'), 'utf8');
+  const episode = fs.readFileSync(path.join(root, 'server', 'pipeline', 'episode.js'), 'utf8');
+  for (const [name, progress] of FILL_STAGES) {
+    assert.ok(jobs.includes(`['${name}', ${progress}]`), `server/jobs.js: ${name} ${progress}`);
+    if (name !== 'start') assert.ok(episode.includes(`setStage(job, '${name}', ${progress})`), `episode.js: ${name} ${progress}`);
+  }
+  assert.match(jobs, /stage: 'start',\s+progress: 0\.04,/, 'a new job starts at start, 0.04');
+  // the step list under the water has one label per stage, in every language
+  const src = fs.readFileSync(path.join(root, 'web', 'parts', 'i18n.js'), 'utf8');
+  const STR = new Function('navigator', src + '\nreturn STR;')({ languages: ['en'], language: 'en' });
+  for (const lang of ['en', 'de', 'nl']) assert.equal(STR[lang].stages.length, FILL_STAGES.length, lang);
 });

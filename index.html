@@ -309,6 +309,25 @@ lb-host>.on{opacity:1}
 .err lb-host{width:180px;margin:0 auto}
 .libempty lb-host{width:150px}
 
+/* v1.6 the water on the waiting screen (docs/crew-animations.md). It rises behind the thinking host
+   with the real progress: app.js sets --level (0 empty, 1 full; the rules are in crew-state.js).
+   The host, the MAKING pill and the line sit above it, and the line becomes a pill so it stays
+   readable on the water. Reduced motion: the waves stand still and the level jumps instead of
+   gliding, but it still rises. */
+.cstage{isolation:isolate}
+.cstage>.phase,.cstage>lb-host{z-index:1}
+.cstage>.crew-line{position:relative;z-index:1;margin-top:4px;padding:0 14px;color:var(--ink);background:#fff;border:2.5px solid var(--ink);border-radius:999px;font-size:14px}
+.cstage>.crew-line:empty{visibility:hidden}
+.water{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;--w-top:#7CC6F2;--w-deep:#3A9BDC;--w-back:#C2E6FC}
+.water-body{position:absolute;inset:0;background:linear-gradient(var(--w-top),var(--w-deep));transform:translateY(calc((1 - var(--level,0)) * 100%));transition:transform .25s linear}
+.water-wave{position:absolute;left:0;bottom:calc(100% - 1px);width:1200px;height:16px;animation:waterDrift 8s linear infinite}
+.water-wave path{fill:var(--w-top)}
+.water-wave.back{transform:translateX(-50px);animation-duration:11s;animation-direction:reverse}
+.water-wave.back path{fill:var(--w-back)}
+.water-wave .water-line{fill:none;stroke:var(--ink);stroke-width:2.5}
+@keyframes waterDrift{from{transform:translateX(0)}to{transform:translateX(-120px)}}
+@media (prefers-reduced-motion:reduce){.water-wave{animation:none}.water-body{transition:none}}
+
 </style>
 </head>
 <body>
@@ -423,7 +442,14 @@ lb-host>.on{opacity:1}
   <!-- WORKING -->
   <section id="vWork" class="hidden">
     <div class="card work" style="padding:0;overflow:hidden">
-      <div class="cstage" id="workStage"><span class="phase" id="workPhase">MAKING</span><lb-host id="workHost" who="pip" animate></lb-host><p class="crew-line" id="workLine"></p></div>
+      <div class="cstage" id="workStage">
+        <!-- The water behind the host rises with the real progress (app.js sets --level; the rules are in crew-state.js). Two waves (120 px from crest to crest) drift on top. -->
+        <div class="water" id="workFill" aria-hidden="true" data-level="0"><div class="water-body">
+          <svg class="water-wave back" width="1200" height="16" viewBox="0 0 1200 16"><path d="M0 4Q30 -4 60 4T120 4T180 4T240 4T300 4T360 4T420 4T480 4T540 4T600 4T660 4T720 4T780 4T840 4T900 4T960 4T1020 4T1080 4T1140 4T1200 4V16H0Z"/></svg>
+          <svg class="water-wave front" width="1200" height="16" viewBox="0 0 1200 16"><path d="M0 8Q30 0 60 8T120 8T180 8T240 8T300 8T360 8T420 8T480 8T540 8T600 8T660 8T720 8T780 8T840 8T900 8T960 8T1020 8T1080 8T1140 8T1200 8V16H0Z"/><path class="water-line" d="M0 8Q30 0 60 8T120 8T180 8T240 8T300 8T360 8T420 8T480 8T540 8T600 8T660 8T720 8T780 8T840 8T900 8T960 8T1020 8T1080 8T1140 8T1200 8"/></svg>
+        </div></div>
+        <span class="phase" id="workPhase">MAKING</span><lb-host id="workHost" who="pip" animate></lb-host><p class="crew-line" id="workLine"></p>
+      </div>
       <div style="padding:18px 22px 22px">
         <h2 id="workT"></h2>
         <p class="hint"><span id="workLabel"></span> · <span class="timer" id="timer">0:00</span></p>
@@ -493,7 +519,8 @@ lb-host>.on{opacity:1}
 <script>
 const CrewState = (() => {
 // crew-state.js · Liquid Briefing
-// The rules for Iris's animated hosts, written as plain functions with no browser code,
+// The rules for Iris's animated hosts, and for the water that rises behind the host while an
+// episode is made, written as plain functions with no browser code,
 // so `npm test` can check them in Node (test/crew-state.test.js).
 // crew.js is the browser half: it asks these functions what to show.
 // Both page builds load this file: Vite imports it, and web/build_page.js copies it into
@@ -691,7 +718,47 @@ function lineKey(state) {
   return null;
 }
 
-return { CLIP_MS, CREW_DIR, HOSTS, STATES, crewAsset, crewFiles, crewStart, crewStep, crewView, hostId, lineKey, motionAllowed, msToBoundary, pickFormat, prefetchPlan, wantedState };
+// ---- the water on the waiting screen ---------------------------------------------------
+// While an episode is made, water rises behind the thinking host: 0 is empty, 1 is full.
+// It follows the real progress. The job reports the stage it is in and a progress number
+// (server/jobs.js, server/pipeline/episode.js and n8n workflow B use these names and numbers):
+//   - when a stage really finishes, the water jumps up to the reported progress
+//   - inside a stage it creeps toward the next stage (1.2 % of the gap every 250 ms) and stops
+//     0.02 below it, so it never runs ahead of the real work (after the last stage: below 0.97)
+//   - when the episode is ready, it is full
+// Each stage, with the progress reported when it starts:
+const FILL_STAGES = [['start', 0.04], ['planning', 0.12], ['reading', 0.3], ['writing', 0.5], ['checking', 0.72], ['recording', 0.84]];
+const FILL_TICK_MS = 250;
+
+// stage  the index in FILL_STAGES of the stage the job is in
+// real   the highest progress the job has reported (0 until it reports one)
+// shown  the level on screen
+function fillStart() {
+  return { stage: 0, real: 0, shown: 0 };
+}
+
+// The job reported a stage (by name) and, if it sent one, a progress number.
+// Neither ever goes back; an unknown stage name changes nothing.
+function fillReport(fill, stage, progress) {
+  const i = FILL_STAGES.findIndex(s => s[0] === stage);
+  const real = typeof progress === 'number' && progress > fill.real ? Math.min(1, progress) : fill.real;
+  return { ...fill, stage: Math.max(fill.stage, i), real };
+}
+
+// One step, every FILL_TICK_MS: jump up to the real progress, then creep toward the cap.
+function fillTick(fill) {
+  const next = fill.stage + 1 < FILL_STAGES.length ? FILL_STAGES[fill.stage + 1][1] : 0.97;
+  const cap = Math.max(fill.real, next - 0.02);
+  const shown = Math.max(fill.shown, fill.real);
+  return { ...fill, shown: shown + (cap - shown) * 0.012 };
+}
+
+// The episode is ready: every stage is done and the water is full.
+function fillDone(fill) {
+  return { ...fill, stage: FILL_STAGES.length, real: 1, shown: 1 };
+}
+
+return { CLIP_MS, CREW_DIR, FILL_STAGES, FILL_TICK_MS, HOSTS, STATES, crewAsset, crewFiles, crewStart, crewStep, crewView, fillDone, fillReport, fillStart, fillTick, hostId, lineKey, motionAllowed, msToBoundary, pickFormat, prefetchPlan, wantedState };
 })();
 /* crew.js · Liquid Briefing
    Iris's 3D hosts as short clips (the files are in web/public/crew/v1/). Adds one HTML tag:
@@ -1656,33 +1723,39 @@ function renderToday() {
 }
 $('go').onclick = () => start();
 
-// ---- run: the host thinks while the steps tick off (stage rows written by the workflow) --------
-const STAGES = ['start', 'planning', 'reading', 'writing', 'checking', 'recording'];
-let poll = null, tick = null, t0 = 0, stageI = 0;
+// ---- run: the host thinks while the water rises with REAL progress (stage rows written by the workflow) ----
+// The water's rules are in crew-state.js (fillStart, fillReport, fillTick, fillDone; npm test checks them):
+// it jumps when a stage really finishes, and inside a stage creeps toward (never past) the next stage.
+const STAGES = CrewState.FILL_STAGES; // [stage, progress when it starts]: start 0.04 ... recording 0.84
+let poll = null, tick = null, t0 = 0, fill = CrewState.fillStart(); // fill: { stage, real, shown }
 function stopTimers() { clearInterval(poll); clearInterval(tick); }
 function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function renderSteps() {
-  const L = tr('stages');
-  $('steps').innerHTML = STAGES.map((s, i) => `<li class="${i < stageI ? 'done' : i === stageI ? 'on' : ''}"><span class="dot">${i < stageI ? '✓' : ''}</span>${esc(L[i])}</li>`).join('');
-  $('workLabel').textContent = stageI >= STAGES.length ? t('ready') : L[stageI];
+  const L = tr('stages'), at = fill.stage;
+  $('steps').innerHTML = STAGES.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'on' : ''}"><span class="dot">${i < at ? '✓' : ''}</span>${esc(L[i])}</li>`).join('');
+  $('workLabel').textContent = at >= STAGES.length ? t('ready') : L[at];
 }
 function showTime() { $('timer').textContent = fmt((Date.now() - t0) / 1000); }
-function setStage(stage) {
-  const i = STAGES.indexOf(stage);
-  if (i > stageI) { stageI = i; renderSteps(); }
+// The water behind the host. The steps and the timer say the same in words, so it is aria-hidden.
+function showFill() { const w = $('workFill'), v = fill.shown.toFixed(3); w.style.setProperty('--level', v); w.dataset.level = v; }
+function animateFill() { fill = CrewState.fillTick(fill); showFill(); showTime(); }
+function setStage(stage, progress) {
+  const before = fill.stage;
+  fill = CrewState.fillReport(fill, stage, progress);
+  if (fill.stage !== before) renderSteps();
 }
 async function start() {
   stopTimers();
   const len = today.length, c = CR(today.character);
   $('go').disabled = true;
-  stageI = 0;
+  fill = CrewState.fillStart(); showFill(); // empty again while the screen is still hidden, so the last full water never drains on screen
   paintStage($('workStage'), $('workHost'), c.id);
   $('workHost').send('generate'); // the host thinks until the episode is ready
   Crew.prefetch(c.id, 'thinking'); // and fetches its happy clip for that moment
   $('workPhase').textContent = t('making');
   $('workT').textContent = t('isMaking', { h: c.name });
-  show('vWork'); t0 = Date.now(); renderSteps(); showTime();
-  tick = setInterval(showTime, 250);
+  show('vWork'); t0 = Date.now(); renderSteps(); animateFill();
+  tick = setInterval(animateFill, CrewState.FILL_TICK_MS);
   try {
     const P = profile;
     today.question = $('question').value.trim().slice(0, 400);
@@ -1716,10 +1789,10 @@ async function check(job) {
       : await fetch(API('lb-status') + '?job=' + encodeURIComponent(job));
     if (!r.ok) return;
     const s = await r.json();
-    if (s.status === 'running') setStage(s.stage);
+    if (s.status === 'running') setStage(s.stage, s.progress);
     else if (s.status === 'done') {
       stopTimers(); $('go').disabled = false;
-      stageI = STAGES.length; renderSteps();
+      fill = CrewState.fillDone(fill); renderSteps(); showFill(); // every step ticked off, the water full
       $('workHost').send('ready'); $('workPhase').textContent = t('ready');
       fromLibrary = false;
       setTimeout(async () => { render(s.result, { job }, s.has_audio); const blob = s.has_audio ? await audioReady : null; saveToLibrary(s.result, job, blob); }, 600);

@@ -1,6 +1,6 @@
 # Liquid Briefing – Website v1.4.0 (Deweys Crew, EN/DE/NL)
 
-v1.0.0: five host characters (Pip, Tide, Flo, Brook, Rain) from the Character PDF and Voice Guide. The chosen host decides story choice (covers/skips, strict), order, sentence pattern, word lists, number style, uncertainty line, opener/sign-off and voice. The profile adds name, topics/companies (weighting inside the host's areas) and length; the knowledge level only refines how much gets explained. The waiting screen and the player show the host as one of Iris's 3D clips: thinking while the briefing is made, happy once when it is ready, talking while the audio plays (`docs/crew-animations.md`).
+v1.0.0: five host characters (Pip, Tide, Flo, Brook, Rain) from the Character PDF and Voice Guide. The chosen host decides story choice (covers/skips, strict), order, sentence pattern, word lists, number style, uncertainty line, opener/sign-off and voice. The profile adds name, topics/companies (weighting inside the host's areas) and length; the knowledge level only refines how much gets explained. The waiting screen and the player show the host as one of Iris's 3D clips: thinking while the briefing is made (with water rising behind it with real pipeline progress), happy once when it is ready, talking while the audio plays (`docs/crew-animations.md`).
 
 ## Supabase
 - Project `vceblqjzqcfkqzzvehps` (eu-west-1). Table `public.profiles` (one row per auth user, RLS: users read/write only their own row). Schema: `supabase/schema.sql`. v1.0 adds `character` (pip/tide/flo/brook/rain); v1.3 adds `language`, `country`, `quiz`.
@@ -43,7 +43,7 @@ Name → country & language → 6 quiz questions (morning, headline, what the ne
 Round button top right → Profile | Library. After every new briefing the page saves a compact copy (transcript, host, language, question, summary) to `public.briefings` and the MP3 to the private storage bucket `briefings/<user_id>/<job_id>.mp3` (RLS: each user sees only their own). The library lists them newest first; tapping one opens the player with the stored audio. Briefings made before v1.4 are not in the library.
 
 ## Real progress
-B writes a `running` row per stage into `lb_jobs` (`result_json = {stage, progress, label}`): start 0.04 → planning 0.12 → reading 0.3 → writing 0.5 → checking 0.72 → recording 0.84 → done 1. The side branches sit above the main line so they run first (execution order v1). The page ticks off each stage in the step list as its row arrives; the host shows its thinking clip until the briefing is ready.
+B writes a `running` row per stage into `lb_jobs` (`result_json = {stage, progress, label}`): start 0.04 → planning 0.12 → reading 0.3 → writing 0.5 → checking 0.72 → recording 0.84 → done 1. The side branches sit above the main line so they run first (execution order v1). The page ticks off each stage in the step list as its row arrives, and the water behind the thinking host jumps at each real stage and creeps only up to just below the next stage in between (rules in `web/parts/crew-state.js`, see `docs/crew-animations.md`).
 
 ## Setup / update
 1. Workflow B (now `KWKZQDRLx5OPo8FY`): open it → select all → delete → ⋯ → *Import from file* → `liquid-briefing-B-personal-briefing.TEAM-INSTANCE.workflow.json` → Save → Publish. Same workflow id, same webhook paths.

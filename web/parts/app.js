@@ -462,33 +462,39 @@ function renderToday() {
 }
 $('go').onclick = () => start();
 
-// ---- run: the host thinks while the steps tick off (stage rows written by the workflow) --------
-const STAGES = ['start', 'planning', 'reading', 'writing', 'checking', 'recording'];
-let poll = null, tick = null, t0 = 0, stageI = 0;
+// ---- run: the host thinks while the water rises with REAL progress (stage rows written by the workflow) ----
+// The water's rules are in crew-state.js (fillStart, fillReport, fillTick, fillDone; npm test checks them):
+// it jumps when a stage really finishes, and inside a stage creeps toward (never past) the next stage.
+const STAGES = CrewState.FILL_STAGES; // [stage, progress when it starts]: start 0.04 ... recording 0.84
+let poll = null, tick = null, t0 = 0, fill = CrewState.fillStart(); // fill: { stage, real, shown }
 function stopTimers() { clearInterval(poll); clearInterval(tick); }
 function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function renderSteps() {
-  const L = tr('stages');
-  $('steps').innerHTML = STAGES.map((s, i) => `<li class="${i < stageI ? 'done' : i === stageI ? 'on' : ''}"><span class="dot">${i < stageI ? '✓' : ''}</span>${esc(L[i])}</li>`).join('');
-  $('workLabel').textContent = stageI >= STAGES.length ? t('ready') : L[stageI];
+  const L = tr('stages'), at = fill.stage;
+  $('steps').innerHTML = STAGES.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'on' : ''}"><span class="dot">${i < at ? '✓' : ''}</span>${esc(L[i])}</li>`).join('');
+  $('workLabel').textContent = at >= STAGES.length ? t('ready') : L[at];
 }
 function showTime() { $('timer').textContent = fmt((Date.now() - t0) / 1000); }
-function setStage(stage) {
-  const i = STAGES.indexOf(stage);
-  if (i > stageI) { stageI = i; renderSteps(); }
+// The water behind the host. The steps and the timer say the same in words, so it is aria-hidden.
+function showFill() { const w = $('workFill'), v = fill.shown.toFixed(3); w.style.setProperty('--level', v); w.dataset.level = v; }
+function animateFill() { fill = CrewState.fillTick(fill); showFill(); showTime(); }
+function setStage(stage, progress) {
+  const before = fill.stage;
+  fill = CrewState.fillReport(fill, stage, progress);
+  if (fill.stage !== before) renderSteps();
 }
 async function start() {
   stopTimers();
   const len = today.length, c = CR(today.character);
   $('go').disabled = true;
-  stageI = 0;
+  fill = CrewState.fillStart(); showFill(); // empty again while the screen is still hidden, so the last full water never drains on screen
   paintStage($('workStage'), $('workHost'), c.id);
   $('workHost').send('generate'); // the host thinks until the episode is ready
   Crew.prefetch(c.id, 'thinking'); // and fetches its happy clip for that moment
   $('workPhase').textContent = t('making');
   $('workT').textContent = t('isMaking', { h: c.name });
-  show('vWork'); t0 = Date.now(); renderSteps(); showTime();
-  tick = setInterval(showTime, 250);
+  show('vWork'); t0 = Date.now(); renderSteps(); animateFill();
+  tick = setInterval(animateFill, CrewState.FILL_TICK_MS);
   try {
     const P = profile;
     today.question = $('question').value.trim().slice(0, 400);
@@ -522,10 +528,10 @@ async function check(job) {
       : await fetch(API('lb-status') + '?job=' + encodeURIComponent(job));
     if (!r.ok) return;
     const s = await r.json();
-    if (s.status === 'running') setStage(s.stage);
+    if (s.status === 'running') setStage(s.stage, s.progress);
     else if (s.status === 'done') {
       stopTimers(); $('go').disabled = false;
-      stageI = STAGES.length; renderSteps();
+      fill = CrewState.fillDone(fill); renderSteps(); showFill(); // every step ticked off, the water full
       $('workHost').send('ready'); $('workPhase').textContent = t('ready');
       fromLibrary = false;
       setTimeout(async () => { render(s.result, { job }, s.has_audio); const blob = s.has_audio ? await audioReady : null; saveToLibrary(s.result, job, blob); }, 600);

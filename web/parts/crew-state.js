@@ -1,5 +1,6 @@
 // crew-state.js · Liquid Briefing
-// The rules for Iris's animated hosts, written as plain functions with no browser code,
+// The rules for Iris's animated hosts, and for the water that rises behind the host while an
+// episode is made, written as plain functions with no browser code,
 // so `npm test` can check them in Node (test/crew-state.test.js).
 // crew.js is the browser half: it asks these functions what to show.
 // Both page builds load this file: Vite imports it, and web/build_page.js copies it into
@@ -195,4 +196,44 @@ export function lineKey(state) {
   if (state === 'thinking') return 'crewThinking';
   if (state === 'happy') return 'crewReady';
   return null;
+}
+
+// ---- the water on the waiting screen ---------------------------------------------------
+// While an episode is made, water rises behind the thinking host: 0 is empty, 1 is full.
+// It follows the real progress. The job reports the stage it is in and a progress number
+// (server/jobs.js, server/pipeline/episode.js and n8n workflow B use these names and numbers):
+//   - when a stage really finishes, the water jumps up to the reported progress
+//   - inside a stage it creeps toward the next stage (1.2 % of the gap every 250 ms) and stops
+//     0.02 below it, so it never runs ahead of the real work (after the last stage: below 0.97)
+//   - when the episode is ready, it is full
+// Each stage, with the progress reported when it starts:
+export const FILL_STAGES = [['start', 0.04], ['planning', 0.12], ['reading', 0.3], ['writing', 0.5], ['checking', 0.72], ['recording', 0.84]];
+export const FILL_TICK_MS = 250;
+
+// stage  the index in FILL_STAGES of the stage the job is in
+// real   the highest progress the job has reported (0 until it reports one)
+// shown  the level on screen
+export function fillStart() {
+  return { stage: 0, real: 0, shown: 0 };
+}
+
+// The job reported a stage (by name) and, if it sent one, a progress number.
+// Neither ever goes back; an unknown stage name changes nothing.
+export function fillReport(fill, stage, progress) {
+  const i = FILL_STAGES.findIndex(s => s[0] === stage);
+  const real = typeof progress === 'number' && progress > fill.real ? Math.min(1, progress) : fill.real;
+  return { ...fill, stage: Math.max(fill.stage, i), real };
+}
+
+// One step, every FILL_TICK_MS: jump up to the real progress, then creep toward the cap.
+export function fillTick(fill) {
+  const next = fill.stage + 1 < FILL_STAGES.length ? FILL_STAGES[fill.stage + 1][1] : 0.97;
+  const cap = Math.max(fill.real, next - 0.02);
+  const shown = Math.max(fill.shown, fill.real);
+  return { ...fill, shown: shown + (cap - shown) * 0.012 };
+}
+
+// The episode is ready: every stage is done and the water is full.
+export function fillDone(fill) {
+  return { ...fill, stage: FILL_STAGES.length, real: 1, shown: 1 };
 }
