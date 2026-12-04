@@ -12,32 +12,29 @@ const BASE = /^__API/.test(API_BASE) ? location.pathname.replace(/lb-app(-local)
 const API = p => BASE + p + SFX;
 
 /*__I18N__*/
-/*__DEWEY__*/
-$('logoDrop').innerHTML = dewey('happy', 34);
-$('errDewey').innerHTML = dewey('oops', 150);
 
 // ---- Deweys Crew: the five hosts (Character PDF + Voice Guide); words come from STR ----------
 const CREW_BASE = [
-  { id: 'pip', name: 'Pip', tag: 'Before Class', tile: '#9ED8FA', shade: '#C9CCD2', voice: 'Will · 1.05×' },
-  { id: 'tide', name: 'Tide', tag: 'Before Markets', tile: '#0B0B0F', shade: '#2A2B31', dark: true, voice: 'Daniel · 1.1×' },
-  { id: 'flo', name: 'Flo', tag: 'Before the Shift', tile: '#EEF0F3', shade: '#C9CCD2', voice: 'River · 1.0×' },
-  { id: 'brook', name: 'Brook', tag: 'Before Opening', tile: '#F0F9FF', shade: '#C9CCD2', voice: 'George · 0.98×' },
-  { id: 'rain', name: 'Rain', tag: 'Before the School Run', tile: '#1F6FA3', shade: '#16507A', dark: true, voice: 'Matilda · 0.95×' },
+  { id: 'pip', name: 'Pip', tag: 'Before Class', tile: '#9ED8FA', voice: 'Will · 1.05×' },
+  { id: 'tide', name: 'Tide', tag: 'Before Markets', tile: '#0B0B0F', dark: true, voice: 'Daniel · 1.1×' },
+  { id: 'flo', name: 'Flo', tag: 'Before the Shift', tile: '#EEF0F3', voice: 'River · 1.0×' },
+  { id: 'brook', name: 'Brook', tag: 'Before Opening', tile: '#F0F9FF', voice: 'George · 0.98×' },
+  { id: 'rain', name: 'Rain', tag: 'Before the School Run', tile: '#1F6FA3', dark: true, voice: 'Matilda · 0.95×' },
 ];
 const CREW_IDS = CREW_BASE.map(c => c.id);
 const CR = id => { const b = CREW_BASE.find(c => c.id === id) || CREW_BASE[0]; return { ...b, ...tr('crew')[b.id] }; };
 const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ARROW = d => `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0B0B0F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MIN = { short: 3, medium: 5, long: 10 };
 const LEN_IDS = ['short', 'medium', 'long'];
 const TOPIC_IDS = ['macro', 'fx_central_banks', 'stocks', 'ai_tech', 'commodities', 'personal_finance', 'crypto', 'world_politics'];
 const COMPANIES = [['nvidia', 'Nvidia'], ['apple', 'Apple'], ['microsoft', 'Microsoft'], ['tesla', 'Tesla'], ['openai', 'OpenAI'], ['asml', 'ASML'], ['amazon', 'Amazon'], ['bitcoin', 'Bitcoin'], ['gold', 'Gold'], ['oil', 'Oil']];
 
-// 3D host carousel: floating hosts in depth; drag/swipe, arrows, keys, dots; the front host is the pick
-function makeCarousel(root, initial, onPick) {
+// 3D host carousel: hosts in depth; drag/swipe, arrows, keys, dots; the front host is the pick.
+// Only the front host moves (animate: false keeps all of them still, when another host already moves).
+function makeCarousel(root, initial, onPick, { animate = true } = {}) {
   const n = CREW_BASE.length;
-  root.innerHTML = `<div class="carousel" tabindex="0" role="listbox" aria-label="${esc(t('chooseHostAria'))}"><div class="car-track">${CREW_BASE.map((c, i) => `<div class="car-item" data-i="${i}" role="option" aria-label="${esc(c.name)}, ${esc(c.tag)}"><div class="car-float" style="animation-delay:${(-i * 0.7).toFixed(1)}s"><lb-crew who="${c.id}" mode="idle"></lb-crew></div></div>`).join('')}</div>
+  root.innerHTML = `<div class="carousel" tabindex="0" role="listbox" aria-label="${esc(t('chooseHostAria'))}"><div class="car-track">${CREW_BASE.map((c, i) => `<div class="car-item" data-i="${i}" role="option" aria-label="${esc(c.name)}, ${esc(c.tag)}"><lb-host who="${c.id}"></lb-host></div>`).join('')}</div>
     <div class="car-label" aria-live="polite"><b></b><span class="ctag"></span></div>
     <button type="button" class="car-nav prev" aria-label="${esc(t('prevHost'))}">${ARROW('M15 5l-7 7 7 7')}</button><button type="button" class="car-nav next" aria-label="${esc(t('nextHost'))}">${ARROW('M9 5l7 7-7 7')}</button></div>
     <div class="car-dots">${CREW_BASE.map((c, i) => `<button type="button" data-d="${i}" aria-label="${esc(c.name)}"></button>`).join('')}</div>`;
@@ -58,10 +55,10 @@ function makeCarousel(root, initial, onPick) {
   function settle(i, greet) {
     idx = ((Math.round(i) % n) + n) % n; layout();
     const c = CREW_BASE[idx];
-    items.forEach((it, k) => { it.classList.toggle('on', k === idx); it.setAttribute('aria-selected', k === idx); });
+    items.forEach((it, k) => { it.classList.toggle('on', k === idx); it.setAttribute('aria-selected', k === idx); it.querySelector('lb-host').toggleAttribute('animate', animate && k === idx); });
     dots.forEach((d, k) => d.setAttribute('aria-current', k === idx));
     root.querySelector('.car-label b').textContent = c.name; root.querySelector('.car-label .ctag').textContent = c.tag;
-    if (c.id !== picked) { picked = c.id; if (greet !== false) { const cr = items[idx].querySelector('lb-crew'); if (cr && cr.hello && !REDUCE) setTimeout(() => cr.hello(t('hello', { h: c.name })), 260); } onPick(c.id); }
+    if (c.id !== picked) { picked = c.id; if (greet !== false && Crew.motion) { const host = items[idx].querySelector('lb-host'); setTimeout(() => host.hello(t('hello', { h: c.name })), 260); } onPick(c.id); }
   }
   const go = k => settle(Math.round(idx) + k);
   root.querySelector('.prev').onclick = () => go(-1); root.querySelector('.next').onclick = () => go(1);
@@ -92,7 +89,7 @@ function hostCard(id) {
   const c = CR(id);
   return `<p class="hc-line">${esc(c.line)}</p><div class="hc-traits">${c.traits.map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
 }
-function paintStage(stage, crew, id) { const c = CR(id); stage.style.background = c.tile; stage.style.setProperty('--lb-shade', c.shade); crew.setAttribute('who', c.id); }
+function paintStage(stage, host, id) { const c = CR(id); stage.style.background = c.tile; stage.classList.toggle('dark', !!c.dark); host.setAttribute('who', c.id); }
 const defaultCrew = p => (p && CREW_IDS.includes(p.character)) ? p.character : ({ student: 'pip', investor: 'tide', founder: 'brook', professional: 'brook' }[p && p.identity] || (p && p.expertise === 'expert' ? 'tide' : 'pip'));
 // segmented control: two lines per option (label + small line)
 function seg(el, opts, cur, onPick) {
@@ -230,9 +227,8 @@ function renderOnb() {
   $('onbNext').textContent = ph === 'name' ? t('letsGo') : ph === 'quiz' && qi === QUIZ.length - 1 ? t('almost') : ph === 'follow' ? t('meetHost') : t('next');
   const S = $('step');
   if (ph === 'name') {
-    S.innerHTML = `<div class="deweybox"><div id="onbDewey"></div><p class="db-t">${esc(t('hiDewey'))}</p><p class="db-p">${esc(t('deweyIntro'))}</p></div>
+    S.innerHTML = `<div class="deweybox"><lb-host who="dewey" animate></lb-host><p class="db-t">${esc(t('hiDewey'))}</p><p class="db-p">${esc(t('deweyIntro'))}</p></div>
       <label class="ask" for="nameIn">${esc(t('askName'))}</label><input class="txt" id="nameIn" maxlength="30" autocomplete="given-name" placeholder="${esc(t('namePh'))}" value="${esc(draft.display_name || '')}"><p class="hint">${esc(t('nameHint'))}</p>`;
-    $('onbDewey').innerHTML = dewey('happy', 150);
     const n = $('nameIn'); n.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); onbNext(); } });
   } else if (ph === 'place') {
     S.innerHTML = `<p class="ask">${esc(t('whereAreYou', { n: draft.display_name }))}</p><p class="hc-lab">${esc(t('country'))}</p><div id="onbCountry"></div><p class="hint">${esc(t('countryHint'))}</p>
@@ -241,7 +237,7 @@ function renderOnb() {
     seg($('onbLang'), langOpts(), draft.language, l => { draft.language = l; setLang(l); renderOnb(); });
   } else if (ph === 'quiz') {
     const Q = tr('quiz')[qi], s = scores(draft.answers), max = Math.max(1, ...Object.values(s)), lead = Math.max(...Object.values(s)) > 0 ? bestHost(draft.answers) : null;
-    const crew = CREW_BASE.map(c => { const f = s[c.id] / max; return `<div class="qm${c.id === lead ? ' lead' : ''}" style="opacity:${(0.45 + 0.55 * f).toFixed(2)};transform:translateY(${Math.round(-14 * f)}px) scale(${(0.86 + 0.14 * f).toFixed(2)})"><lb-crew who="${c.id}" mode="idle"></lb-crew><span>${c.name}</span></div>`; }).join('');
+    const crew = CREW_BASE.map(c => { const f = s[c.id] / max; return `<div class="qm${c.id === lead ? ' lead' : ''}" style="opacity:${(0.45 + 0.55 * f).toFixed(2)};transform:translateY(${Math.round(-14 * f)}px) scale(${(0.86 + 0.14 * f).toFixed(2)})"><lb-host who="${c.id}"></lb-host><span>${c.name}</span></div>`; }).join('');
     const multi = !QUIZ[qi];
     const opts = multi ? TOPIC_IDS.map(k => [k, tr('topics')[k], draft.topics.includes(k)]) : Q.o.map((o, k) => [String(k), o, draft.answers[qi] === k]);
     S.innerHTML = `<div class="qcrew" aria-hidden="true">${crew}</div><p class="hint" style="text-align:center;margin:6px 0 0">${esc(t('crewMoves'))}</p>
@@ -263,10 +259,10 @@ function renderOnb() {
 function renderReveal(keepHost) {
   if (!keepHost) draft.character = bestHost(draft.answers);
   const c = CR(draft.character);
-  $('step').innerHTML = `<div class="rv-stage" style="--lb-shade:#7CC6F2"><span class="phase">${esc(t('yourHost'))}</span>
+  $('step').innerHTML = `<div class="rv-stage"><span class="phase">${esc(t('yourHost'))}</span>
       <div class="rv-bubble">${esc(c.hi.replace('{n}', draft.display_name || ''))}</div>
       <div class="rv-ring"></div><div class="rv-ring r2"></div><div class="rv-splash s1"></div><div class="rv-splash s2"></div><div class="rv-splash s3"></div><div class="rv-splash s4"></div>
-      <div class="rv-host"><div class="rv-float"><lb-crew who="${c.id}" mode="idle"></lb-crew></div></div></div>
+      <div class="rv-host"><lb-host who="${c.id}" animate></lb-host></div></div>
     <div class="rv-name"><b>${esc(c.name)}</b><span class="ctag">${esc(c.tag)}</span></div>
     <div class="rv-rest"><p class="hc-line" style="font-size:18px">${esc(c.line)}</p><div class="hc-traits">${c.traits.map(x => `<span>${esc(x)}</span>`).join('')}</div>
       <button class="btn wide" id="rvGo" type="button" style="margin-top:16px">${esc(t('startWith', { h: c.name }))}</button>
@@ -278,13 +274,13 @@ function renderReveal(keepHost) {
     makeCarousel($('rvCar'), draft.character, id => {
       if (id === draft.character) return;
       draft.character = id; const h = CR(id);
-      document.querySelector('.rv-host lb-crew').setAttribute('who', id);
+      document.querySelector('.rv-host lb-host').setAttribute('who', id);
       document.querySelector('.rv-bubble').textContent = h.hi.replace('{n}', draft.display_name || '');
       document.querySelector('.rv-name b').textContent = h.name; document.querySelector('.rv-name .ctag').textContent = h.tag;
       document.querySelector('.rv-rest .hc-line').textContent = h.line;
       document.querySelector('.rv-rest .hc-traits').innerHTML = h.traits.map(x => `<span>${esc(x)}</span>`).join('');
       $('rvGo').textContent = t('startWith', { h: h.name });
-    });
+    }, { animate: false }); // the big host above already moves
   };
 }
 function onbNext() {
@@ -333,7 +329,7 @@ function openAccount(tab) {
 function openProfile() {
   const P = profile;
   const c = CR(defaultCrew(P));
-  $('profCrew').setAttribute('who', c.id); $('profTile').style.background = c.tile; $('profTile').style.setProperty('--lb-shade', c.shade);
+  $('profHost').setAttribute('who', c.id); $('profTile').style.background = c.tile;
   $('profHostName').textContent = c.name;
   $('profCarWrap').classList.add('hidden');
   seg($('profLang'), langOpts(), P.language || LANG, l => { setLang(l); profSave({ language: l }); openAccount('profile'); });
@@ -353,7 +349,7 @@ $('profChange').onclick = () => {
   $('profCarWrap').classList.remove('hidden');
   makeCarousel($('profCar'), defaultCrew(profile), id => {
     if (id === profile.character) return;
-    const c = CR(id); $('profCrew').setAttribute('who', id); $('profTile').style.background = c.tile; $('profTile').style.setProperty('--lb-shade', c.shade); $('profHostName').textContent = c.name;
+    const c = CR(id); $('profHost').setAttribute('who', id); $('profTile').style.background = c.tile; $('profHostName').textContent = c.name;
     profSave({ character: id });
   });
 };
@@ -374,14 +370,14 @@ async function loadLibrary() {
     libRows = await sb('/rest/v1/briefings?select=id,job_id,created_at,host,language,length_min,question,summary,stories,duration_s,audio_path&order=created_at.desc&limit=100') || [];
   } catch (e) { $('libList').innerHTML = `<p class="msg">${esc(t('libError', { e: e.message }))}</p>`; return; }
   if (!libRows.length) {
-    $('libList').innerHTML = `<div class="card libempty"><div id="libDewey"></div><p class="db-t" style="font-size:24px">${esc(t('libEmpty'))}</p><p class="hint">${esc(t('libEmptyHint'))}</p><button class="btn wide" id="libFirst" type="button">${esc(t('firstBrief'))}</button></div>`;
-    $('libDewey').innerHTML = dewey('happy', 120); $('libFirst').onclick = () => openGen(true);
+    $('libList').innerHTML = `<div class="card libempty"><lb-host who="dewey"></lb-host><p class="db-t" style="font-size:24px">${esc(t('libEmpty'))}</p><p class="hint">${esc(t('libEmptyHint'))}</p><button class="btn wide" id="libFirst" type="button">${esc(t('firstBrief'))}</button></div>`;
+    $('libFirst').onclick = () => openGen(true);
     return;
   }
   $('libList').innerHTML = libRows.map((r, i) => {
     const c = CR(r.host);
     const mins = r.duration_s ? fmt(r.duration_s) : (r.length_min || '?') + ' min';
-    return `<button type="button" class="libitem" data-i="${i}"><span class="ptile" style="background:${c.tile};--lb-shade:${c.shade}"><lb-crew who="${c.id}" mode="idle"></lb-crew></span>
+    return `<button type="button" class="libitem" data-i="${i}"><span class="ptile" style="background:${c.tile}"><lb-host who="${c.id}"></lb-host></span>
       <span class="libtext"><b>${esc(c.name)} · ${esc(libDate(r.created_at))}</b><span class="libsum">${esc(r.question || r.summary || '')}</span>
       <span class="score">${esc(mins)} · ${esc(String(r.stories || 0))} ${esc(r.stories === 1 ? t('story1') : t('storyN'))} · ${esc(String(r.language || 'en').toUpperCase())}</span></span>
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0B0B0F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`;
@@ -427,7 +423,7 @@ function openGen(keep) {
   if (!keep) $('question').value = '';
   $('helloP').textContent = t('hiName', { n: P.display_name });
   show('vGen');
-  genCar = makeCarousel($('genCar'), today.character, id => { today.character = id; renderBegin(); });
+  genCar = makeCarousel($('genCar'), today.character, id => { today.character = id; renderBegin(); prefetchSoon(id); });
   renderToday();
   showKeyStatus();
 }
@@ -449,6 +445,10 @@ async function showKeyStatus() {
     el.textContent = t('keyMissing');
   }
 }
+// Fetch the clips the picked host needs next (thinking, then talking) once the pick has rested
+// for a moment, so flicking through the carousel does not download every host.
+let prefetchT = null;
+function prefetchSoon(id) { clearTimeout(prefetchT); prefetchT = setTimeout(() => Crew.prefetch(id, 'generate'), 1200); }
 function renderBegin() {
   const c = CR(today.character);
   $('hostCard').innerHTML = hostCard(c.id);
@@ -462,42 +462,39 @@ function renderToday() {
 }
 $('go').onclick = () => start();
 
-// ---- run: the host fills up with REAL progress (stage rows written by the workflow) ----------
-const STAGES = [['start', 0.04], ['planning', 0.12], ['reading', 0.3], ['writing', 0.5], ['checking', 0.72], ['recording', 0.84]];
-let poll = null, tick = null, t0 = 0, real = 0, shown = 0, stageI = 0;
+// ---- run: the host thinks while the water rises with REAL progress (stage rows written by the workflow) ----
+// The water's rules are in crew-state.js (fillStart, fillReport, fillTick, fillDone; npm test checks them):
+// it jumps when a stage really finishes, and inside a stage creeps toward (never past) the next stage.
+const STAGES = CrewState.FILL_STAGES; // [stage, progress when it starts]: start 0.04 ... recording 0.84
+let poll = null, tick = null, t0 = 0, fill = CrewState.fillStart(); // fill: { stage, real, shown }
 function stopTimers() { clearInterval(poll); clearInterval(tick); }
 function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function renderSteps() {
-  const L = tr('stages');
-  $('steps').innerHTML = STAGES.map((s, i) => `<li class="${i < stageI ? 'done' : i === stageI ? 'on' : ''}"><span class="dot">${i < stageI ? '✓' : ''}</span>${esc(L[i])}</li>`).join('');
-  $('workLabel').textContent = stageI >= STAGES.length ? t('ready') : L[stageI];
+  const L = tr('stages'), at = fill.stage;
+  $('steps').innerHTML = STAGES.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'on' : ''}"><span class="dot">${i < at ? '✓' : ''}</span>${esc(L[i])}</li>`).join('');
+  $('workLabel').textContent = at >= STAGES.length ? t('ready') : L[at];
 }
-function animateFill() {
-  // the water jumps when a stage really finishes; inside a stage it creeps toward (never past) the next stage
-  const nextP = stageI + 1 < STAGES.length ? STAGES[stageI + 1][1] : 0.97;
-  const cap = Math.max(real, nextP - 0.02);
-  shown = Math.max(shown, real);
-  shown += (cap - shown) * 0.012;
-  const w = $('workCrew');
-  w.setAttribute('level', shown.toFixed(3)); w.setAttribute('progress', shown.toFixed(3));
-  $('timer').textContent = fmt((Date.now() - t0) / 1000);
-}
+function showTime() { $('timer').textContent = fmt((Date.now() - t0) / 1000); }
+// The water behind the host. The steps and the timer say the same in words, so it is aria-hidden.
+function showFill() { const w = $('workFill'), v = fill.shown.toFixed(3); w.style.setProperty('--level', v); w.dataset.level = v; }
+function animateFill() { fill = CrewState.fillTick(fill); showFill(); showTime(); }
 function setStage(stage, progress) {
-  const i = STAGES.findIndex(s => s[0] === stage);
-  if (i > stageI) { stageI = i; renderSteps(); }
-  if (typeof progress === 'number' && progress > real) real = progress;
+  const before = fill.stage;
+  fill = CrewState.fillReport(fill, stage, progress);
+  if (fill.stage !== before) renderSteps();
 }
 async function start() {
   stopTimers();
   const len = today.length, c = CR(today.character);
   $('go').disabled = true;
-  real = 0; shown = 0; stageI = 0;
-  paintStage($('workStage'), $('workCrew'), c.id);
-  $('workCrew').setAttribute('mode', 'making');
+  fill = CrewState.fillStart(); showFill(); // empty again while the screen is still hidden, so the last full water never drains on screen
+  paintStage($('workStage'), $('workHost'), c.id);
+  $('workHost').send('generate'); // the host thinks until the episode is ready
+  Crew.prefetch(c.id, 'thinking'); // and fetches its happy clip for that moment
   $('workPhase').textContent = t('making');
   $('workT').textContent = t('isMaking', { h: c.name });
   show('vWork'); t0 = Date.now(); renderSteps(); animateFill();
-  tick = setInterval(animateFill, 250);
+  tick = setInterval(animateFill, CrewState.FILL_TICK_MS);
   try {
     const P = profile;
     today.question = $('question').value.trim().slice(0, 400);
@@ -534,15 +531,15 @@ async function check(job) {
     if (s.status === 'running') setStage(s.stage, s.progress);
     else if (s.status === 'done') {
       stopTimers(); $('go').disabled = false;
-      stageI = STAGES.length; renderSteps();
-      $('workCrew').setAttribute('level', '1'); $('workCrew').setAttribute('progress', '1'); $('workPhase').textContent = t('ready');
+      fill = CrewState.fillDone(fill); renderSteps(); showFill(); // every step ticked off, the water full
+      $('workHost').send('ready'); $('workPhase').textContent = t('ready');
       fromLibrary = false;
       setTimeout(async () => { render(s.result, { job }, s.has_audio); const blob = s.has_audio ? await audioReady : null; saveToLibrary(s.result, job, blob); }, 600);
     }
     else if (s.status === 'error') fail(s.error || t('wfError'));
   } catch (e) { /* keep polling */ }
 }
-function fail(msg) { stopTimers(); $('go').disabled = false; $('errMsg').textContent = msg; show('vErr'); }
+function fail(msg) { stopTimers(); $('workHost').send('failed'); $('go').disabled = false; $('errMsg').textContent = msg; show('vErr'); }
 $('retry').onclick = () => start();
 $('errHome').onclick = () => (profile ? openGen(true) : show('vAuth'));
 $('again').onclick = () => { audio.pause(); openGen(true); };
@@ -574,10 +571,12 @@ function render(R, src, hasAudio) {
   $('barFill').style.width = '0';
   if (hasAudio) loadAudio(src);
   else { audio.removeAttribute('src'); $('noAudio').textContent = t('textOnly'); $('tDur').textContent = fmt(P.duration_seconds); }
-  $('playCrew').setAttribute('who', host.id); $('playCrew').style.setProperty('--lb-shade', host.shade);
+  $('playHost').setAttribute('who', host.id);
+  $('playHost').send('reset');
+  if (!fromLibrary) $('playHost').send('ready'); // a new briefing: the host is happy once, then waits
+  Crew.prefetch(host.id, 'player'); // the talking clip, for when the audio plays
   $('playCard').style.background = host.tile; $('playCard').classList.toggle('dark', !!host.dark);
   document.querySelector('.pctl').style.setProperty('--accent', host.id === 'flo' || host.id === 'brook' ? '#9ED8FA' : host.tile);
-  $('playCrew').setAttribute('mode', 'paused'); $('playCrew').setAttribute('level', '1');
   $('playPhase').textContent = host.name.toUpperCase() + ' · ' + host.tag.toUpperCase();
   const C = R.script_checks || {}, PL = R.planner || {};
   $('shortCard').classList.toggle('hidden', !C.short_note);
@@ -626,13 +625,18 @@ audio.addEventListener('timeupdate', () => {
   const d = Number.isFinite(audio.duration) ? audio.duration : 0, tt = audio.currentTime;
   $('barFill').style.width = d ? (tt / d * 100) + '%' : '0';
   $('tCur').textContent = fmt(tt); if (d) $('tDur').textContent = fmt(d);
-  if (d) $('playCrew').setAttribute('level', Math.max(0, 1 - tt / d).toFixed(3));
   if (d || useTimes) { const i = segAt(tt); if (i !== curSeg) { curSeg = i; setNow(i); } }
 });
 audio.addEventListener('loadedmetadata', () => { if (Number.isFinite(audio.duration)) $('tDur').textContent = fmt(audio.duration); });
 for (const ev of ['durationchange', 'loadeddata', 'canplay', 'canplaythrough']) audio.addEventListener(ev, () => { if (Number.isFinite(audio.duration)) $('tDur').textContent = fmt(audio.duration); });
-const setPlaying = on => { $('icoPlay').classList.toggle('hidden', on); $('icoPause').classList.toggle('hidden', !on); $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); $('playCrew').setAttribute('mode', on ? 'talking' : 'paused'); if (on && Number.isFinite(audio.duration)) $('playCrew').setAttribute('drip-every', (audio.duration / 30).toFixed(1)); };
-audio.addEventListener('play', () => setPlaying(true)); audio.addEventListener('pause', () => setPlaying(false)); audio.addEventListener('ended', () => { setPlaying(false); $('playCrew').setAttribute('level', '0'); });
+const setPlaying = on => { $('icoPlay').classList.toggle('hidden', on); $('icoPause').classList.toggle('hidden', !on); $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); };
+audio.addEventListener('play', () => setPlaying(true)); audio.addEventListener('pause', () => setPlaying(false)); audio.addEventListener('ended', () => setPlaying(false));
+// The host talks while the audio plays. crew-state.js knows what each of these events means.
+for (const ev of ['play', 'playing', 'pause', 'ended', 'waiting']) audio.addEventListener(ev, () => $('playHost').send(ev));
+// A short line under the moving host ("Your briefing is ready"), so the motion is never the only sign.
+for (const [host, line] of [['workHost', 'workLine'], ['playHost', 'playLine']]) {
+  $(host).addEventListener('crewstate', e => { const k = CrewState.lineKey(e.detail.state); $(line).textContent = k ? t(k) : ''; });
+}
 $('play').onclick = () => { if (!audio.src) return; if (audio.paused) audio.play().catch(() => {}); else audio.pause(); };
 $('back').onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - 10); };
 $('next').onclick = () => { if (!Number.isFinite(audio.duration)) return; const i = Math.min(segs.length - 1, curSeg + 1); audio.currentTime = segStartSec(i) + 0.05; };
@@ -640,8 +644,15 @@ $('bar').addEventListener('click', e => { if (!Number.isFinite(audio.duration)) 
 $('bar').addEventListener('keydown', e => { if (e.key === 'ArrowRight') audio.currentTime += 5; if (e.key === 'ArrowLeft') audio.currentTime -= 5; });
 $('tx').addEventListener('click', e => { if (e.target.closest('a')) return; const li = e.target.closest('li[data-i]'); if (!li) return; const i = Number(li.dataset.i); setNow(i); curSeg = i; if (Number.isFinite(audio.duration)) { audio.currentTime = segStartSec(i) + 0.05; audio.play().catch(() => {}); } });
 
-// hero crew says hello once the login screen is visible
-setTimeout(() => { const [pip, tide] = document.querySelectorAll('.herocrew lb-crew'); if (REDUCE || !pip || !pip.hello) return; pip.hello(LANG === 'de' ? 'Morgen!' : LANG === 'nl' ? 'Goedemorgen!' : 'Morning!'); setTimeout(() => tide.hello(LANG === 'de' ? 'Fakten zuerst.' : LANG === 'nl' ? 'Feiten eerst.' : 'Facts first.'), 1400); }, 900);
+// Hero: Dewey moves. With a mouse, the host nearest to it takes over, so only one host moves at a
+// time. (Nearest, not "under": the square pictures overlap, and most of each square is see-through.)
+const heroHosts = [...document.querySelectorAll('#heroCrew lb-host')]; // Pip, Dewey, Tide
+const heroMove = host => { for (const h of heroHosts) h.toggleAttribute('animate', h === host); };
+const heroDistance = (h, e) => { const r = h.getBoundingClientRect(); return Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height * 0.6)); };
+$('heroCrew').addEventListener('pointermove', e => { if (e.pointerType === 'mouse') heroMove(heroHosts.reduce((a, b) => (heroDistance(b, e) < heroDistance(a, e) ? b : a))); });
+$('heroCrew').addEventListener('pointerleave', () => heroMove(heroHosts[1]));
+// Pip and Tide say hello once the login screen is visible
+setTimeout(() => { const [pip, , tide] = heroHosts; if (!Crew.motion) return; pip.hello(LANG === 'de' ? 'Morgen!' : LANG === 'nl' ? 'Goedemorgen!' : 'Morning!'); setTimeout(() => tide.hello(LANG === 'de' ? 'Fakten zuerst.' : LANG === 'nl' ? 'Feiten eerst.' : 'Facts first.'), 1400); }, 900);
 // ---- boot ---------------------------------------------------------------------------------
 // A local listener so the sample player works before any account is set up.
 const DEMO_PROFILE = { display_name: 'Ada', character: 'pip', topics: ['macro'], companies: [], expertise: 'beginner', tone: 'neutral', region: 'europe', country: 'DE', language: 'en', default_length: 'short', identity: null };

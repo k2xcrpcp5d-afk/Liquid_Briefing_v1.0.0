@@ -10,7 +10,7 @@
 
 /* VOICE: friendly, curious, honest - Dewey reads you the news and checks every fact
    IDEA: a pocket radio with a magnifying glass - the briefing plays, every sentence can be checked
-   PICTURE: Dewey the drop with headphones, mood follows the state (happy, checking, talking, oops)
+   PICTURE: Iris's 3D crew (Dewey and five hosts) as short clips; the clip follows the state (idle, talking, thinking, happy)
    COLOUR and TYPE: Design System v1 - 60 paper, 30 ink, 10 baby blue; Fredoka display, Nunito UI
    LAYOUT: one calm column, chunky outlined cards with offset shadows, player first */
 :root{--paper:#FFFFFF;--ink:#0B0B0F;--ink2:#2A2B31;--mute:#3A3D44;--line:#C9CCD2;--soft:#EEF0F3;--sky:#9ED8FA;--sky2:#C2E6FC;--sky3:#1F6FA3;--dew100:#E1F3FE;--ice:#F0F9FF;--link:#1F6FA3;--link2:#0E3A57;--bad:#B3261E}
@@ -46,7 +46,6 @@ textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--sky3
 .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-weight:800;font-size:13px;margin:18px 0 12px}.or::before,.or::after{content:"";flex:1;border-top:2px dashed var(--line)}
 /* working */
 .work{text-align:center;background:var(--ice)}
-.work .dewey{margin:0 auto}
 .steps{list-style:none;margin:18px auto 0;padding:0;max-width:440px;text-align:left}
 .steps li{display:flex;align-items:center;gap:12px;padding:9px 0;font-weight:700;color:var(--mute)}
 .steps li .dot{width:26px;height:26px;flex:none;border:2.5px solid var(--line);border-radius:999px;display:grid;place-items:center;font-size:14px;background:#fff}
@@ -87,10 +86,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{p
 .err{background:#fff;text-align:center}
 .foot{margin-top:28px;text-align:center;color:var(--mute);font-size:14px}
 .hidden{display:none!important}
-.dewey{display:block}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-.bob{animation:bob 1.8s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.bob{animation:none}.bar i{transition:none}html{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}html{scroll-behavior:auto}}
 @media (max-width:600px){.hero{grid-template-columns:1fr;text-align:center}.herocrew{margin:0 auto}.kv{grid-template-columns:1fr}.card{padding:18px}.seg button{padding:0 11px}}
 
 /* v0.5: account, onboarding wizard, generate page */
@@ -137,7 +133,6 @@ input.txt:focus{outline:3px solid var(--sky3);outline-offset:3px}
 .crow[aria-checked=true]{background:var(--ice)}
 .crow:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .ctile{position:relative;width:62px;height:62px;border:3px solid var(--ink);border-radius:14px;overflow:hidden;display:block}
-.ctile lb-crew{position:absolute;width:72px;left:-8px;top:-1px;--lb-bubble-size:0px}
 .cnm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cnm b{font:700 21px Fredoka,Nunito,sans-serif}
 .ctag{font-size:12px;font-weight:800;padding:2px 9px;border:2.5px solid var(--ink);border-radius:999px;background:#fff;white-space:nowrap}
@@ -148,8 +143,9 @@ input.txt:focus{outline:3px solid var(--sky3);outline-offset:3px}
 .begin .brow{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .begin p{margin:8px 0 0;font-size:17px;font-weight:700;line-height:1.4}
 .begin p.score{font-size:14px;font-weight:700;margin-top:6px}
-.cstage{position:relative;display:flex;align-items:flex-end;justify-content:center;padding:46px 12px 4px;min-height:280px;border-bottom:3px solid var(--ink);background:var(--ice);transition:background .3s}
-.cstage lb-crew{width:min(70%,320px);--lb-bubble-size:16px}
+.cstage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:40px 12px 8px;min-height:280px;border-bottom:3px solid var(--ink);background:var(--ice);transition:background .3s}
+.cstage lb-host{width:min(70%,256px)}
+.cstage.dark{color:#fff}.cstage.dark .phase{color:var(--ink)}
 .phase{position:absolute;top:14px;left:14px;font-size:12px;font-weight:800;letter-spacing:.06em;padding:4px 12px;border:2.5px solid var(--ink);border-radius:999px;background:#fff}
 .work .steps{margin-top:14px}
 .tipcard{background:var(--ice)}
@@ -163,16 +159,12 @@ header{display:flex;justify-content:space-between;align-items:center}
 .profbtn:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
 .pickhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .pickhead h1{font-size:clamp(30px,4.6vw,44px);line-height:1.05}
-.carousel{position:relative;perspective:900px;perspective-origin:50% 35%;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:hidden;margin-top:14px;outline:none;background:var(--sky);border:3px solid var(--ink);border-radius:32px;--lb-shade:#7CC6F2}
+.carousel{position:relative;perspective:900px;perspective-origin:50% 35%;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:hidden;margin-top:14px;outline:none;background:var(--sky);border:3px solid var(--ink);border-radius:32px}
 .carousel:focus-visible{outline:3px solid var(--sky3);outline-offset:3px}
 .car-track{position:absolute;inset:0;transform-style:preserve-3d}
 .car-item{position:absolute;left:50%;top:52px;width:var(--cw,224px);margin-left:calc(var(--cw,224px) / -2);transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.85,.25,1),opacity .5s;cursor:pointer;will-change:transform}
 .carousel.dragging .car-item{transition:none}
-.car-float{animation:lbdrift 5.6s ease-in-out infinite}
-.car-item.on .car-float{animation:lbfloat 3.6s ease-in-out infinite}
-.car-float lb-crew{display:block;width:100%;--lb-bubble-size:15px}
-@keyframes lbdrift{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-@keyframes lbfloat{0%,100%{transform:translateY(4px)}50%{transform:translateY(-16px)}}
+.car-item lb-host{width:118%;margin-left:-9%}
 .car-label{position:absolute;left:0;right:0;bottom:16px;z-index:120;display:flex;justify-content:center;align-items:center;gap:8px;pointer-events:none}
 .car-label b{font:700 26px/1 Fredoka,sans-serif}
 .car-nav{position:absolute;top:calc(50% - 30px);z-index:30;width:48px;height:48px;border:2.5px solid var(--ink);border-radius:999px;background:#fff;box-shadow:0 4px 0 var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
@@ -201,25 +193,19 @@ header{display:flex;justify-content:space-between;align-items:center}
 .player{position:relative;background:var(--sky);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:42px 18px 20px}
 .player.dark{color:#fff}.player.dark .phase{color:var(--ink)}
 .player h1{font-size:clamp(28px,4vw,36px);line-height:1.1}
-.pstage{width:min(62%,260px)}
-.pstage lb-crew{width:100%;--lb-bubble-size:15px}
+.pstage{width:min(62%,256px)}
 .player .phase{position:absolute;top:14px;left:14px}
 .pctl{display:flex;flex-direction:column;gap:6px}
 .pctl .bar i{background:var(--accent,var(--sky));box-shadow:inset -3px 0 0 var(--ink)}
 @media (max-width:600px){.hc-grid,.hc-words{grid-template-columns:1fr}.car-nav{display:none}.carousel{margin:12px 0 0;border-radius:26px}.car-dots button{width:16px;height:16px}.car-dots button[aria-current=true]{width:32px}}
-@media (prefers-reduced-motion:reduce){.car-item{transition:none}.car-float,.car-item.on .car-float{animation:none}}
+@media (prefers-reduced-motion:reduce){.car-item{transition:none}}
 
-/* hero: Dewey with two of his crew, all floating */
-.herocrew{position:relative;width:290px;height:250px;--lb-shade:#7CC6F2}
-.hcr{position:absolute}
-.hcr lb-crew,.hcr lb-dewey{display:block;width:100%;--lb-bubble-size:13px}
-.hcr.back{width:120px;left:0;top:30px;z-index:1}
-.hcr.mid{width:172px;left:58px;top:8px;z-index:2}
-.hcr.front{width:148px;right:-12px;top:88px;z-index:3}
-.hcr.back .hfl{animation:lbdrift 5.2s ease-in-out infinite -1.3s}
-.hcr.mid .hfl{animation:lbfloat 3.8s ease-in-out infinite}
-.hcr.front .hfl{animation:lbfloat 4.6s ease-in-out infinite -2.1s}
-@media (prefers-reduced-motion:reduce){.hcr .hfl{animation:none}}
+/* hero: Dewey with two of his crew. Only one of them moves (see docs/crew-animations.md) */
+.herocrew{position:relative;width:290px;height:250px}
+.hcr{position:absolute;--say:13px}
+.hcr.back{width:170px;left:-34px;top:52px;z-index:1}
+.hcr.mid{width:210px;left:40px;top:0;z-index:2}
+.hcr.front{width:190px;right:-40px;top:62px;z-index:3}
 
 /* v1.2 clean host intro + folded transcript */
 .hostcard{gap:14px;text-align:center;align-items:center;padding:20px 22px}
@@ -246,7 +232,7 @@ header{display:flex;justify-content:space-between;align-items:center}
 .onb .ask{display:block;margin:14px 0 8px}
 .onb .hint{margin:6px 0 0}
 .deweybox{border:3px solid var(--ink);border-radius:32px;background:var(--sky);display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 18px 18px;text-align:center}
-.deweybox .dewey{display:block}
+.deweybox lb-host{width:190px;margin:-8px 0 -12px}
 .db-t{margin:0;font:700 28px/1.1 Fredoka,sans-serif}.db-p{margin:0;font-weight:700;font-size:15px;line-height:1.4;color:var(--ink2);max-width:36ch}
 .csearch{display:flex;align-items:center;gap:10px;border:3px solid var(--ink);border-radius:18px;padding:0 14px;min-height:54px;background:var(--ice)}
 .csearch input{flex:1 1 auto;min-width:0;border:0;background:transparent;font:700 17px Nunito,sans-serif;color:var(--ink);outline:none;min-height:48px}
@@ -254,9 +240,9 @@ header{display:flex;justify-content:space-between;align-items:center}
 .clist button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:0 14px;border:0;border-bottom:1.5px solid var(--soft);background:#fff;font:700 16px Nunito,sans-serif;color:var(--ink);text-align:left;cursor:pointer}
 .clist button:last-child{border-bottom:0}.clist button[aria-selected=true]{background:var(--dew100)}
 .ctick2{width:24px;height:24px;flex:0 0 24px;border-radius:999px;background:var(--ink);display:grid;place-items:center}
-.qcrew{border:3px solid var(--ink);border-radius:26px;background:var(--sky);padding:12px 6px 4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;gap:2px;--lb-shade:#7CC6F2}
+.qcrew{border:3px solid var(--ink);border-radius:26px;background:var(--sky);padding:12px 6px 4px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;gap:2px}
 .qm{display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .45s ease,opacity .45s ease}
-.qm lb-crew{width:100%;max-width:96px;--lb-bubble-size:0px}.qm span{font:700 13px Fredoka,sans-serif}
+.qm lb-host{width:118%;max-width:116px}.qm span{font:700 13px Fredoka,sans-serif}
 .qopts{display:flex;flex-direction:column;gap:8px}
 .qopt{display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 14px;border:2.5px solid var(--ink);border-radius:16px;background:#fff;box-shadow:0 2px 0 var(--ink);font:700 15px/1.3 Nunito,sans-serif;color:var(--ink);text-align:left;cursor:pointer}
 .qopt span{flex:1 1 auto}.qopt .ctick2{visibility:hidden}
@@ -266,9 +252,7 @@ header{display:flex;justify-content:space-between;align-items:center}
 .rv-bubble{position:absolute;top:48px;left:18px;right:18px;z-index:3;background:#fff;border:2.5px solid var(--ink);border-radius:20px;box-shadow:0 4px 0 var(--ink);padding:10px 14px;font-weight:800;font-size:15px;line-height:1.35;text-align:center;opacity:1}
 .rv-ring{position:absolute;left:50%;top:70%;width:120px;height:36px;margin:-18px 0 0 -60px;border:3px solid var(--ink);border-radius:50%;opacity:0;animation:rvRing 1.6s ease-out .95s forwards}
 .rv-ring.r2{animation-delay:1.15s}
-.rv-host{position:relative;z-index:2;width:230px;animation:rvDrop 1.05s cubic-bezier(.3,1.45,.5,1) .2s both}
-.rv-host lb-crew{display:block;width:100%;--lb-bubble-size:0px}
-.rv-float{animation:rvFloat 3.4s ease-in-out 1.4s infinite}
+.rv-host{position:relative;z-index:2;width:256px;margin-bottom:-6px;animation:rvDrop 1.05s cubic-bezier(.3,1.45,.5,1) .2s both}
 .rv-splash{position:absolute;top:66%;width:12px;height:16px;border:2.5px solid var(--ink);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#fff;opacity:0}
 .rv-splash.s1{left:30%;animation:rvSplashL .8s ease-out 1s forwards}.rv-splash.s2{left:66%;animation:rvSplashR .8s ease-out 1.05s forwards}
 .rv-splash.s3{left:22%;animation:rvSplashL2 .9s ease-out 1.1s forwards}.rv-splash.s4{left:74%;animation:rvSplashR2 .9s ease-out 1.12s forwards}
@@ -276,21 +260,20 @@ header{display:flex;justify-content:space-between;align-items:center}
 .rv-name b{font:700 40px/1 Fredoka,sans-serif}
 .rv-rest{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:10px;text-align:center;opacity:1}
 @keyframes rvDrop{0%{transform:translateY(-420px) scale(.9,1.1)}62%{transform:translateY(0) scale(1.12,.86)}80%{transform:translateY(-14px) scale(.97,1.03)}100%{transform:translateY(0) scale(1,1)}}
-@keyframes rvFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
 @keyframes rvRing{0%{opacity:.7;transform:scale(.4)}100%{opacity:0;transform:scale(3.2)}}
 @keyframes rvSplashL{0%{opacity:1;transform:translate(0,0) rotate(-20deg)}100%{opacity:0;transform:translate(-34px,-70px) rotate(-40deg)}}
 @keyframes rvSplashR{0%{opacity:1;transform:translate(0,0) rotate(20deg)}100%{opacity:0;transform:translate(34px,-74px) rotate(40deg)}}
 @keyframes rvSplashL2{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(-58px,-30px)}}
 @keyframes rvSplashR2{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(58px,-34px)}}
 @keyframes rvIn{to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.rv-host,.rv-float,.rv-ring,.rv-splash,.rv-bubble,.rv-name,.rv-rest{animation:none;opacity:1;transform:none}.rv-ring,.rv-splash{display:none}}
+@media (prefers-reduced-motion:reduce){.rv-host,.rv-ring,.rv-splash,.rv-bubble,.rv-name,.rv-rest{animation:none;opacity:1;transform:none}.rv-ring,.rv-splash{display:none}}
 .profhead{display:flex;align-items:center;gap:12px}.profhead h1{font-size:clamp(28px,4vw,40px);flex:1 1 auto}
 .profhost{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 12px}
 .ptile{position:relative;width:64px;height:64px;flex:0 0 64px;border:2.5px solid var(--ink);border-radius:14px;overflow:hidden}
-.ptile lb-crew{position:absolute;width:76px;left:-8px;top:0;--lb-bubble-size:0px}
+.ptile lb-host{position:absolute;width:100px;left:-18px;top:-6px}
 .phtext{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.phtext b{font:700 22px/1 Fredoka,sans-serif}
 .hc-lab{margin:0 0 8px}
-@media (max-width:600px){.rv-stage{height:360px}.rv-host{width:180px}.rv-bubble{font-size:14px;top:46px}.rv-name b{font-size:34px}.segfull button b{font-size:15px}}
+@media (max-width:600px){.rv-stage{height:360px}.rv-host{width:220px}.rv-bubble{font-size:14px;top:46px}.rv-name b{font-size:34px}.segfull button b{font-size:15px}}
 
 /* iOS Safari paints button text blue by default */
 button{color:var(--ink)}
@@ -310,12 +293,47 @@ button{color:var(--ink)}
 .resend{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 .tag:empty{display:none}
 
+/* v1.5 Iris's 3D crew: <lb-host> (web/parts/crew.js, docs/crew-animations.md)
+   A square box. Inside: the still picture, and at most two clip layers on top of it
+   (the clip on screen and the next one while it loads). Only the layer with .on shows. */
+lb-host{position:relative;display:block;width:100%;aspect-ratio:1/1}
+lb-host>img,lb-host>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
+lb-host>.on{opacity:1}
+/* host.hello('Hi!'): a speech bubble above the host's head */
+.lbh-say{position:absolute;left:50%;top:-2%;z-index:2;transform:translate(-50%,0);opacity:0;pointer-events:none;white-space:nowrap;font:700 var(--say,15px)/1.2 Nunito,sans-serif;color:var(--ink);background:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:.35em .85em;box-shadow:0 3px 0 var(--ink)}
+.lbh-say.show{animation:lbhSay 1.8s ease-out forwards}
+@keyframes lbhSay{0%{opacity:0;transform:translate(-50%,8px) scale(.6)}14%{opacity:1;transform:translate(-50%,0) scale(1.06)}24%{transform:translate(-50%,0) scale(1)}80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-4px) scale(.96)}}
+/* the line under a moving host ("Thinking it through…"), so the motion is never the only sign */
+.crew-line{margin:0;min-height:1.45em;font:800 15px/1.45 Nunito,sans-serif;color:inherit;text-align:center}
+.logo lb-host{width:44px;margin:-6px -4px -6px -6px}
+.err lb-host{width:180px;margin:0 auto}
+.libempty lb-host{width:150px}
+
+/* v1.6 the water on the waiting screen (docs/crew-animations.md). It rises behind the thinking host
+   with the real progress: app.js sets --level (0 empty, 1 full; the rules are in crew-state.js).
+   The host, the MAKING pill and the line sit above it, and the line becomes a pill so it stays
+   readable on the water. Reduced motion: the waves stand still and the level jumps instead of
+   gliding, but it still rises. */
+.cstage{isolation:isolate}
+.cstage>.phase,.cstage>lb-host{z-index:1}
+.cstage>.crew-line{position:relative;z-index:1;margin-top:4px;padding:0 14px;color:var(--ink);background:#fff;border:2.5px solid var(--ink);border-radius:999px;font-size:14px}
+.cstage>.crew-line:empty{visibility:hidden}
+.water{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;--w-top:#7CC6F2;--w-deep:#3A9BDC;--w-back:#C2E6FC}
+.water-body{position:absolute;inset:0;background:linear-gradient(var(--w-top),var(--w-deep));transform:translateY(calc((1 - var(--level,0)) * 100%));transition:transform .25s linear}
+.water-wave{position:absolute;left:0;bottom:calc(100% - 1px);width:1200px;height:16px;animation:waterDrift 8s linear infinite}
+.water-wave path{fill:var(--w-top)}
+.water-wave.back{transform:translateX(-50px);animation-duration:11s;animation-direction:reverse}
+.water-wave.back path{fill:var(--w-back)}
+.water-wave .water-line{fill:none;stroke:var(--ink);stroke-width:2.5}
+@keyframes waterDrift{from{transform:translateX(0)}to{transform:translateX(-120px)}}
+@media (prefers-reduced-motion:reduce){.water-wave{animation:none}.water-body{transition:none}}
+
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="logo"><span id="logoDrop"></span>liquid briefing</div>
+    <div class="logo"><lb-host who="dewey"></lb-host>liquid briefing</div>
     <span class="pill" id="hdrPill" data-t="pill">✓ every fact sourced</span>
     <button type="button" class="profbtn hidden" id="hdrProfile" data-ta="profileAria" aria-label="Your profile"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0B0B0F" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </header>
@@ -327,10 +345,10 @@ button{color:var(--ink)}
         <h1 data-t="heroT">Your news, told as a story you can check.</h1>
         <p data-t="heroP"></p>
       </div>
-      <div class="herocrew" aria-hidden="true">
-        <div class="hcr back"><div class="hfl"><lb-crew who="pip" mode="idle"></lb-crew></div></div>
-        <div class="hcr mid"><div class="hfl"><lb-dewey mode="idle" level="0.3"></lb-dewey></div></div>
-        <div class="hcr front"><div class="hfl"><lb-crew who="tide" mode="idle"></lb-crew></div></div>
+      <div class="herocrew" id="heroCrew" aria-hidden="true">
+        <div class="hcr back"><lb-host who="pip"></lb-host></div>
+        <div class="hcr mid"><lb-host who="dewey" animate></lb-host></div>
+        <div class="hcr front"><lb-host who="tide"></lb-host></div>
       </div>
     </div>
     <div class="langrow" id="authLang" role="group" aria-label="Language"></div>
@@ -379,7 +397,7 @@ button{color:var(--ink)}
     <div id="profPanel" class="stack">
     <div class="profsaved"><span class="score" id="profSaved" aria-live="polite"></span></div>
     <div class="card profhost">
-      <span class="ptile" id="profTile"><lb-crew id="profCrew" who="pip" mode="idle"></lb-crew></span>
+      <span class="ptile" id="profTile"><lb-host id="profHost" who="pip"></lb-host></span>
       <div class="phtext"><span class="hc-lab" data-t="yourHost">Your host</span><b id="profHostName">Pip</b><button type="button" class="linkbtn" id="profRetake" data-t="retake">Retake the quiz</button></div>
       <button type="button" class="chip" id="profChange" data-t="change">Change</button>
     </div>
@@ -416,6 +434,7 @@ button{color:var(--ink)}
       <div class="segfull" role="group" aria-label="Length" id="lenSeg" style="margin-top:14px"></div>
       <h2 style="margin-top:24px" data-t="briefLang">Language today</h2>
       <div class="segfull" role="group" aria-label="Language" id="langSeg" style="margin-top:14px"></div>
+      <p class="hint hidden" id="keyStatus"></p>
       <div class="field" style="margin-top:28px"><button class="btn wide" id="go" type="button">Start briefing with Pip</button></div>
     </div>
   </section>
@@ -423,7 +442,14 @@ button{color:var(--ink)}
   <!-- WORKING -->
   <section id="vWork" class="hidden">
     <div class="card work" style="padding:0;overflow:hidden">
-      <div class="cstage" id="workStage"><span class="phase" id="workPhase">MAKING</span><lb-crew id="workCrew" who="pip" mode="making" level="0" progress="0"></lb-crew></div>
+      <div class="cstage" id="workStage">
+        <!-- The water behind the host rises with the real progress (app.js sets --level; the rules are in crew-state.js). Two waves (120 px from crest to crest) drift on top. -->
+        <div class="water" id="workFill" aria-hidden="true" data-level="0"><div class="water-body">
+          <svg class="water-wave back" width="1200" height="16" viewBox="0 0 1200 16"><path d="M0 4Q30 -4 60 4T120 4T180 4T240 4T300 4T360 4T420 4T480 4T540 4T600 4T660 4T720 4T780 4T840 4T900 4T960 4T1020 4T1080 4T1140 4T1200 4V16H0Z"/></svg>
+          <svg class="water-wave front" width="1200" height="16" viewBox="0 0 1200 16"><path d="M0 8Q30 0 60 8T120 8T180 8T240 8T300 8T360 8T420 8T480 8T540 8T600 8T660 8T720 8T780 8T840 8T900 8T960 8T1020 8T1080 8T1140 8T1200 8V16H0Z"/><path class="water-line" d="M0 8Q30 0 60 8T120 8T180 8T240 8T300 8T360 8T420 8T480 8T540 8T600 8T660 8T720 8T780 8T840 8T900 8T960 8T1020 8T1080 8T1140 8T1200 8"/></svg>
+        </div></div>
+        <span class="phase" id="workPhase">MAKING</span><lb-host id="workHost" who="pip" animate></lb-host><p class="crew-line" id="workLine"></p>
+      </div>
       <div style="padding:18px 22px 22px">
         <h2 id="workT"></h2>
         <p class="hint"><span id="workLabel"></span> · <span class="timer" id="timer">0:00</span></p>
@@ -435,7 +461,8 @@ button{color:var(--ink)}
   <!-- RESULT -->
   <section id="vResult" class="hidden stack">
     <div class="card player" id="playCard">
-      <div class="pstage"><lb-crew id="playCrew" who="pip" mode="paused" level="1"></lb-crew></div>
+      <div class="pstage"><lb-host id="playHost" who="pip" animate></lb-host></div>
+      <p class="crew-line" id="playLine"></p>
       <span class="phase" id="playPhase">PIP</span>
       <h1 id="pTitle"></h1>
       <p id="pMeta" style="margin:0;font-weight:700;font-size:15px"></p>
@@ -478,7 +505,7 @@ button{color:var(--ink)}
   <!-- ERROR -->
   <section id="vErr" class="hidden">
     <div class="card err">
-      <div id="errDewey"></div>
+      <lb-host who="dewey"></lb-host>
       <h2 style="margin-top:8px" data-t="errT">Dewey couldn't finish this one</h2>
       <p id="errMsg" class="hint" style="font-size:16px"></p>
       <button class="btn" id="retry" type="button" style="margin-top:14px" data-t="retry">Try again</button>
@@ -490,318 +517,571 @@ button{color:var(--ink)}
 </div>
 
 <script>
-/* liquid-crew.js · Liquid Briefing
-   Two web components, no dependencies. Work in plain HTML and in React.
-   <lb-crew  who="pip|tide|flo|brook|rain" mode="idle|making|talking|paused" level="0..1" progress="0..1" drip-every="seconds" tempo="1.05">
-   The chosen character carries the water: level is the fill while making and the time left while talking.
-   lbCrewElement.hello("optional text") plays the pick animation once.
-   <lb-dewey> stays available for screens without a chosen character. */
-(() => {
-  if (window.customElements && customElements.get('lb-crew')) return;
+const CrewState = (() => {
+// crew-state.js · Liquid Briefing
+// The rules for Iris's animated hosts, and for the water that rises behind the host while an
+// episode is made, written as plain functions with no browser code,
+// so `npm test` can check them in Node (test/crew-state.test.js).
+// crew.js is the browser half: it asks these functions what to show.
+// Both page builds load this file: Vite imports it, and web/build_page.js copies it into
+// the single GitHub Pages file. It must not import anything. More: docs/crew-animations.md
 
-  const SVG = {
-"pip": "<svg class=\"crew who-pip\" viewBox=\"0 0 280 256\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><defs><radialGradient id=\"g-body\" cx=\"0.36\" cy=\"0.32\" r=\"0.78\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.38\" stop-color=\"#F8FBFE\"/><stop offset=\"0.74\" stop-color=\"#E4EFF8\"/><stop offset=\"1\" stop-color=\"#C8DCEC\"/></radialGradient><linearGradient id=\"g-water\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#D9F1FF\"/><stop offset=\"0.3\" stop-color=\"#A9DDFB\"/><stop offset=\"0.8\" stop-color=\"#5EB5EA\"/></linearGradient><linearGradient id=\"g-blue\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#DDF2FF\"/><stop offset=\"0.42\" stop-color=\"#9ED8FA\"/><stop offset=\"1\" stop-color=\"#4FA9E3\"/></linearGradient><radialGradient id=\"g-cheek\" cx=\"0.4\" cy=\"0.35\" r=\"0.7\"><stop offset=\"0\" stop-color=\"#D2EEFF\"/><stop offset=\"1\" stop-color=\"#8CCDF5\"/></radialGradient><linearGradient id=\"g-white\" x1=\"0\" y1=\"0\" x2=\"0.6\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.55\" stop-color=\"#F7FAFD\"/><stop offset=\"1\" stop-color=\"#DCE8F2\"/></linearGradient><linearGradient id=\"g-ink\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3A3D47\"/><stop offset=\"0.5\" stop-color=\"#0B0B0F\"/><stop offset=\"1\" stop-color=\"#0B0B0F\"/></linearGradient><filter id=\"g-blur\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur stdDeviation=\"2.2\"/></filter><filter id=\"g-shadow\" x=\"-50%\" y=\"-200%\" width=\"200%\" height=\"500%\"><feGaussianBlur stdDeviation=\"3\"/></filter></defs><ellipse class=\"shade\" filter=\"url(#g-shadow)\" cx=\"140\" cy=\"233\" rx=\"50\" ry=\"6.5\" fill=\"#C9CCD2\"/><g class=\"drips\"></g><g class=\"hop\"><g class=\"bob\"><defs><clipPath id=\"bc\"><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\"/></clipPath></defs><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\" fill=\"url(#g-body)\"/><g clip-path=\"url(#bc)\"><g class=\"lvl\" transform=\"translate(0 187)\"><g class=\"wv2\"><path d=\"M-300 -1.2 L-295 0.2 L-290 1.4 L-285 2.4 L-280 3 L-275 2.9 L-270 2.2 L-265 1.2 L-260 -0.2 L-255 -1.4 L-250 -2.4 L-245 -3 L-240 -2.9 L-235 -2.2 L-230 -1.2 L-225 0.2 L-220 1.4 L-215 2.4 L-210 3 L-205 2.9 L-200 2.2 L-195 1.2 L-190 -0.2 L-185 -1.4 L-180 -2.4 L-175 -3 L-170 -2.9 L-165 -2.2 L-160 -1.2 L-155 0.2 L-150 1.4 L-145 2.4 L-140 3 L-135 2.9 L-130 2.2 L-125 1.2 L-120 -0.2 L-115 -1.4 L-110 -2.4 L-105 -3 L-100 -2.9 L-95 -2.2 L-90 -1.2 L-85 0.2 L-80 1.4 L-75 2.4 L-70 3 L-65 2.9 L-60 2.2 L-55 1.2 L-50 -0.2 L-45 -1.4 L-40 -2.4 L-35 -3 L-30 -2.9 L-25 -2.2 L-20 -1.2 L-15 0.2 L-10 1.4 L-5 2.4 L0 3 L5 2.9 L10 2.2 L15 1.2 L20 -0.2 L25 -1.4 L30 -2.4 L35 -3 L40 -2.9 L45 -2.2 L50 -1.2 L55 0.2 L60 1.4 L65 2.4 L70 3 L75 2.9 L80 2.2 L85 1.2 L90 -0.2 L95 -1.4 L100 -2.4 L105 -3 L110 -2.9 L115 -2.2 L120 -1.2 L125 0.2 L130 1.4 L135 2.4 L140 3 L145 2.9 L150 2.2 L155 1.2 L160 -0.2 L165 -1.4 L170 -2.4 L175 -3 L180 -2.9 L185 -2.2 L190 -1.2 L195 0.2 L200 1.4 L205 2.4 L210 3 L215 2.9 L220 2.2 L225 1.2 L230 -0.2 L235 -1.4 L240 -2.4 L245 -3 L250 -2.9 L255 -2.2 L260 -1.2 L265 0.2 L270 1.4 L275 2.4 L280 3 L285 2.9 L290 2.2 L295 1.2 L300 -0.2 L305 -1.4 L310 -2.4 L315 -3 L320 -2.9 L325 -2.2 L330 -1.2 L335 0.2 L340 1.4 L345 2.4 L350 3 L355 2.9 L360 2.2 L365 1.2 L370 -0.2 L375 -1.4 L380 -2.4 L385 -3 L390 -2.9 L395 -2.2 L400 -1.2 L405 0.2 L410 1.4 L415 2.4 L420 3 L425 2.9 L430 2.2 L435 1.2 L440 -0.2 L445 -1.4 L450 -2.4 L455 -3 L460 -2.9 L465 -2.2 L470 -1.2 L475 0.2 L480 1.4 L485 2.4 L490 3 L495 2.9 L500 2.2 L505 1.2 L510 -0.2 L515 -1.4 L520 -2.4 L525 -3 L530 -2.9 L535 -2.2 L540 -1.2 L545 0.2 L550 1.4 L555 2.4 L560 3 L565 2.9 L570 2.2 L575 1.2 L580 -0.2 L585 -1.4 L590 -2.4 L595 -3 L600 -2.9 L600 240 L-300 240 Z\" fill=\"#E1F3FE\" transform=\"translate(0 -3)\"/></g><g class=\"wv\"><path d=\"M-300 -2.9 L-295 -2.9 L-290 -2.3 L-285 -1.3 L-280 0 L-275 1.3 L-270 2.3 L-265 2.9 L-260 2.9 L-255 2.3 L-250 1.3 L-245 -0 L-240 -1.3 L-235 -2.3 L-230 -2.9 L-225 -2.9 L-220 -2.3 L-215 -1.3 L-210 0 L-205 1.3 L-200 2.3 L-195 2.9 L-190 2.9 L-185 2.3 L-180 1.3 L-175 -0 L-170 -1.3 L-165 -2.3 L-160 -2.9 L-155 -2.9 L-150 -2.3 L-145 -1.3 L-140 0 L-135 1.3 L-130 2.3 L-125 2.9 L-120 2.9 L-115 2.3 L-110 1.3 L-105 -0 L-100 -1.3 L-95 -2.3 L-90 -2.9 L-85 -2.9 L-80 -2.3 L-75 -1.3 L-70 0 L-65 1.3 L-60 2.3 L-55 2.9 L-50 2.9 L-45 2.3 L-40 1.3 L-35 -0 L-30 -1.3 L-25 -2.3 L-20 -2.9 L-15 -2.9 L-10 -2.3 L-5 -1.3 L0 0 L5 1.3 L10 2.3 L15 2.9 L20 2.9 L25 2.3 L30 1.3 L35 0 L40 -1.3 L45 -2.3 L50 -2.9 L55 -2.9 L60 -2.3 L65 -1.3 L70 -0 L75 1.3 L80 2.3 L85 2.9 L90 2.9 L95 2.3 L100 1.3 L105 0 L110 -1.3 L115 -2.3 L120 -2.9 L125 -2.9 L130 -2.3 L135 -1.3 L140 -0 L145 1.3 L150 2.3 L155 2.9 L160 2.9 L165 2.3 L170 1.3 L175 0 L180 -1.3 L185 -2.3 L190 -2.9 L195 -2.9 L200 -2.3 L205 -1.3 L210 -0 L215 1.3 L220 2.3 L225 2.9 L230 2.9 L235 2.3 L240 1.3 L245 0 L250 -1.3 L255 -2.3 L260 -2.9 L265 -2.9 L270 -2.3 L275 -1.3 L280 -0 L285 1.3 L290 2.3 L295 2.9 L300 2.9 L305 2.3 L310 1.3 L315 0 L320 -1.3 L325 -2.3 L330 -2.9 L335 -2.9 L340 -2.3 L345 -1.3 L350 -0 L355 1.3 L360 2.3 L365 2.9 L370 2.9 L375 2.3 L380 1.3 L385 -0 L390 -1.3 L395 -2.3 L400 -2.9 L405 -2.9 L410 -2.3 L415 -1.3 L420 -0 L425 1.3 L430 2.3 L435 2.9 L440 2.9 L445 2.3 L450 1.3 L455 -0 L460 -1.3 L465 -2.3 L470 -2.9 L475 -2.9 L480 -2.3 L485 -1.3 L490 -0 L495 1.3 L500 2.3 L505 2.9 L510 2.9 L515 2.3 L520 1.3 L525 0 L530 -1.3 L535 -2.3 L540 -2.9 L545 -2.9 L550 -2.3 L555 -1.3 L560 -0 L565 1.3 L570 2.3 L575 2.9 L580 2.9 L585 2.3 L590 1.3 L595 0 L600 -1.3 L600 240 L-300 240 Z\" fill=\"url(#g-water)\"/><path d=\"M-300 -2.9 L-295 -2.9 L-290 -2.3 L-285 -1.3 L-280 0 L-275 1.3 L-270 2.3 L-265 2.9 L-260 2.9 L-255 2.3 L-250 1.3 L-245 -0 L-240 -1.3 L-235 -2.3 L-230 -2.9 L-225 -2.9 L-220 -2.3 L-215 -1.3 L-210 0 L-205 1.3 L-200 2.3 L-195 2.9 L-190 2.9 L-185 2.3 L-180 1.3 L-175 -0 L-170 -1.3 L-165 -2.3 L-160 -2.9 L-155 -2.9 L-150 -2.3 L-145 -1.3 L-140 0 L-135 1.3 L-130 2.3 L-125 2.9 L-120 2.9 L-115 2.3 L-110 1.3 L-105 -0 L-100 -1.3 L-95 -2.3 L-90 -2.9 L-85 -2.9 L-80 -2.3 L-75 -1.3 L-70 0 L-65 1.3 L-60 2.3 L-55 2.9 L-50 2.9 L-45 2.3 L-40 1.3 L-35 -0 L-30 -1.3 L-25 -2.3 L-20 -2.9 L-15 -2.9 L-10 -2.3 L-5 -1.3 L0 0 L5 1.3 L10 2.3 L15 2.9 L20 2.9 L25 2.3 L30 1.3 L35 0 L40 -1.3 L45 -2.3 L50 -2.9 L55 -2.9 L60 -2.3 L65 -1.3 L70 -0 L75 1.3 L80 2.3 L85 2.9 L90 2.9 L95 2.3 L100 1.3 L105 0 L110 -1.3 L115 -2.3 L120 -2.9 L125 -2.9 L130 -2.3 L135 -1.3 L140 -0 L145 1.3 L150 2.3 L155 2.9 L160 2.9 L165 2.3 L170 1.3 L175 0 L180 -1.3 L185 -2.3 L190 -2.9 L195 -2.9 L200 -2.3 L205 -1.3 L210 -0 L215 1.3 L220 2.3 L225 2.9 L230 2.9 L235 2.3 L240 1.3 L245 0 L250 -1.3 L255 -2.3 L260 -2.9 L265 -2.9 L270 -2.3 L275 -1.3 L280 -0 L285 1.3 L290 2.3 L295 2.9 L300 2.9 L305 2.3 L310 1.3 L315 0 L320 -1.3 L325 -2.3 L330 -2.9 L335 -2.9 L340 -2.3 L345 -1.3 L350 -0 L355 1.3 L360 2.3 L365 2.9 L370 2.9 L375 2.3 L380 1.3 L385 -0 L390 -1.3 L395 -2.3 L400 -2.9 L405 -2.9 L410 -2.3 L415 -1.3 L420 -0 L425 1.3 L430 2.3 L435 2.9 L440 2.9 L445 2.3 L450 1.3 L455 -0 L460 -1.3 L465 -2.3 L470 -2.9 L475 -2.9 L480 -2.3 L485 -1.3 L490 -0 L495 1.3 L500 2.3 L505 2.9 L510 2.9 L515 2.3 L520 1.3 L525 0 L530 -1.3 L535 -2.3 L540 -2.9 L545 -2.9 L550 -2.3 L555 -1.3 L560 -0 L565 1.3 L570 2.3 L575 2.9 L580 2.9 L585 2.3 L590 1.3 L595 0 L600 -1.3\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-opacity=\".8\" transform=\"translate(0 2.5)\"/></g><g class=\"bubbles\"><circle cx=\"135.8\" cy=\"67.7\" r=\"3.9\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-61.7px;animation-duration:2.7s;animation-delay:-1.3s\"/><circle cx=\"147.7\" cy=\"31.7\" r=\"3.1\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-25.7px;animation-duration:2.9s;animation-delay:-2.3s\"/><circle cx=\"104.3\" cy=\"43.1\" r=\"2.4\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-37.1px;animation-duration:3.1s;animation-delay:-2.2s\"/><circle cx=\"99.7\" cy=\"108.3\" r=\"3.9\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-102.3px;animation-duration:2.9s;animation-delay:-1.8s\"/><circle cx=\"109.9\" cy=\"15.4\" r=\"3.2\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-9.4px;animation-duration:2.1s;animation-delay:-0.4s\"/><circle cx=\"117.3\" cy=\"16.9\" r=\"3\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-10.9px;animation-duration:2.6s;animation-delay:-2.2s\"/><circle cx=\"141.7\" cy=\"75.5\" r=\"3.1\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-69.5px;animation-duration:2.9s;animation-delay:-1.3s\"/><circle cx=\"120.5\" cy=\"109.8\" r=\"4\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-103.8px;animation-duration:3.2s;animation-delay:-2.2s\"/></g></g></g><g clip-path=\"url(#bc)\"><path d=\"M199 126 C205 158 195 190 167 204\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-opacity=\".85\"/><path d=\"M190 104 C196 114 200 122 201 132\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-opacity=\".6\"/></g><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"6\" stroke-linejoin=\"round\"/><ellipse cx=\"103\" cy=\"100\" rx=\"8\" ry=\"19\" transform=\"rotate(28 103 100)\" fill=\"#FFFFFF\" fill-opacity=\".95\"/><ellipse cx=\"103\" cy=\"100\" rx=\"14\" ry=\"26\" transform=\"rotate(28 103 100)\" fill=\"#FFFFFF\" fill-opacity=\".5\" filter=\"url(#g-blur)\"/><circle cx=\"122\" cy=\"66\" r=\"3.6\" fill=\"#FFFFFF\"/><circle cx=\"130\" cy=\"53\" r=\"2\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><rect x=\"59.5\" y=\"126\" width=\"29\" height=\"48\" rx=\"14\" fill=\"url(#g-blue)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><rect x=\"65.5\" y=\"132\" width=\"5\" height=\"18\" rx=\"2.5\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><circle cx=\"68\" cy=\"155.76\" r=\"1.8\" fill=\"#FFFFFF\" fill-opacity=\".7\"/><rect x=\"191.5\" y=\"126\" width=\"29\" height=\"48\" rx=\"14\" fill=\"url(#g-blue)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><rect x=\"197.5\" y=\"132\" width=\"5\" height=\"18\" rx=\"2.5\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><circle cx=\"200\" cy=\"155.76\" r=\"1.8\" fill=\"#FFFFFF\" fill-opacity=\".7\"/><g class=\"eyes\"><g class=\"eye\"><ellipse cx=\"120\" cy=\"150\" rx=\"10\" ry=\"12\" fill=\"#0B0B0F\"/><circle cx=\"123.6\" cy=\"145.4\" r=\"3.6\" fill=\"#FFFFFF\"/></g><g class=\"eye\"><ellipse cx=\"160\" cy=\"150\" rx=\"10\" ry=\"12\" fill=\"#0B0B0F\"/><circle cx=\"163.6\" cy=\"145.4\" r=\"3.6\" fill=\"#FFFFFF\"/></g></g><ellipse cx=\"103\" cy=\"169\" rx=\"9.5\" ry=\"5\" fill=\"url(#g-cheek)\"/><ellipse cx=\"100\" cy=\"167\" rx=\"3\" ry=\"1.6\" fill=\"#FFFFFF\" fill-opacity=\".85\"/><ellipse cx=\"177\" cy=\"169\" rx=\"9.5\" ry=\"5\" fill=\"url(#g-cheek)\"/><ellipse cx=\"174\" cy=\"167\" rx=\"3\" ry=\"1.6\" fill=\"#FFFFFF\" fill-opacity=\".85\"/><g class=\"mouth-c\"><path d=\"M125 165 H155 C155 174.1 148.2 178 140 178 C131.8 178 125 174.1 125 165 Z\" fill=\"#0B0B0F\" stroke=\"#0B0B0F\" stroke-width=\"3\" stroke-linejoin=\"round\"/></g><g class=\"mouth-o\"><path d=\"M128 164 H152 C152 177.3 146.6 183 140 183 C133.4 183 128 177.3 128 164 Z\" fill=\"#0B0B0F\" stroke=\"#0B0B0F\" stroke-width=\"3\" stroke-linejoin=\"round\"/><ellipse cx=\"140\" cy=\"178\" rx=\"6\" ry=\"3\" fill=\"#9ED8FA\"/></g><g class=\"cap\"><path d=\"M118 41 L162 41 L160 58 Q140 66 120 58 Z\" fill=\"url(#g-ink)\" stroke=\"#0B0B0F\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M90 36 L140 19 L190 36 L140 52 Z\" fill=\"url(#g-ink)\" stroke=\"#0B0B0F\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M103 33 L136 23\" stroke=\"#FFFFFF\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-opacity=\".55\"/><path d=\"M123 52 Q133 57 143 58\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-opacity=\".45\"/><circle cx=\"140\" cy=\"18\" r=\"4\" fill=\"#0B0B0F\"/><g class=\"tassel\"><path d=\"M168 42 L176 69\" stroke=\"#0B0B0F\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><circle cx=\"176.5\" cy=\"72\" r=\"5\" fill=\"url(#g-white)\" stroke=\"#0B0B0F\" stroke-width=\"3\"/></g></g></g></g></svg>",
-"tide": "<svg class=\"crew who-tide\" viewBox=\"0 0 280 256\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><defs><radialGradient id=\"g-body\" cx=\"0.36\" cy=\"0.32\" r=\"0.78\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.38\" stop-color=\"#F8FBFE\"/><stop offset=\"0.74\" stop-color=\"#E4EFF8\"/><stop offset=\"1\" stop-color=\"#C8DCEC\"/></radialGradient><linearGradient id=\"g-water\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#D9F1FF\"/><stop offset=\"0.3\" stop-color=\"#A9DDFB\"/><stop offset=\"0.8\" stop-color=\"#5EB5EA\"/></linearGradient><linearGradient id=\"g-blue\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#DDF2FF\"/><stop offset=\"0.42\" stop-color=\"#9ED8FA\"/><stop offset=\"1\" stop-color=\"#4FA9E3\"/></linearGradient><radialGradient id=\"g-cheek\" cx=\"0.4\" cy=\"0.35\" r=\"0.7\"><stop offset=\"0\" stop-color=\"#D2EEFF\"/><stop offset=\"1\" stop-color=\"#8CCDF5\"/></radialGradient><linearGradient id=\"g-white\" x1=\"0\" y1=\"0\" x2=\"0.6\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.55\" stop-color=\"#F7FAFD\"/><stop offset=\"1\" stop-color=\"#DCE8F2\"/></linearGradient><linearGradient id=\"g-ink\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3A3D47\"/><stop offset=\"0.5\" stop-color=\"#0B0B0F\"/><stop offset=\"1\" stop-color=\"#0B0B0F\"/></linearGradient><filter id=\"g-blur\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur stdDeviation=\"2.2\"/></filter><filter id=\"g-shadow\" x=\"-50%\" y=\"-200%\" width=\"200%\" height=\"500%\"><feGaussianBlur stdDeviation=\"3\"/></filter></defs><ellipse class=\"shade\" filter=\"url(#g-shadow)\" cx=\"140\" cy=\"233\" rx=\"50\" ry=\"6.5\" fill=\"#C9CCD2\"/><g class=\"drips\"></g><g class=\"hop\"><g class=\"bob\"><defs><clipPath id=\"bc\"><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\"/></clipPath></defs><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\" fill=\"url(#g-body)\"/><g clip-path=\"url(#bc)\"><g class=\"lvl\" transform=\"translate(0 187)\"><g class=\"wv2\"><path d=\"M-300 -1.2 L-295 0.2 L-290 1.4 L-285 2.4 L-280 3 L-275 2.9 L-270 2.2 L-265 1.2 L-260 -0.2 L-255 -1.4 L-250 -2.4 L-245 -3 L-240 -2.9 L-235 -2.2 L-230 -1.2 L-225 0.2 L-220 1.4 L-215 2.4 L-210 3 L-205 2.9 L-200 2.2 L-195 1.2 L-190 -0.2 L-185 -1.4 L-180 -2.4 L-175 -3 L-170 -2.9 L-165 -2.2 L-160 -1.2 L-155 0.2 L-150 1.4 L-145 2.4 L-140 3 L-135 2.9 L-130 2.2 L-125 1.2 L-120 -0.2 L-115 -1.4 L-110 -2.4 L-105 -3 L-100 -2.9 L-95 -2.2 L-90 -1.2 L-85 0.2 L-80 1.4 L-75 2.4 L-70 3 L-65 2.9 L-60 2.2 L-55 1.2 L-50 -0.2 L-45 -1.4 L-40 -2.4 L-35 -3 L-30 -2.9 L-25 -2.2 L-20 -1.2 L-15 0.2 L-10 1.4 L-5 2.4 L0 3 L5 2.9 L10 2.2 L15 1.2 L20 -0.2 L25 -1.4 L30 -2.4 L35 -3 L40 -2.9 L45 -2.2 L50 -1.2 L55 0.2 L60 1.4 L65 2.4 L70 3 L75 2.9 L80 2.2 L85 1.2 L90 -0.2 L95 -1.4 L100 -2.4 L105 -3 L110 -2.9 L115 -2.2 L120 -1.2 L125 0.2 L130 1.4 L135 2.4 L140 3 L145 2.9 L150 2.2 L155 1.2 L160 -0.2 L165 -1.4 L170 -2.4 L175 -3 L180 -2.9 L185 -2.2 L190 -1.2 L195 0.2 L200 1.4 L205 2.4 L210 3 L215 2.9 L220 2.2 L225 1.2 L230 -0.2 L235 -1.4 L240 -2.4 L245 -3 L250 -2.9 L255 -2.2 L260 -1.2 L265 0.2 L270 1.4 L275 2.4 L280 3 L285 2.9 L290 2.2 L295 1.2 L300 -0.2 L305 -1.4 L310 -2.4 L315 -3 L320 -2.9 L325 -2.2 L330 -1.2 L335 0.2 L340 1.4 L345 2.4 L350 3 L355 2.9 L360 2.2 L365 1.2 L370 -0.2 L375 -1.4 L380 -2.4 L385 -3 L390 -2.9 L395 -2.2 L400 -1.2 L405 0.2 L410 1.4 L415 2.4 L420 3 L425 2.9 L430 2.2 L435 1.2 L440 -0.2 L445 -1.4 L450 -2.4 L455 -3 L460 -2.9 L465 -2.2 L470 -1.2 L475 0.2 L480 1.4 L485 2.4 L490 3 L495 2.9 L500 2.2 L505 1.2 L510 -0.2 L515 -1.4 L520 -2.4 L525 -3 L530 -2.9 L535 -2.2 L540 -1.2 L545 0.2 L550 1.4 L555 2.4 L560 3 L565 2.9 L570 2.2 L575 1.2 L580 -0.2 L585 -1.4 L590 -2.4 L595 -3 L600 -2.9 L600 240 L-300 240 Z\" fill=\"#E1F3FE\" transform=\"translate(0 -3)\"/></g><g class=\"wv\"><path d=\"M-300 -2.9 L-295 -2.9 L-290 -2.3 L-285 -1.3 L-280 0 L-275 1.3 L-270 2.3 L-265 2.9 L-260 2.9 L-255 2.3 L-250 1.3 L-245 -0 L-240 -1.3 L-235 -2.3 L-230 -2.9 L-225 -2.9 L-220 -2.3 L-215 -1.3 L-210 0 L-205 1.3 L-200 2.3 L-195 2.9 L-190 2.9 L-185 2.3 L-180 1.3 L-175 -0 L-170 -1.3 L-165 -2.3 L-160 -2.9 L-155 -2.9 L-150 -2.3 L-145 -1.3 L-140 0 L-135 1.3 L-130 2.3 L-125 2.9 L-120 2.9 L-115 2.3 L-110 1.3 L-105 -0 L-100 -1.3 L-95 -2.3 L-90 -2.9 L-85 -2.9 L-80 -2.3 L-75 -1.3 L-70 0 L-65 1.3 L-60 2.3 L-55 2.9 L-50 2.9 L-45 2.3 L-40 1.3 L-35 -0 L-30 -1.3 L-25 -2.3 L-20 -2.9 L-15 -2.9 L-10 -2.3 L-5 -1.3 L0 0 L5 1.3 L10 2.3 L15 2.9 L20 2.9 L25 2.3 L30 1.3 L35 0 L40 -1.3 L45 -2.3 L50 -2.9 L55 -2.9 L60 -2.3 L65 -1.3 L70 -0 L75 1.3 L80 2.3 L85 2.9 L90 2.9 L95 2.3 L100 1.3 L105 0 L110 -1.3 L115 -2.3 L120 -2.9 L125 -2.9 L130 -2.3 L135 -1.3 L140 -0 L145 1.3 L150 2.3 L155 2.9 L160 2.9 L165 2.3 L170 1.3 L175 0 L180 -1.3 L185 -2.3 L190 -2.9 L195 -2.9 L200 -2.3 L205 -1.3 L210 -0 L215 1.3 L220 2.3 L225 2.9 L230 2.9 L235 2.3 L240 1.3 L245 0 L250 -1.3 L255 -2.3 L260 -2.9 L265 -2.9 L270 -2.3 L275 -1.3 L280 -0 L285 1.3 L290 2.3 L295 2.9 L300 2.9 L305 2.3 L310 1.3 L315 0 L320 -1.3 L325 -2.3 L330 -2.9 L335 -2.9 L340 -2.3 L345 -1.3 L350 -0 L355 1.3 L360 2.3 L365 2.9 L370 2.9 L375 2.3 L380 1.3 L385 -0 L390 -1.3 L395 -2.3 L400 -2.9 L405 -2.9 L410 -2.3 L415 -1.3 L420 -0 L425 1.3 L430 2.3 L435 2.9 L440 2.9 L445 2.3 L450 1.3 L455 -0 L460 -1.3 L465 -2.3 L470 -2.9 L475 -2.9 L480 -2.3 L485 -1.3 L490 -0 L495 1.3 L500 2.3 L505 2.9 L510 2.9 L515 2.3 L520 1.3 L525 0 L530 -1.3 L535 -2.3 L540 -2.9 L545 -2.9 L550 -2.3 L555 -1.3 L560 -0 L565 1.3 L570 2.3 L575 2.9 L580 2.9 L585 2.3 L590 1.3 L595 0 L600 -1.3 L600 240 L-300 240 Z\" fill=\"url(#g-water)\"/><path d=\"M-300 -2.9 L-295 -2.9 L-290 -2.3 L-285 -1.3 L-280 0 L-275 1.3 L-270 2.3 L-265 2.9 L-260 2.9 L-255 2.3 L-250 1.3 L-245 -0 L-240 -1.3 L-235 -2.3 L-230 -2.9 L-225 -2.9 L-220 -2.3 L-215 -1.3 L-210 0 L-205 1.3 L-200 2.3 L-195 2.9 L-190 2.9 L-185 2.3 L-180 1.3 L-175 -0 L-170 -1.3 L-165 -2.3 L-160 -2.9 L-155 -2.9 L-150 -2.3 L-145 -1.3 L-140 0 L-135 1.3 L-130 2.3 L-125 2.9 L-120 2.9 L-115 2.3 L-110 1.3 L-105 -0 L-100 -1.3 L-95 -2.3 L-90 -2.9 L-85 -2.9 L-80 -2.3 L-75 -1.3 L-70 0 L-65 1.3 L-60 2.3 L-55 2.9 L-50 2.9 L-45 2.3 L-40 1.3 L-35 -0 L-30 -1.3 L-25 -2.3 L-20 -2.9 L-15 -2.9 L-10 -2.3 L-5 -1.3 L0 0 L5 1.3 L10 2.3 L15 2.9 L20 2.9 L25 2.3 L30 1.3 L35 0 L40 -1.3 L45 -2.3 L50 -2.9 L55 -2.9 L60 -2.3 L65 -1.3 L70 -0 L75 1.3 L80 2.3 L85 2.9 L90 2.9 L95 2.3 L100 1.3 L105 0 L110 -1.3 L115 -2.3 L120 -2.9 L125 -2.9 L130 -2.3 L135 -1.3 L140 -0 L145 1.3 L150 2.3 L155 2.9 L160 2.9 L165 2.3 L170 1.3 L175 0 L180 -1.3 L185 -2.3 L190 -2.9 L195 -2.9 L200 -2.3 L205 -1.3 L210 -0 L215 1.3 L220 2.3 L225 2.9 L230 2.9 L235 2.3 L240 1.3 L245 0 L250 -1.3 L255 -2.3 L260 -2.9 L265 -2.9 L270 -2.3 L275 -1.3 L280 -0 L285 1.3 L290 2.3 L295 2.9 L300 2.9 L305 2.3 L310 1.3 L315 0 L320 -1.3 L325 -2.3 L330 -2.9 L335 -2.9 L340 -2.3 L345 -1.3 L350 -0 L355 1.3 L360 2.3 L365 2.9 L370 2.9 L375 2.3 L380 1.3 L385 -0 L390 -1.3 L395 -2.3 L400 -2.9 L405 -2.9 L410 -2.3 L415 -1.3 L420 -0 L425 1.3 L430 2.3 L435 2.9 L440 2.9 L445 2.3 L450 1.3 L455 -0 L460 -1.3 L465 -2.3 L470 -2.9 L475 -2.9 L480 -2.3 L485 -1.3 L490 -0 L495 1.3 L500 2.3 L505 2.9 L510 2.9 L515 2.3 L520 1.3 L525 0 L530 -1.3 L535 -2.3 L540 -2.9 L545 -2.9 L550 -2.3 L555 -1.3 L560 -0 L565 1.3 L570 2.3 L575 2.9 L580 2.9 L585 2.3 L590 1.3 L595 0 L600 -1.3\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-opacity=\".8\" transform=\"translate(0 2.5)\"/></g><g class=\"bubbles\"><circle cx=\"135.8\" cy=\"67.7\" r=\"3.9\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-61.7px;animation-duration:2.7s;animation-delay:-1.3s\"/><circle cx=\"147.7\" cy=\"31.7\" r=\"3.1\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-25.7px;animation-duration:2.9s;animation-delay:-2.3s\"/><circle cx=\"104.3\" cy=\"43.1\" r=\"2.4\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-37.1px;animation-duration:3.1s;animation-delay:-2.2s\"/><circle cx=\"99.7\" cy=\"108.3\" r=\"3.9\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-102.3px;animation-duration:2.9s;animation-delay:-1.8s\"/><circle cx=\"109.9\" cy=\"15.4\" r=\"3.2\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-9.4px;animation-duration:2.1s;animation-delay:-0.4s\"/><circle cx=\"117.3\" cy=\"16.9\" r=\"3\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-10.9px;animation-duration:2.6s;animation-delay:-2.2s\"/><circle cx=\"141.7\" cy=\"75.5\" r=\"3.1\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-69.5px;animation-duration:2.9s;animation-delay:-1.3s\"/><circle cx=\"120.5\" cy=\"109.8\" r=\"4\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-103.8px;animation-duration:3.2s;animation-delay:-2.2s\"/></g></g></g><g clip-path=\"url(#bc)\"><path d=\"M199 126 C205 158 195 190 167 204\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-opacity=\".85\"/><path d=\"M190 104 C196 114 200 122 201 132\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-opacity=\".6\"/></g><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"6\" stroke-linejoin=\"round\"/><ellipse cx=\"103\" cy=\"100\" rx=\"8\" ry=\"19\" transform=\"rotate(28 103 100)\" fill=\"#FFFFFF\" fill-opacity=\".95\"/><ellipse cx=\"103\" cy=\"100\" rx=\"14\" ry=\"26\" transform=\"rotate(28 103 100)\" fill=\"#FFFFFF\" fill-opacity=\".5\" filter=\"url(#g-blur)\"/><circle cx=\"122\" cy=\"66\" r=\"3.6\" fill=\"#FFFFFF\"/><circle cx=\"130\" cy=\"53\" r=\"2\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><rect x=\"59.5\" y=\"126\" width=\"29\" height=\"48\" rx=\"14\" fill=\"url(#g-blue)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><rect x=\"65.5\" y=\"132\" width=\"5\" height=\"18\" rx=\"2.5\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><circle cx=\"68\" cy=\"155.76\" r=\"1.8\" fill=\"#FFFFFF\" fill-opacity=\".7\"/><rect x=\"191.5\" y=\"126\" width=\"29\" height=\"48\" rx=\"14\" fill=\"url(#g-blue)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><rect x=\"197.5\" y=\"132\" width=\"5\" height=\"18\" rx=\"2.5\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><circle cx=\"200\" cy=\"155.76\" r=\"1.8\" fill=\"#FFFFFF\" fill-opacity=\".7\"/><path d=\"M88 141 L102 143 M192 141 L178 143 M135 146 L145 146\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/><rect x=\"102\" y=\"133\" width=\"33\" height=\"29\" rx=\"8\" fill=\"url(#g-white)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><rect x=\"145\" y=\"133\" width=\"33\" height=\"29\" rx=\"8\" fill=\"url(#g-white)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><g class=\"eyes\"><g class=\"eye\"><ellipse cx=\"119\" cy=\"148\" rx=\"5\" ry=\"6.5\" fill=\"#0B0B0F\"/><circle cx=\"120.8\" cy=\"145.5\" r=\"1.9\" fill=\"#FFFFFF\"/></g><g class=\"eye\"><ellipse cx=\"162\" cy=\"148\" rx=\"5\" ry=\"6.5\" fill=\"#0B0B0F\"/><circle cx=\"163.8\" cy=\"145.5\" r=\"1.9\" fill=\"#FFFFFF\"/></g></g><ellipse cx=\"103\" cy=\"169\" rx=\"9.5\" ry=\"5\" fill=\"url(#g-cheek)\"/><ellipse cx=\"100\" cy=\"167\" rx=\"3\" ry=\"1.6\" fill=\"#FFFFFF\" fill-opacity=\".85\"/><ellipse cx=\"177\" cy=\"169\" rx=\"9.5\" ry=\"5\" fill=\"url(#g-cheek)\"/><ellipse cx=\"174\" cy=\"167\" rx=\"3\" ry=\"1.6\" fill=\"#FFFFFF\" fill-opacity=\".85\"/><g class=\"mouth-c\"><path d=\"M130 175 H150\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/></g><g class=\"mouth-o\"><rect x=\"131\" y=\"170\" width=\"18\" height=\"11\" rx=\"5\" fill=\"#0B0B0F\"/></g><g class=\"watch\"><rect x=\"227\" y=\"177\" width=\"12\" height=\"8\" rx=\"2\" fill=\"#0B0B0F\"/><circle cx=\"233\" cy=\"205\" r=\"20\" fill=\"url(#g-white)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><path d=\"M233 205 L241 212\" stroke=\"#0B0B0F\" stroke-width=\"4.5\" stroke-linecap=\"round\"/><g class=\"hand\"><g class=\"hand-p\"><path d=\"M233 205 L233 192\" stroke=\"#0B0B0F\" stroke-width=\"4.5\" stroke-linecap=\"round\"/></g></g><circle cx=\"233\" cy=\"205\" r=\"2.6\" fill=\"#0B0B0F\"/></g></g></g></svg>",
-"flo": "<svg class=\"crew who-flo\" viewBox=\"0 0 280 256\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><defs><radialGradient id=\"g-body\" cx=\"0.36\" cy=\"0.32\" r=\"0.78\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.38\" stop-color=\"#F8FBFE\"/><stop offset=\"0.74\" stop-color=\"#E4EFF8\"/><stop offset=\"1\" stop-color=\"#C8DCEC\"/></radialGradient><linearGradient id=\"g-water\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#D9F1FF\"/><stop offset=\"0.3\" stop-color=\"#A9DDFB\"/><stop offset=\"0.8\" stop-color=\"#5EB5EA\"/></linearGradient><linearGradient id=\"g-blue\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#DDF2FF\"/><stop offset=\"0.42\" stop-color=\"#9ED8FA\"/><stop offset=\"1\" stop-color=\"#4FA9E3\"/></linearGradient><radialGradient id=\"g-cheek\" cx=\"0.4\" cy=\"0.35\" r=\"0.7\"><stop offset=\"0\" stop-color=\"#D2EEFF\"/><stop offset=\"1\" stop-color=\"#8CCDF5\"/></radialGradient><linearGradient id=\"g-white\" x1=\"0\" y1=\"0\" x2=\"0.6\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.55\" stop-color=\"#F7FAFD\"/><stop offset=\"1\" stop-color=\"#DCE8F2\"/></linearGradient><linearGradient id=\"g-ink\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3A3D47\"/><stop offset=\"0.5\" stop-color=\"#0B0B0F\"/><stop offset=\"1\" stop-color=\"#0B0B0F\"/></linearGradient><filter id=\"g-blur\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur stdDeviation=\"2.2\"/></filter><filter id=\"g-shadow\" x=\"-50%\" y=\"-200%\" width=\"200%\" height=\"500%\"><feGaussianBlur stdDeviation=\"3\"/></filter></defs><ellipse class=\"shade\" filter=\"url(#g-shadow)\" cx=\"140\" cy=\"233\" rx=\"50\" ry=\"6.5\" fill=\"#C9CCD2\"/><g class=\"drips\"></g><g class=\"hop\"><g class=\"bob\"><defs><clipPath id=\"bc\"><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\"/></clipPath></defs><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\" fill=\"url(#g-body)\"/><g clip-path=\"url(#bc)\"><g class=\"lvl\" transform=\"translate(0 187)\"><g class=\"wv2\"><path d=\"M-300 -1.2 L-295 0.2 L-290 1.4 L-285 2.4 L-280 3 L-275 2.9 L-270 2.2 L-265 1.2 L-260 -0.2 L-255 -1.4 L-250 -2.4 L-245 -3 L-240 -2.9 L-235 -2.2 L-230 -1.2 L-225 0.2 L-220 1.4 L-215 2.4 L-210 3 L-205 2.9 L-200 2.2 L-195 1.2 L-190 -0.2 L-185 -1.4 L-180 -2.4 L-175 -3 L-170 -2.9 L-165 -2.2 L-160 -1.2 L-155 0.2 L-150 1.4 L-145 2.4 L-140 3 L-135 2.9 L-130 2.2 L-125 1.2 L-120 -0.2 L-115 -1.4 L-110 -2.4 L-105 -3 L-100 -2.9 L-95 -2.2 L-90 -1.2 L-85 0.2 L-80 1.4 L-75 2.4 L-70 3 L-65 2.9 L-60 2.2 L-55 1.2 L-50 -0.2 L-45 -1.4 L-40 -2.4 L-35 -3 L-30 -2.9 L-25 -2.2 L-20 -1.2 L-15 0.2 L-10 1.4 L-5 2.4 L0 3 L5 2.9 L10 2.2 L15 1.2 L20 -0.2 L25 -1.4 L30 -2.4 L35 -3 L40 -2.9 L45 -2.2 L50 -1.2 L55 0.2 L60 1.4 L65 2.4 L70 3 L75 2.9 L80 2.2 L85 1.2 L90 -0.2 L95 -1.4 L100 -2.4 L105 -3 L110 -2.9 L115 -2.2 L120 -1.2 L125 0.2 L130 1.4 L135 2.4 L140 3 L145 2.9 L150 2.2 L155 1.2 L160 -0.2 L165 -1.4 L170 -2.4 L175 -3 L180 -2.9 L185 -2.2 L190 -1.2 L195 0.2 L200 1.4 L205 2.4 L210 3 L215 2.9 L220 2.2 L225 1.2 L230 -0.2 L235 -1.4 L240 -2.4 L245 -3 L250 -2.9 L255 -2.2 L260 -1.2 L265 0.2 L270 1.4 L275 2.4 L280 3 L285 2.9 L290 2.2 L295 1.2 L300 -0.2 L305 -1.4 L310 -2.4 L315 -3 L320 -2.9 L325 -2.2 L330 -1.2 L335 0.2 L340 1.4 L345 2.4 L350 3 L355 2.9 L360 2.2 L365 1.2 L370 -0.2 L375 -1.4 L380 -2.4 L385 -3 L390 -2.9 L395 -2.2 L400 -1.2 L405 0.2 L410 1.4 L415 2.4 L420 3 L425 2.9 L430 2.2 L435 1.2 L440 -0.2 L445 -1.4 L450 -2.4 L455 -3 L460 -2.9 L465 -2.2 L470 -1.2 L475 0.2 L480 1.4 L485 2.4 L490 3 L495 2.9 L500 2.2 L505 1.2 L510 -0.2 L515 -1.4 L520 -2.4 L525 -3 L530 -2.9 L535 -2.2 L540 -1.2 L545 0.2 L550 1.4 L555 2.4 L560 3 L565 2.9 L570 2.2 L575 1.2 L580 -0.2 L585 -1.4 L590 -2.4 L595 -3 L600 -2.9 L600 240 L-300 240 Z\" fill=\"#E1F3FE\" transform=\"translate(0 -3)\"/></g><g class=\"wv\"><path d=\"M-300 -2.9 L-295 -2.9 L-290 -2.3 L-285 -1.3 L-280 0 L-275 1.3 L-270 2.3 L-265 2.9 L-260 2.9 L-255 2.3 L-250 1.3 L-245 -0 L-240 -1.3 L-235 -2.3 L-230 -2.9 L-225 -2.9 L-220 -2.3 L-215 -1.3 L-210 0 L-205 1.3 L-200 2.3 L-195 2.9 L-190 2.9 L-185 2.3 L-180 1.3 L-175 -0 L-170 -1.3 L-165 -2.3 L-160 -2.9 L-155 -2.9 L-150 -2.3 L-145 -1.3 L-140 0 L-135 1.3 L-130 2.3 L-125 2.9 L-120 2.9 L-115 2.3 L-110 1.3 L-105 -0 L-100 -1.3 L-95 -2.3 L-90 -2.9 L-85 -2.9 L-80 -2.3 L-75 -1.3 L-70 0 L-65 1.3 L-60 2.3 L-55 2.9 L-50 2.9 L-45 2.3 L-40 1.3 L-35 -0 L-30 -1.3 L-25 -2.3 L-20 -2.9 L-15 -2.9 L-10 -2.3 L-5 -1.3 L0 0 L5 1.3 L10 2.3 L15 2.9 L20 2.9 L25 2.3 L30 1.3 L35 0 L40 -1.3 L45 -2.3 L50 -2.9 L55 -2.9 L60 -2.3 L65 -1.3 L70 -0 L75 1.3 L80 2.3 L85 2.9 L90 2.9 L95 2.3 L100 1.3 L105 0 L110 -1.3 L115 -2.3 L120 -2.9 L125 -2.9 L130 -2.3 L135 -1.3 L140 -0 L145 1.3 L150 2.3 L155 2.9 L160 2.9 L165 2.3 L170 1.3 L175 0 L180 -1.3 L185 -2.3 L190 -2.9 L195 -2.9 L200 -2.3 L205 -1.3 L210 -0 L215 1.3 L220 2.3 L225 2.9 L230 2.9 L235 2.3 L240 1.3 L245 0 L250 -1.3 L255 -2.3 L260 -2.9 L265 -2.9 L270 -2.3 L275 -1.3 L280 -0 L285 1.3 L290 2.3 L295 2.9 L300 2.9 L305 2.3 L310 1.3 L315 0 L320 -1.3 L325 -2.3 L330 -2.9 L335 -2.9 L340 -2.3 L345 -1.3 L350 -0 L355 1.3 L360 2.3 L365 2.9 L370 2.9 L375 2.3 L380 1.3 L385 -0 L390 -1.3 L395 -2.3 L400 -2.9 L405 -2.9 L410 -2.3 L415 -1.3 L420 -0 L425 1.3 L430 2.3 L435 2.9 L440 2.9 L445 2.3 L450 1.3 L455 -0 L460 -1.3 L465 -2.3 L470 -2.9 L475 -2.9 L480 -2.3 L485 -1.3 L490 -0 L495 1.3 L500 2.3 L505 2.9 L510 2.9 L515 2.3 L520 1.3 L525 0 L530 -1.3 L535 -2.3 L540 -2.9 L545 -2.9 L550 -2.3 L555 -1.3 L560 -0 L565 1.3 L570 2.3 L575 2.9 L580 2.9 L585 2.3 L590 1.3 L595 0 L600 -1.3 L600 240 L-300 240 Z\" fill=\"url(#g-water)\"/><path d=\"M-300 -2.9 L-295 -2.9 L-290 -2.3 L-285 -1.3 L-280 0 L-275 1.3 L-270 2.3 L-265 2.9 L-260 2.9 L-255 2.3 L-250 1.3 L-245 -0 L-240 -1.3 L-235 -2.3 L-230 -2.9 L-225 -2.9 L-220 -2.3 L-215 -1.3 L-210 0 L-205 1.3 L-200 2.3 L-195 2.9 L-190 2.9 L-185 2.3 L-180 1.3 L-175 -0 L-170 -1.3 L-165 -2.3 L-160 -2.9 L-155 -2.9 L-150 -2.3 L-145 -1.3 L-140 0 L-135 1.3 L-130 2.3 L-125 2.9 L-120 2.9 L-115 2.3 L-110 1.3 L-105 -0 L-100 -1.3 L-95 -2.3 L-90 -2.9 L-85 -2.9 L-80 -2.3 L-75 -1.3 L-70 0 L-65 1.3 L-60 2.3 L-55 2.9 L-50 2.9 L-45 2.3 L-40 1.3 L-35 -0 L-30 -1.3 L-25 -2.3 L-20 -2.9 L-15 -2.9 L-10 -2.3 L-5 -1.3 L0 0 L5 1.3 L10 2.3 L15 2.9 L20 2.9 L25 2.3 L30 1.3 L35 0 L40 -1.3 L45 -2.3 L50 -2.9 L55 -2.9 L60 -2.3 L65 -1.3 L70 -0 L75 1.3 L80 2.3 L85 2.9 L90 2.9 L95 2.3 L100 1.3 L105 0 L110 -1.3 L115 -2.3 L120 -2.9 L125 -2.9 L130 -2.3 L135 -1.3 L140 -0 L145 1.3 L150 2.3 L155 2.9 L160 2.9 L165 2.3 L170 1.3 L175 0 L180 -1.3 L185 -2.3 L190 -2.9 L195 -2.9 L200 -2.3 L205 -1.3 L210 -0 L215 1.3 L220 2.3 L225 2.9 L230 2.9 L235 2.3 L240 1.3 L245 0 L250 -1.3 L255 -2.3 L260 -2.9 L265 -2.9 L270 -2.3 L275 -1.3 L280 -0 L285 1.3 L290 2.3 L295 2.9 L300 2.9 L305 2.3 L310 1.3 L315 0 L320 -1.3 L325 -2.3 L330 -2.9 L335 -2.9 L340 -2.3 L345 -1.3 L350 -0 L355 1.3 L360 2.3 L365 2.9 L370 2.9 L375 2.3 L380 1.3 L385 -0 L390 -1.3 L395 -2.3 L400 -2.9 L405 -2.9 L410 -2.3 L415 -1.3 L420 -0 L425 1.3 L430 2.3 L435 2.9 L440 2.9 L445 2.3 L450 1.3 L455 -0 L460 -1.3 L465 -2.3 L470 -2.9 L475 -2.9 L480 -2.3 L485 -1.3 L490 -0 L495 1.3 L500 2.3 L505 2.9 L510 2.9 L515 2.3 L520 1.3 L525 0 L530 -1.3 L535 -2.3 L540 -2.9 L545 -2.9 L550 -2.3 L555 -1.3 L560 -0 L565 1.3 L570 2.3 L575 2.9 L580 2.9 L585 2.3 L590 1.3 L595 0 L600 -1.3\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-opacity=\".8\" transform=\"translate(0 2.5)\"/></g><g class=\"bubbles\"><circle cx=\"135.8\" cy=\"67.7\" r=\"3.9\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-61.7px;animation-duration:2.7s;animation-delay:-1.3s\"/><circle cx=\"147.7\" cy=\"31.7\" r=\"3.1\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-25.7px;animation-duration:2.9s;animation-delay:-2.3s\"/><circle cx=\"104.3\" cy=\"43.1\" r=\"2.4\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-37.1px;animation-duration:3.1s;animation-delay:-2.2s\"/><circle cx=\"99.7\" cy=\"108.3\" r=\"3.9\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-102.3px;animation-duration:2.9s;animation-delay:-1.8s\"/><circle cx=\"109.9\" cy=\"15.4\" r=\"3.2\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-9.4px;animation-duration:2.1s;animation-delay:-0.4s\"/><circle cx=\"117.3\" cy=\"16.9\" r=\"3\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-10.9px;animation-duration:2.6s;animation-delay:-2.2s\"/><circle cx=\"141.7\" cy=\"75.5\" r=\"3.1\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-69.5px;animation-duration:2.9s;animation-delay:-1.3s\"/><circle cx=\"120.5\" cy=\"109.8\" r=\"4\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-103.8px;animation-duration:3.2s;animation-delay:-2.2s\"/></g></g></g><g clip-path=\"url(#bc)\"><path d=\"M199 126 C205 158 195 190 167 204\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-opacity=\".85\"/><path d=\"M190 104 C196 114 200 122 201 132\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-opacity=\".6\"/></g><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"6\" stroke-linejoin=\"round\"/><ellipse cx=\"103\" cy=\"100\" rx=\"8\" ry=\"19\" transform=\"rotate(28 103 100)\" fill=\"#FFFFFF\" fill-opacity=\".95\"/><ellipse cx=\"103\" cy=\"100\" rx=\"14\" ry=\"26\" transform=\"rotate(28 103 100)\" fill=\"#FFFFFF\" fill-opacity=\".5\" filter=\"url(#g-blur)\"/><circle cx=\"122\" cy=\"66\" r=\"3.6\" fill=\"#FFFFFF\"/><circle cx=\"130\" cy=\"53\" r=\"2\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><rect x=\"59.5\" y=\"126\" width=\"29\" height=\"48\" rx=\"14\" fill=\"url(#g-blue)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><rect x=\"65.5\" y=\"132\" width=\"5\" height=\"18\" rx=\"2.5\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><circle cx=\"68\" cy=\"155.76\" r=\"1.8\" fill=\"#FFFFFF\" fill-opacity=\".7\"/><rect x=\"191.5\" y=\"126\" width=\"29\" height=\"48\" rx=\"14\" fill=\"url(#g-blue)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><rect x=\"197.5\" y=\"132\" width=\"5\" height=\"18\" rx=\"2.5\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><circle cx=\"200\" cy=\"155.76\" r=\"1.8\" fill=\"#FFFFFF\" fill-opacity=\".7\"/><g class=\"hat\"><path d=\"M76 119 A64 51 0 0 1 204 119 Z\" fill=\"url(#g-white)\" stroke=\"#0B0B0F\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"M112 116 L114 81 M168 116 L166 81 M140 116 L140 66\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/><rect x=\"66\" y=\"115\" width=\"148\" height=\"8\" rx=\"4\" fill=\"url(#g-ink)\"/><path d=\"M92 92 Q106 80 122 77\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-opacity=\".9\"/></g><g class=\"eyes\"><path class=\"eye\" d=\"M110.5 142 A8.5 9.5 0 0 0 127.5 142 Z\" fill=\"#0B0B0F\"/><path class=\"eye\" d=\"M152.5 142 A8.5 9.5 0 0 0 169.5 142 Z\" fill=\"#0B0B0F\"/></g><path d=\"M132 139 L107 140.5\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M148 139 L173 140.5\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/><ellipse cx=\"103\" cy=\"169\" rx=\"9.5\" ry=\"5\" fill=\"url(#g-cheek)\"/><ellipse cx=\"100\" cy=\"167\" rx=\"3\" ry=\"1.6\" fill=\"#FFFFFF\" fill-opacity=\".85\"/><ellipse cx=\"177\" cy=\"169\" rx=\"9.5\" ry=\"5\" fill=\"url(#g-cheek)\"/><ellipse cx=\"174\" cy=\"167\" rx=\"3\" ry=\"1.6\" fill=\"#FFFFFF\" fill-opacity=\".85\"/><g class=\"mouth-c\"><path d=\"M131 168 Q140 176 149 168\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/></g><g class=\"mouth-o\"><path d=\"M130 166 H150 C150 173.7 145.5 177 140 177 C134.5 177 130 173.7 130 166 Z\" fill=\"#0B0B0F\" stroke=\"#0B0B0F\" stroke-width=\"3\" stroke-linejoin=\"round\"/></g><g class=\"board\"><rect x=\"209\" y=\"165\" width=\"49\" height=\"62\" rx=\"8\" fill=\"url(#g-white)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><rect x=\"225.5\" y=\"159\" width=\"17\" height=\"9\" rx=\"2.5\" fill=\"#0B0B0F\"/><path class=\"ck ck1\" pathLength=\"1\" d=\"M217 186 L221.5 190.5 L229 182\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path class=\"ck ck2\" pathLength=\"1\" d=\"M217 207 L221.5 211.5 L229 203\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M234 186 H250 M234 207 H250\" stroke=\"#0B0B0F\" stroke-width=\"4.5\" stroke-linecap=\"round\"/></g></g></g></svg>",
-"brook": "<svg class=\"crew who-brook\" viewBox=\"0 0 280 256\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><defs><radialGradient id=\"g-body\" cx=\"0.36\" cy=\"0.32\" r=\"0.78\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.38\" stop-color=\"#F8FBFE\"/><stop offset=\"0.74\" stop-color=\"#E4EFF8\"/><stop offset=\"1\" stop-color=\"#C8DCEC\"/></radialGradient><linearGradient id=\"g-water\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#D9F1FF\"/><stop offset=\"0.3\" stop-color=\"#A9DDFB\"/><stop offset=\"0.8\" stop-color=\"#5EB5EA\"/></linearGradient><linearGradient id=\"g-blue\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#DDF2FF\"/><stop offset=\"0.42\" stop-color=\"#9ED8FA\"/><stop offset=\"1\" stop-color=\"#4FA9E3\"/></linearGradient><radialGradient id=\"g-cheek\" cx=\"0.4\" cy=\"0.35\" r=\"0.7\"><stop offset=\"0\" stop-color=\"#D2EEFF\"/><stop offset=\"1\" stop-color=\"#8CCDF5\"/></radialGradient><linearGradient id=\"g-white\" x1=\"0\" y1=\"0\" x2=\"0.6\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.55\" stop-color=\"#F7FAFD\"/><stop offset=\"1\" stop-color=\"#DCE8F2\"/></linearGradient><linearGradient id=\"g-ink\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3A3D47\"/><stop offset=\"0.5\" stop-color=\"#0B0B0F\"/><stop offset=\"1\" stop-color=\"#0B0B0F\"/></linearGradient><filter id=\"g-blur\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur stdDeviation=\"2.2\"/></filter><filter id=\"g-shadow\" x=\"-50%\" y=\"-200%\" width=\"200%\" height=\"500%\"><feGaussianBlur stdDeviation=\"3\"/></filter></defs><ellipse class=\"shade\" filter=\"url(#g-shadow)\" cx=\"140\" cy=\"233\" rx=\"50\" ry=\"6.5\" fill=\"#C9CCD2\"/><g class=\"drips\"></g><g class=\"hop\"><g class=\"bob\"><defs><clipPath id=\"bc\"><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\"/></clipPath></defs><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\" fill=\"url(#g-body)\"/><g clip-path=\"url(#bc)\"><g class=\"lvl\" transform=\"translate(0 187)\"><g class=\"wv2\"><path d=\"M-300 -1.2 L-295 0.2 L-290 1.4 L-285 2.4 L-280 3 L-275 2.9 L-270 2.2 L-265 1.2 L-260 -0.2 L-255 -1.4 L-250 -2.4 L-245 -3 L-240 -2.9 L-235 -2.2 L-230 -1.2 L-225 0.2 L-220 1.4 L-215 2.4 L-210 3 L-205 2.9 L-200 2.2 L-195 1.2 L-190 -0.2 L-185 -1.4 L-180 -2.4 L-175 -3 L-170 -2.9 L-165 -2.2 L-160 -1.2 L-155 0.2 L-150 1.4 L-145 2.4 L-140 3 L-135 2.9 L-130 2.2 L-125 1.2 L-120 -0.2 L-115 -1.4 L-110 -2.4 L-105 -3 L-100 -2.9 L-95 -2.2 L-90 -1.2 L-85 0.2 L-80 1.4 L-75 2.4 L-70 3 L-65 2.9 L-60 2.2 L-55 1.2 L-50 -0.2 L-45 -1.4 L-40 -2.4 L-35 -3 L-30 -2.9 L-25 -2.2 L-20 -1.2 L-15 0.2 L-10 1.4 L-5 2.4 L0 3 L5 2.9 L10 2.2 L15 1.2 L20 -0.2 L25 -1.4 L30 -2.4 L35 -3 L40 -2.9 L45 -2.2 L50 -1.2 L55 0.2 L60 1.4 L65 2.4 L70 3 L75 2.9 L80 2.2 L85 1.2 L90 -0.2 L95 -1.4 L100 -2.4 L105 -3 L110 -2.9 L115 -2.2 L120 -1.2 L125 0.2 L130 1.4 L135 2.4 L140 3 L145 2.9 L150 2.2 L155 1.2 L160 -0.2 L165 -1.4 L170 -2.4 L175 -3 L180 -2.9 L185 -2.2 L190 -1.2 L195 0.2 L200 1.4 L205 2.4 L210 3 L215 2.9 L220 2.2 L225 1.2 L230 -0.2 L235 -1.4 L240 -2.4 L245 -3 L250 -2.9 L255 -2.2 L260 -1.2 L265 0.2 L270 1.4 L275 2.4 L280 3 L285 2.9 L290 2.2 L295 1.2 L300 -0.2 L305 -1.4 L310 -2.4 L315 -3 L320 -2.9 L325 -2.2 L330 -1.2 L335 0.2 L340 1.4 L345 2.4 L350 3 L355 2.9 L360 2.2 L365 1.2 L370 -0.2 L375 -1.4 L380 -2.4 L385 -3 L390 -2.9 L395 -2.2 L400 -1.2 L405 0.2 L410 1.4 L415 2.4 L420 3 L425 2.9 L430 2.2 L435 1.2 L440 -0.2 L445 -1.4 L450 -2.4 L455 -3 L460 -2.9 L465 -2.2 L470 -1.2 L475 0.2 L480 1.4 L485 2.4 L490 3 L495 2.9 L500 2.2 L505 1.2 L510 -0.2 L515 -1.4 L520 -2.4 L525 -3 L530 -2.9 L535 -2.2 L540 -1.2 L545 0.2 L550 1.4 L555 2.4 L560 3 L565 2.9 L570 2.2 L575 1.2 L580 -0.2 L585 -1.4 L590 -2.4 L595 -3 L600 -2.9 L600 240 L-300 240 Z\" fill=\"#E1F3FE\" transform=\"translate(0 -3)\"/></g><g class=\"wv\"><path d=\"M-300 -2.9 L-295 -2.9 L-290 -2.3 L-285 -1.3 L-280 0 L-275 1.3 L-270 2.3 L-265 2.9 L-260 2.9 L-255 2.3 L-250 1.3 L-245 -0 L-240 -1.3 L-235 -2.3 L-230 -2.9 L-225 -2.9 L-220 -2.3 L-215 -1.3 L-210 0 L-205 1.3 L-200 2.3 L-195 2.9 L-190 2.9 L-185 2.3 L-180 1.3 L-175 -0 L-170 -1.3 L-165 -2.3 L-160 -2.9 L-155 -2.9 L-150 -2.3 L-145 -1.3 L-140 0 L-135 1.3 L-130 2.3 L-125 2.9 L-120 2.9 L-115 2.3 L-110 1.3 L-105 -0 L-100 -1.3 L-95 -2.3 L-90 -2.9 L-85 -2.9 L-80 -2.3 L-75 -1.3 L-70 0 L-65 1.3 L-60 2.3 L-55 2.9 L-50 2.9 L-45 2.3 L-40 1.3 L-35 -0 L-30 -1.3 L-25 -2.3 L-20 -2.9 L-15 -2.9 L-10 -2.3 L-5 -1.3 L0 0 L5 1.3 L10 2.3 L15 2.9 L20 2.9 L25 2.3 L30 1.3 L35 0 L40 -1.3 L45 -2.3 L50 -2.9 L55 -2.9 L60 -2.3 L65 -1.3 L70 -0 L75 1.3 L80 2.3 L85 2.9 L90 2.9 L95 2.3 L100 1.3 L105 0 L110 -1.3 L115 -2.3 L120 -2.9 L125 -2.9 L130 -2.3 L135 -1.3 L140 -0 L145 1.3 L150 2.3 L155 2.9 L160 2.9 L165 2.3 L170 1.3 L175 0 L180 -1.3 L185 -2.3 L190 -2.9 L195 -2.9 L200 -2.3 L205 -1.3 L210 -0 L215 1.3 L220 2.3 L225 2.9 L230 2.9 L235 2.3 L240 1.3 L245 0 L250 -1.3 L255 -2.3 L260 -2.9 L265 -2.9 L270 -2.3 L275 -1.3 L280 -0 L285 1.3 L290 2.3 L295 2.9 L300 2.9 L305 2.3 L310 1.3 L315 0 L320 -1.3 L325 -2.3 L330 -2.9 L335 -2.9 L340 -2.3 L345 -1.3 L350 -0 L355 1.3 L360 2.3 L365 2.9 L370 2.9 L375 2.3 L380 1.3 L385 -0 L390 -1.3 L395 -2.3 L400 -2.9 L405 -2.9 L410 -2.3 L415 -1.3 L420 -0 L425 1.3 L430 2.3 L435 2.9 L440 2.9 L445 2.3 L450 1.3 L455 -0 L460 -1.3 L465 -2.3 L470 -2.9 L475 -2.9 L480 -2.3 L485 -1.3 L490 -0 L495 1.3 L500 2.3 L505 2.9 L510 2.9 L515 2.3 L520 1.3 L525 0 L530 -1.3 L535 -2.3 L540 -2.9 L545 -2.9 L550 -2.3 L555 -1.3 L560 -0 L565 1.3 L570 2.3 L575 2.9 L580 2.9 L585 2.3 L590 1.3 L595 0 L600 -1.3 L600 240 L-300 240 Z\" fill=\"url(#g-water)\"/><path d=\"M-300 -2.9 L-295 -2.9 L-290 -2.3 L-285 -1.3 L-280 0 L-275 1.3 L-270 2.3 L-265 2.9 L-260 2.9 L-255 2.3 L-250 1.3 L-245 -0 L-240 -1.3 L-235 -2.3 L-230 -2.9 L-225 -2.9 L-220 -2.3 L-215 -1.3 L-210 0 L-205 1.3 L-200 2.3 L-195 2.9 L-190 2.9 L-185 2.3 L-180 1.3 L-175 -0 L-170 -1.3 L-165 -2.3 L-160 -2.9 L-155 -2.9 L-150 -2.3 L-145 -1.3 L-140 0 L-135 1.3 L-130 2.3 L-125 2.9 L-120 2.9 L-115 2.3 L-110 1.3 L-105 -0 L-100 -1.3 L-95 -2.3 L-90 -2.9 L-85 -2.9 L-80 -2.3 L-75 -1.3 L-70 0 L-65 1.3 L-60 2.3 L-55 2.9 L-50 2.9 L-45 2.3 L-40 1.3 L-35 -0 L-30 -1.3 L-25 -2.3 L-20 -2.9 L-15 -2.9 L-10 -2.3 L-5 -1.3 L0 0 L5 1.3 L10 2.3 L15 2.9 L20 2.9 L25 2.3 L30 1.3 L35 0 L40 -1.3 L45 -2.3 L50 -2.9 L55 -2.9 L60 -2.3 L65 -1.3 L70 -0 L75 1.3 L80 2.3 L85 2.9 L90 2.9 L95 2.3 L100 1.3 L105 0 L110 -1.3 L115 -2.3 L120 -2.9 L125 -2.9 L130 -2.3 L135 -1.3 L140 -0 L145 1.3 L150 2.3 L155 2.9 L160 2.9 L165 2.3 L170 1.3 L175 0 L180 -1.3 L185 -2.3 L190 -2.9 L195 -2.9 L200 -2.3 L205 -1.3 L210 -0 L215 1.3 L220 2.3 L225 2.9 L230 2.9 L235 2.3 L240 1.3 L245 0 L250 -1.3 L255 -2.3 L260 -2.9 L265 -2.9 L270 -2.3 L275 -1.3 L280 -0 L285 1.3 L290 2.3 L295 2.9 L300 2.9 L305 2.3 L310 1.3 L315 0 L320 -1.3 L325 -2.3 L330 -2.9 L335 -2.9 L340 -2.3 L345 -1.3 L350 -0 L355 1.3 L360 2.3 L365 2.9 L370 2.9 L375 2.3 L380 1.3 L385 -0 L390 -1.3 L395 -2.3 L400 -2.9 L405 -2.9 L410 -2.3 L415 -1.3 L420 -0 L425 1.3 L430 2.3 L435 2.9 L440 2.9 L445 2.3 L450 1.3 L455 -0 L460 -1.3 L465 -2.3 L470 -2.9 L475 -2.9 L480 -2.3 L485 -1.3 L490 -0 L495 1.3 L500 2.3 L505 2.9 L510 2.9 L515 2.3 L520 1.3 L525 0 L530 -1.3 L535 -2.3 L540 -2.9 L545 -2.9 L550 -2.3 L555 -1.3 L560 -0 L565 1.3 L570 2.3 L575 2.9 L580 2.9 L585 2.3 L590 1.3 L595 0 L600 -1.3\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-opacity=\".8\" transform=\"translate(0 2.5)\"/></g><g class=\"bubbles\"><circle cx=\"135.8\" cy=\"67.7\" r=\"3.9\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-61.7px;animation-duration:2.7s;animation-delay:-1.3s\"/><circle cx=\"147.7\" cy=\"31.7\" r=\"3.1\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-25.7px;animation-duration:2.9s;animation-delay:-2.3s\"/><circle cx=\"104.3\" cy=\"43.1\" r=\"2.4\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-37.1px;animation-duration:3.1s;animation-delay:-2.2s\"/><circle cx=\"99.7\" cy=\"108.3\" r=\"3.9\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-102.3px;animation-duration:2.9s;animation-delay:-1.8s\"/><circle cx=\"109.9\" cy=\"15.4\" r=\"3.2\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-9.4px;animation-duration:2.1s;animation-delay:-0.4s\"/><circle cx=\"117.3\" cy=\"16.9\" r=\"3\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-10.9px;animation-duration:2.6s;animation-delay:-2.2s\"/><circle cx=\"141.7\" cy=\"75.5\" r=\"3.1\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-69.5px;animation-duration:2.9s;animation-delay:-1.3s\"/><circle cx=\"120.5\" cy=\"109.8\" r=\"4\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-103.8px;animation-duration:3.2s;animation-delay:-2.2s\"/></g></g><path d=\"M110 184 H170 V230 H110 Z\" fill=\"url(#g-white)\" stroke=\"#0B0B0F\" stroke-width=\"6\" stroke-linejoin=\"round\"/><rect x=\"127\" y=\"194\" width=\"26\" height=\"14\" rx=\"2\" fill=\"url(#g-white)\" stroke=\"#0B0B0F\" stroke-width=\"4.5\"/></g><g clip-path=\"url(#bc)\"><path d=\"M199 126 C205 158 195 190 167 204\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-opacity=\".85\"/><path d=\"M190 104 C196 114 200 122 201 132\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-opacity=\".6\"/></g><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"6\" stroke-linejoin=\"round\"/><ellipse cx=\"103\" cy=\"100\" rx=\"8\" ry=\"19\" transform=\"rotate(28 103 100)\" fill=\"#FFFFFF\" fill-opacity=\".95\"/><ellipse cx=\"103\" cy=\"100\" rx=\"14\" ry=\"26\" transform=\"rotate(28 103 100)\" fill=\"#FFFFFF\" fill-opacity=\".5\" filter=\"url(#g-blur)\"/><circle cx=\"122\" cy=\"66\" r=\"3.6\" fill=\"#FFFFFF\"/><circle cx=\"130\" cy=\"53\" r=\"2\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><rect x=\"59.5\" y=\"126\" width=\"29\" height=\"48\" rx=\"14\" fill=\"url(#g-blue)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><rect x=\"65.5\" y=\"132\" width=\"5\" height=\"18\" rx=\"2.5\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><circle cx=\"68\" cy=\"155.76\" r=\"1.8\" fill=\"#FFFFFF\" fill-opacity=\".7\"/><rect x=\"191.5\" y=\"126\" width=\"29\" height=\"48\" rx=\"14\" fill=\"url(#g-blue)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><rect x=\"197.5\" y=\"132\" width=\"5\" height=\"18\" rx=\"2.5\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><circle cx=\"200\" cy=\"155.76\" r=\"1.8\" fill=\"#FFFFFF\" fill-opacity=\".7\"/><path d=\"M85 171 L110 185 M195 171 L170 185\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/><g class=\"eyes\"><g class=\"eye\"><ellipse cx=\"120.5\" cy=\"149\" rx=\"8.5\" ry=\"10.7\" fill=\"#0B0B0F\"/><circle cx=\"123.6\" cy=\"144.9\" r=\"3.2\" fill=\"#FFFFFF\"/></g><g class=\"eye\"><ellipse cx=\"159.5\" cy=\"149\" rx=\"8.5\" ry=\"10.7\" fill=\"#0B0B0F\"/><circle cx=\"162.6\" cy=\"144.9\" r=\"3.2\" fill=\"#FFFFFF\"/></g></g><path class=\"brow\" d=\"M147 128 Q161 119 174 127\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/><ellipse cx=\"103\" cy=\"167.6\" rx=\"9.5\" ry=\"5\" fill=\"url(#g-cheek)\"/><ellipse cx=\"100\" cy=\"165.6\" rx=\"3\" ry=\"1.6\" fill=\"#FFFFFF\" fill-opacity=\".85\"/><ellipse cx=\"177\" cy=\"167.6\" rx=\"9.5\" ry=\"5\" fill=\"url(#g-cheek)\"/><ellipse cx=\"174\" cy=\"165.6\" rx=\"3\" ry=\"1.6\" fill=\"#FFFFFF\" fill-opacity=\".85\"/><g class=\"mouth-c\"><path d=\"M128 166 Q142 179 157 164\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/></g><g class=\"mouth-o\"><path d=\"M129 164 H151 C151 173.1 146.1 177 140 177 C133.9 177 129 173.1 129 164 Z\" fill=\"#0B0B0F\" stroke=\"#0B0B0F\" stroke-width=\"3\" stroke-linejoin=\"round\"/></g><g class=\"key\"><circle cx=\"225\" cy=\"197\" r=\"10\" fill=\"url(#g-white)\" stroke=\"#0B0B0F\" stroke-width=\"5.5\"/><path d=\"M232 204 L255 225 M248.1 218.7 L252.8 213.5 M252.2 222.5 L256.9 217.3\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/></g></g></g></svg>",
-"rain": "<svg class=\"crew who-rain\" viewBox=\"0 0 280 256\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><defs><radialGradient id=\"g-body\" cx=\"0.36\" cy=\"0.32\" r=\"0.78\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.38\" stop-color=\"#F8FBFE\"/><stop offset=\"0.74\" stop-color=\"#E4EFF8\"/><stop offset=\"1\" stop-color=\"#C8DCEC\"/></radialGradient><linearGradient id=\"g-water\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#D9F1FF\"/><stop offset=\"0.3\" stop-color=\"#A9DDFB\"/><stop offset=\"0.8\" stop-color=\"#5EB5EA\"/></linearGradient><linearGradient id=\"g-blue\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#DDF2FF\"/><stop offset=\"0.42\" stop-color=\"#9ED8FA\"/><stop offset=\"1\" stop-color=\"#4FA9E3\"/></linearGradient><radialGradient id=\"g-cheek\" cx=\"0.4\" cy=\"0.35\" r=\"0.7\"><stop offset=\"0\" stop-color=\"#D2EEFF\"/><stop offset=\"1\" stop-color=\"#8CCDF5\"/></radialGradient><linearGradient id=\"g-white\" x1=\"0\" y1=\"0\" x2=\"0.6\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.55\" stop-color=\"#F7FAFD\"/><stop offset=\"1\" stop-color=\"#DCE8F2\"/></linearGradient><linearGradient id=\"g-ink\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3A3D47\"/><stop offset=\"0.5\" stop-color=\"#0B0B0F\"/><stop offset=\"1\" stop-color=\"#0B0B0F\"/></linearGradient><filter id=\"g-blur\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur stdDeviation=\"2.2\"/></filter><filter id=\"g-shadow\" x=\"-50%\" y=\"-200%\" width=\"200%\" height=\"500%\"><feGaussianBlur stdDeviation=\"3\"/></filter></defs><ellipse class=\"shade\" filter=\"url(#g-shadow)\" cx=\"140\" cy=\"233\" rx=\"50\" ry=\"6.5\" fill=\"#C9CCD2\"/><g class=\"drips\"></g><g class=\"plant\"><g class=\"leaf\"><g class=\"leaf-p\"><path d=\"M46 199 C37 189 39 178 48 170 C55 180 55 191 46 199 Z\" fill=\"url(#g-white)\" stroke=\"#0B0B0F\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><path d=\"M30 199 Q37 186 50 196\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"4.5\" stroke-linecap=\"round\"/></g></g><path d=\"M16 199 H63 L59 241 H20 Z\" fill=\"url(#g-white)\" stroke=\"#0B0B0F\" stroke-width=\"6\" stroke-linejoin=\"round\"/></g><g class=\"hop\"><g class=\"bob\"><defs><clipPath id=\"bc\"><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\"/></clipPath></defs><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\" fill=\"url(#g-body)\"/><g clip-path=\"url(#bc)\"><g class=\"lvl\" transform=\"translate(0 187)\"><g class=\"wv2\"><path d=\"M-300 -1.2 L-295 0.2 L-290 1.4 L-285 2.4 L-280 3 L-275 2.9 L-270 2.2 L-265 1.2 L-260 -0.2 L-255 -1.4 L-250 -2.4 L-245 -3 L-240 -2.9 L-235 -2.2 L-230 -1.2 L-225 0.2 L-220 1.4 L-215 2.4 L-210 3 L-205 2.9 L-200 2.2 L-195 1.2 L-190 -0.2 L-185 -1.4 L-180 -2.4 L-175 -3 L-170 -2.9 L-165 -2.2 L-160 -1.2 L-155 0.2 L-150 1.4 L-145 2.4 L-140 3 L-135 2.9 L-130 2.2 L-125 1.2 L-120 -0.2 L-115 -1.4 L-110 -2.4 L-105 -3 L-100 -2.9 L-95 -2.2 L-90 -1.2 L-85 0.2 L-80 1.4 L-75 2.4 L-70 3 L-65 2.9 L-60 2.2 L-55 1.2 L-50 -0.2 L-45 -1.4 L-40 -2.4 L-35 -3 L-30 -2.9 L-25 -2.2 L-20 -1.2 L-15 0.2 L-10 1.4 L-5 2.4 L0 3 L5 2.9 L10 2.2 L15 1.2 L20 -0.2 L25 -1.4 L30 -2.4 L35 -3 L40 -2.9 L45 -2.2 L50 -1.2 L55 0.2 L60 1.4 L65 2.4 L70 3 L75 2.9 L80 2.2 L85 1.2 L90 -0.2 L95 -1.4 L100 -2.4 L105 -3 L110 -2.9 L115 -2.2 L120 -1.2 L125 0.2 L130 1.4 L135 2.4 L140 3 L145 2.9 L150 2.2 L155 1.2 L160 -0.2 L165 -1.4 L170 -2.4 L175 -3 L180 -2.9 L185 -2.2 L190 -1.2 L195 0.2 L200 1.4 L205 2.4 L210 3 L215 2.9 L220 2.2 L225 1.2 L230 -0.2 L235 -1.4 L240 -2.4 L245 -3 L250 -2.9 L255 -2.2 L260 -1.2 L265 0.2 L270 1.4 L275 2.4 L280 3 L285 2.9 L290 2.2 L295 1.2 L300 -0.2 L305 -1.4 L310 -2.4 L315 -3 L320 -2.9 L325 -2.2 L330 -1.2 L335 0.2 L340 1.4 L345 2.4 L350 3 L355 2.9 L360 2.2 L365 1.2 L370 -0.2 L375 -1.4 L380 -2.4 L385 -3 L390 -2.9 L395 -2.2 L400 -1.2 L405 0.2 L410 1.4 L415 2.4 L420 3 L425 2.9 L430 2.2 L435 1.2 L440 -0.2 L445 -1.4 L450 -2.4 L455 -3 L460 -2.9 L465 -2.2 L470 -1.2 L475 0.2 L480 1.4 L485 2.4 L490 3 L495 2.9 L500 2.2 L505 1.2 L510 -0.2 L515 -1.4 L520 -2.4 L525 -3 L530 -2.9 L535 -2.2 L540 -1.2 L545 0.2 L550 1.4 L555 2.4 L560 3 L565 2.9 L570 2.2 L575 1.2 L580 -0.2 L585 -1.4 L590 -2.4 L595 -3 L600 -2.9 L600 240 L-300 240 Z\" fill=\"#E1F3FE\" transform=\"translate(0 -3)\"/></g><g class=\"wv\"><path d=\"M-300 -2.9 L-295 -2.9 L-290 -2.3 L-285 -1.3 L-280 0 L-275 1.3 L-270 2.3 L-265 2.9 L-260 2.9 L-255 2.3 L-250 1.3 L-245 -0 L-240 -1.3 L-235 -2.3 L-230 -2.9 L-225 -2.9 L-220 -2.3 L-215 -1.3 L-210 0 L-205 1.3 L-200 2.3 L-195 2.9 L-190 2.9 L-185 2.3 L-180 1.3 L-175 -0 L-170 -1.3 L-165 -2.3 L-160 -2.9 L-155 -2.9 L-150 -2.3 L-145 -1.3 L-140 0 L-135 1.3 L-130 2.3 L-125 2.9 L-120 2.9 L-115 2.3 L-110 1.3 L-105 -0 L-100 -1.3 L-95 -2.3 L-90 -2.9 L-85 -2.9 L-80 -2.3 L-75 -1.3 L-70 0 L-65 1.3 L-60 2.3 L-55 2.9 L-50 2.9 L-45 2.3 L-40 1.3 L-35 -0 L-30 -1.3 L-25 -2.3 L-20 -2.9 L-15 -2.9 L-10 -2.3 L-5 -1.3 L0 0 L5 1.3 L10 2.3 L15 2.9 L20 2.9 L25 2.3 L30 1.3 L35 0 L40 -1.3 L45 -2.3 L50 -2.9 L55 -2.9 L60 -2.3 L65 -1.3 L70 -0 L75 1.3 L80 2.3 L85 2.9 L90 2.9 L95 2.3 L100 1.3 L105 0 L110 -1.3 L115 -2.3 L120 -2.9 L125 -2.9 L130 -2.3 L135 -1.3 L140 -0 L145 1.3 L150 2.3 L155 2.9 L160 2.9 L165 2.3 L170 1.3 L175 0 L180 -1.3 L185 -2.3 L190 -2.9 L195 -2.9 L200 -2.3 L205 -1.3 L210 -0 L215 1.3 L220 2.3 L225 2.9 L230 2.9 L235 2.3 L240 1.3 L245 0 L250 -1.3 L255 -2.3 L260 -2.9 L265 -2.9 L270 -2.3 L275 -1.3 L280 -0 L285 1.3 L290 2.3 L295 2.9 L300 2.9 L305 2.3 L310 1.3 L315 0 L320 -1.3 L325 -2.3 L330 -2.9 L335 -2.9 L340 -2.3 L345 -1.3 L350 -0 L355 1.3 L360 2.3 L365 2.9 L370 2.9 L375 2.3 L380 1.3 L385 -0 L390 -1.3 L395 -2.3 L400 -2.9 L405 -2.9 L410 -2.3 L415 -1.3 L420 -0 L425 1.3 L430 2.3 L435 2.9 L440 2.9 L445 2.3 L450 1.3 L455 -0 L460 -1.3 L465 -2.3 L470 -2.9 L475 -2.9 L480 -2.3 L485 -1.3 L490 -0 L495 1.3 L500 2.3 L505 2.9 L510 2.9 L515 2.3 L520 1.3 L525 0 L530 -1.3 L535 -2.3 L540 -2.9 L545 -2.9 L550 -2.3 L555 -1.3 L560 -0 L565 1.3 L570 2.3 L575 2.9 L580 2.9 L585 2.3 L590 1.3 L595 0 L600 -1.3 L600 240 L-300 240 Z\" fill=\"url(#g-water)\"/><path d=\"M-300 -2.9 L-295 -2.9 L-290 -2.3 L-285 -1.3 L-280 0 L-275 1.3 L-270 2.3 L-265 2.9 L-260 2.9 L-255 2.3 L-250 1.3 L-245 -0 L-240 -1.3 L-235 -2.3 L-230 -2.9 L-225 -2.9 L-220 -2.3 L-215 -1.3 L-210 0 L-205 1.3 L-200 2.3 L-195 2.9 L-190 2.9 L-185 2.3 L-180 1.3 L-175 -0 L-170 -1.3 L-165 -2.3 L-160 -2.9 L-155 -2.9 L-150 -2.3 L-145 -1.3 L-140 0 L-135 1.3 L-130 2.3 L-125 2.9 L-120 2.9 L-115 2.3 L-110 1.3 L-105 -0 L-100 -1.3 L-95 -2.3 L-90 -2.9 L-85 -2.9 L-80 -2.3 L-75 -1.3 L-70 0 L-65 1.3 L-60 2.3 L-55 2.9 L-50 2.9 L-45 2.3 L-40 1.3 L-35 -0 L-30 -1.3 L-25 -2.3 L-20 -2.9 L-15 -2.9 L-10 -2.3 L-5 -1.3 L0 0 L5 1.3 L10 2.3 L15 2.9 L20 2.9 L25 2.3 L30 1.3 L35 0 L40 -1.3 L45 -2.3 L50 -2.9 L55 -2.9 L60 -2.3 L65 -1.3 L70 -0 L75 1.3 L80 2.3 L85 2.9 L90 2.9 L95 2.3 L100 1.3 L105 0 L110 -1.3 L115 -2.3 L120 -2.9 L125 -2.9 L130 -2.3 L135 -1.3 L140 -0 L145 1.3 L150 2.3 L155 2.9 L160 2.9 L165 2.3 L170 1.3 L175 0 L180 -1.3 L185 -2.3 L190 -2.9 L195 -2.9 L200 -2.3 L205 -1.3 L210 -0 L215 1.3 L220 2.3 L225 2.9 L230 2.9 L235 2.3 L240 1.3 L245 0 L250 -1.3 L255 -2.3 L260 -2.9 L265 -2.9 L270 -2.3 L275 -1.3 L280 -0 L285 1.3 L290 2.3 L295 2.9 L300 2.9 L305 2.3 L310 1.3 L315 0 L320 -1.3 L325 -2.3 L330 -2.9 L335 -2.9 L340 -2.3 L345 -1.3 L350 -0 L355 1.3 L360 2.3 L365 2.9 L370 2.9 L375 2.3 L380 1.3 L385 -0 L390 -1.3 L395 -2.3 L400 -2.9 L405 -2.9 L410 -2.3 L415 -1.3 L420 -0 L425 1.3 L430 2.3 L435 2.9 L440 2.9 L445 2.3 L450 1.3 L455 -0 L460 -1.3 L465 -2.3 L470 -2.9 L475 -2.9 L480 -2.3 L485 -1.3 L490 -0 L495 1.3 L500 2.3 L505 2.9 L510 2.9 L515 2.3 L520 1.3 L525 0 L530 -1.3 L535 -2.3 L540 -2.9 L545 -2.9 L550 -2.3 L555 -1.3 L560 -0 L565 1.3 L570 2.3 L575 2.9 L580 2.9 L585 2.3 L590 1.3 L595 0 L600 -1.3\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-opacity=\".8\" transform=\"translate(0 2.5)\"/></g><g class=\"bubbles\"><circle cx=\"135.8\" cy=\"67.7\" r=\"3.9\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-61.7px;animation-duration:2.7s;animation-delay:-1.3s\"/><circle cx=\"147.7\" cy=\"31.7\" r=\"3.1\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-25.7px;animation-duration:2.9s;animation-delay:-2.3s\"/><circle cx=\"104.3\" cy=\"43.1\" r=\"2.4\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-37.1px;animation-duration:3.1s;animation-delay:-2.2s\"/><circle cx=\"99.7\" cy=\"108.3\" r=\"3.9\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-102.3px;animation-duration:2.9s;animation-delay:-1.8s\"/><circle cx=\"109.9\" cy=\"15.4\" r=\"3.2\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-9.4px;animation-duration:2.1s;animation-delay:-0.4s\"/><circle cx=\"117.3\" cy=\"16.9\" r=\"3\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-10.9px;animation-duration:2.6s;animation-delay:-2.2s\"/><circle cx=\"141.7\" cy=\"75.5\" r=\"3.1\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-69.5px;animation-duration:2.9s;animation-delay:-1.3s\"/><circle cx=\"120.5\" cy=\"109.8\" r=\"4\" fill=\"#FFFFFF\" fill-opacity=\".85\" style=\"--d:-103.8px;animation-duration:3.2s;animation-delay:-2.2s\"/></g></g></g><g clip-path=\"url(#bc)\"><path d=\"M199 126 C205 158 195 190 167 204\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-opacity=\".85\"/><path d=\"M190 104 C196 114 200 122 201 132\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-opacity=\".6\"/></g><path d=\"M140 16 C166.05 69.41, 185.24 68.34, 203.44 131.81 A66 66 0 1 1 76.56 131.81 C94.76 68.34, 113.95 69.41, 140 16 Z\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"6\" stroke-linejoin=\"round\"/><ellipse cx=\"103\" cy=\"100\" rx=\"8\" ry=\"19\" transform=\"rotate(28 103 100)\" fill=\"#FFFFFF\" fill-opacity=\".95\"/><ellipse cx=\"103\" cy=\"100\" rx=\"14\" ry=\"26\" transform=\"rotate(28 103 100)\" fill=\"#FFFFFF\" fill-opacity=\".5\" filter=\"url(#g-blur)\"/><circle cx=\"122\" cy=\"66\" r=\"3.6\" fill=\"#FFFFFF\"/><circle cx=\"130\" cy=\"53\" r=\"2\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><rect x=\"59.5\" y=\"126\" width=\"29\" height=\"48\" rx=\"14\" fill=\"url(#g-blue)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><rect x=\"65.5\" y=\"132\" width=\"5\" height=\"18\" rx=\"2.5\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><circle cx=\"68\" cy=\"155.76\" r=\"1.8\" fill=\"#FFFFFF\" fill-opacity=\".7\"/><rect x=\"191.5\" y=\"126\" width=\"29\" height=\"48\" rx=\"14\" fill=\"url(#g-blue)\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><rect x=\"197.5\" y=\"132\" width=\"5\" height=\"18\" rx=\"2.5\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><circle cx=\"200\" cy=\"155.76\" r=\"1.8\" fill=\"#FFFFFF\" fill-opacity=\".7\"/><g class=\"eyes\"><path d=\"M107 152 Q116 140 125 152\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M155 152 Q164 140 173 152\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/></g><ellipse cx=\"103\" cy=\"166\" rx=\"9.5\" ry=\"5\" fill=\"url(#g-cheek)\"/><ellipse cx=\"100\" cy=\"164\" rx=\"3\" ry=\"1.6\" fill=\"#FFFFFF\" fill-opacity=\".85\"/><ellipse cx=\"177\" cy=\"166\" rx=\"9.5\" ry=\"5\" fill=\"url(#g-cheek)\"/><ellipse cx=\"174\" cy=\"164\" rx=\"3\" ry=\"1.6\" fill=\"#FFFFFF\" fill-opacity=\".85\"/><g class=\"mouth-c\"><path d=\"M128 165 Q140 176 152 165\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/></g><g class=\"mouth-o\"><path d=\"M129 164 H151 C151 172.4 146.1 176 140 176 C133.9 176 129 172.4 129 164 Z\" fill=\"#0B0B0F\" stroke=\"#0B0B0F\" stroke-width=\"3\" stroke-linejoin=\"round\"/></g><path d=\"M78 178 Q140 198 202 178 L200 194 Q140 218 80 194 Z\" fill=\"url(#g-white)\" stroke=\"#0B0B0F\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"M103 184.4 L103 201.4 M124 187.3 L124 205.1 M156 187.3 L156 205.1 M177 184.4 L177 201.4 \" stroke=\"#0B0B0F\" stroke-width=\"4\" stroke-linecap=\"round\"/><g class=\"scarf-end\"><path d=\"M166 198 L181 196 L190 228 L175 230 Z\" fill=\"url(#g-white)\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"M171 216 L185 214\" stroke=\"#0B0B0F\" stroke-width=\"4\" stroke-linecap=\"round\"/></g></g></g></svg>",
-"dewey": "<svg class=\"dewey\" viewBox=\"0 0 240 272\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><defs><radialGradient id=\"g-body\" cx=\"0.36\" cy=\"0.32\" r=\"0.78\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.38\" stop-color=\"#F8FBFE\"/><stop offset=\"0.74\" stop-color=\"#E4EFF8\"/><stop offset=\"1\" stop-color=\"#C8DCEC\"/></radialGradient><linearGradient id=\"g-water\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#D9F1FF\"/><stop offset=\"0.3\" stop-color=\"#A9DDFB\"/><stop offset=\"0.8\" stop-color=\"#5EB5EA\"/></linearGradient><linearGradient id=\"g-blue\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#DDF2FF\"/><stop offset=\"0.42\" stop-color=\"#9ED8FA\"/><stop offset=\"1\" stop-color=\"#4FA9E3\"/></linearGradient><radialGradient id=\"g-cheek\" cx=\"0.4\" cy=\"0.35\" r=\"0.7\"><stop offset=\"0\" stop-color=\"#D2EEFF\"/><stop offset=\"1\" stop-color=\"#8CCDF5\"/></radialGradient><linearGradient id=\"g-white\" x1=\"0\" y1=\"0\" x2=\"0.6\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"0.55\" stop-color=\"#F7FAFD\"/><stop offset=\"1\" stop-color=\"#DCE8F2\"/></linearGradient><linearGradient id=\"g-ink\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3A3D47\"/><stop offset=\"0.5\" stop-color=\"#0B0B0F\"/><stop offset=\"1\" stop-color=\"#0B0B0F\"/></linearGradient><filter id=\"g-blur\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\"><feGaussianBlur stdDeviation=\"2.2\"/></filter><filter id=\"g-shadow\" x=\"-50%\" y=\"-200%\" width=\"200%\" height=\"500%\"><feGaussianBlur stdDeviation=\"3\"/></filter></defs><defs><clipPath id=\"dc\"><path d=\"M120 14 L177.1 106.9 A67 67 0 1 1 62.9 106.9 Z\"/></clipPath></defs><ellipse class=\"shade\" filter=\"url(#g-shadow)\" cx=\"120\" cy=\"256\" rx=\"46\" ry=\"6\" fill=\"#C9CCD2\"/><g class=\"drips\"></g><g class=\"bob\"><path d=\"M120 14 L177.1 106.9 A67 67 0 1 1 62.9 106.9 Z\" fill=\"url(#g-body)\"/><ellipse cx=\"96\" cy=\"72\" rx=\"7\" ry=\"15\" transform=\"rotate(30 96 72)\" fill=\"#FFFFFF\"/><g clip-path=\"url(#dc)\"><g class=\"lvl\" transform=\"translate(0 160)\"><g class=\"wvb\"><path d=\"M-240 4.8 L-235 5 L-230 4.4 L-225 3.1 L-220 1.3 L-215 -0.6 L-210 -2.5 L-205 -3.9 L-200 -4.8 L-195 -5 L-190 -4.4 L-185 -3.1 L-180 -1.3 L-175 0.6 L-170 2.5 L-165 3.9 L-160 4.8 L-155 5 L-150 4.4 L-145 3.1 L-140 1.3 L-135 -0.6 L-130 -2.5 L-125 -3.9 L-120 -4.8 L-115 -5 L-110 -4.4 L-105 -3.1 L-100 -1.3 L-95 0.6 L-90 2.5 L-85 3.9 L-80 4.8 L-75 5 L-70 4.4 L-65 3.1 L-60 1.3 L-55 -0.6 L-50 -2.5 L-45 -3.9 L-40 -4.8 L-35 -5 L-30 -4.4 L-25 -3.1 L-20 -1.3 L-15 0.6 L-10 2.5 L-5 3.9 L0 4.8 L5 5 L10 4.4 L15 3.1 L20 1.3 L25 -0.6 L30 -2.5 L35 -3.9 L40 -4.8 L45 -5 L50 -4.4 L55 -3.1 L60 -1.3 L65 0.6 L70 2.5 L75 3.9 L80 4.8 L85 5 L90 4.4 L95 3.1 L100 1.3 L105 -0.6 L110 -2.5 L115 -3.9 L120 -4.8 L125 -5 L130 -4.4 L135 -3.1 L140 -1.3 L145 0.6 L150 2.5 L155 3.9 L160 4.8 L165 5 L170 4.4 L175 3.1 L180 1.3 L185 -0.6 L190 -2.5 L195 -3.9 L200 -4.8 L205 -5 L210 -4.4 L215 -3.1 L220 -1.3 L225 0.6 L230 2.5 L235 3.9 L240 4.8 L245 5 L250 4.4 L255 3.1 L260 1.3 L265 -0.6 L270 -2.5 L275 -3.9 L280 -4.8 L285 -5 L290 -4.4 L295 -3.1 L300 -1.3 L305 0.6 L310 2.5 L315 3.9 L320 4.8 L325 5 L330 4.4 L335 3.1 L340 1.3 L345 -0.6 L350 -2.5 L355 -3.9 L360 -4.8 L365 -5 L370 -4.4 L375 -3.1 L380 -1.3 L385 0.6 L390 2.5 L395 3.9 L400 4.8 L405 5 L410 4.4 L415 3.1 L420 1.3 L425 -0.6 L430 -2.5 L435 -3.9 L440 -4.8 L445 -5 L450 -4.4 L455 -3.1 L460 -1.3 L465 0.6 L470 2.5 L475 3.9 L480 4.8 L480 320 L-240 320 Z\" fill=\"#C2E6FC\"/></g><g class=\"wvf\"><path d=\"M-240 0 L-235 1.5 L-230 2.8 L-225 3.7 L-220 4 L-215 3.7 L-210 2.8 L-205 1.5 L-200 -0 L-195 -1.5 L-190 -2.8 L-185 -3.7 L-180 -4 L-175 -3.7 L-170 -2.8 L-165 -1.5 L-160 0 L-155 1.5 L-150 2.8 L-145 3.7 L-140 4 L-135 3.7 L-130 2.8 L-125 1.5 L-120 -0 L-115 -1.5 L-110 -2.8 L-105 -3.7 L-100 -4 L-95 -3.7 L-90 -2.8 L-85 -1.5 L-80 0 L-75 1.5 L-70 2.8 L-65 3.7 L-60 4 L-55 3.7 L-50 2.8 L-45 1.5 L-40 -0 L-35 -1.5 L-30 -2.8 L-25 -3.7 L-20 -4 L-15 -3.7 L-10 -2.8 L-5 -1.5 L0 0 L5 1.5 L10 2.8 L15 3.7 L20 4 L25 3.7 L30 2.8 L35 1.5 L40 0 L45 -1.5 L50 -2.8 L55 -3.7 L60 -4 L65 -3.7 L70 -2.8 L75 -1.5 L80 -0 L85 1.5 L90 2.8 L95 3.7 L100 4 L105 3.7 L110 2.8 L115 1.5 L120 0 L125 -1.5 L130 -2.8 L135 -3.7 L140 -4 L145 -3.7 L150 -2.8 L155 -1.5 L160 -0 L165 1.5 L170 2.8 L175 3.7 L180 4 L185 3.7 L190 2.8 L195 1.5 L200 0 L205 -1.5 L210 -2.8 L215 -3.7 L220 -4 L225 -3.7 L230 -2.8 L235 -1.5 L240 -0 L245 1.5 L250 2.8 L255 3.7 L260 4 L265 3.7 L270 2.8 L275 1.5 L280 0 L285 -1.5 L290 -2.8 L295 -3.7 L300 -4 L305 -3.7 L310 -2.8 L315 -1.5 L320 -0 L325 1.5 L330 2.8 L335 3.7 L340 4 L345 3.7 L350 2.8 L355 1.5 L360 0 L365 -1.5 L370 -2.8 L375 -3.7 L380 -4 L385 -3.7 L390 -2.8 L395 -1.5 L400 -0 L405 1.5 L410 2.8 L415 3.7 L420 4 L425 3.7 L430 2.8 L435 1.5 L440 -0 L445 -1.5 L450 -2.8 L455 -3.7 L460 -4 L465 -3.7 L470 -2.8 L475 -1.5 L480 -0 L480 320 L-240 320 Z\" fill=\"url(#g-water)\"/><path d=\"M-240 0 L-235 1.5 L-230 2.8 L-225 3.7 L-220 4 L-215 3.7 L-210 2.8 L-205 1.5 L-200 -0 L-195 -1.5 L-190 -2.8 L-185 -3.7 L-180 -4 L-175 -3.7 L-170 -2.8 L-165 -1.5 L-160 0 L-155 1.5 L-150 2.8 L-145 3.7 L-140 4 L-135 3.7 L-130 2.8 L-125 1.5 L-120 -0 L-115 -1.5 L-110 -2.8 L-105 -3.7 L-100 -4 L-95 -3.7 L-90 -2.8 L-85 -1.5 L-80 0 L-75 1.5 L-70 2.8 L-65 3.7 L-60 4 L-55 3.7 L-50 2.8 L-45 1.5 L-40 -0 L-35 -1.5 L-30 -2.8 L-25 -3.7 L-20 -4 L-15 -3.7 L-10 -2.8 L-5 -1.5 L0 0 L5 1.5 L10 2.8 L15 3.7 L20 4 L25 3.7 L30 2.8 L35 1.5 L40 0 L45 -1.5 L50 -2.8 L55 -3.7 L60 -4 L65 -3.7 L70 -2.8 L75 -1.5 L80 -0 L85 1.5 L90 2.8 L95 3.7 L100 4 L105 3.7 L110 2.8 L115 1.5 L120 0 L125 -1.5 L130 -2.8 L135 -3.7 L140 -4 L145 -3.7 L150 -2.8 L155 -1.5 L160 -0 L165 1.5 L170 2.8 L175 3.7 L180 4 L185 3.7 L190 2.8 L195 1.5 L200 0 L205 -1.5 L210 -2.8 L215 -3.7 L220 -4 L225 -3.7 L230 -2.8 L235 -1.5 L240 -0 L245 1.5 L250 2.8 L255 3.7 L260 4 L265 3.7 L270 2.8 L275 1.5 L280 0 L285 -1.5 L290 -2.8 L295 -3.7 L300 -4 L305 -3.7 L310 -2.8 L315 -1.5 L320 -0 L325 1.5 L330 2.8 L335 3.7 L340 4 L345 3.7 L350 2.8 L355 1.5 L360 0 L365 -1.5 L370 -2.8 L375 -3.7 L380 -4 L385 -3.7 L390 -2.8 L395 -1.5 L400 -0 L405 1.5 L410 2.8 L415 3.7 L420 4 L425 3.7 L430 2.8 L435 1.5 L440 -0 L445 -1.5 L450 -2.8 L455 -3.7 L460 -4 L465 -3.7 L470 -2.8 L475 -1.5 L480 -0\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-opacity=\".8\" transform=\"translate(0 2.5)\"/></g><g class=\"bubbles\"><circle cx=\"105.2\" cy=\"40.2\" r=\"3.5\" fill=\"#E1F3FE\" style=\"--d:-32.2px;animation-duration:2.1s;animation-delay:-1.1s\"/><circle cx=\"108.7\" cy=\"31.5\" r=\"3.2\" fill=\"#E1F3FE\" style=\"--d:-23.5px;animation-duration:2.1s;animation-delay:-0.9s\"/><circle cx=\"83.9\" cy=\"34.5\" r=\"3\" fill=\"#E1F3FE\" style=\"--d:-26.5px;animation-duration:3.2s;animation-delay:-0.4s\"/><circle cx=\"96.8\" cy=\"85\" r=\"4.1\" fill=\"#E1F3FE\" style=\"--d:-77px;animation-duration:2.8s;animation-delay:-1.1s\"/><circle cx=\"160\" cy=\"30.4\" r=\"3.9\" fill=\"#E1F3FE\" style=\"--d:-22.4px;animation-duration:2.4s;animation-delay:-0.3s\"/><circle cx=\"87.9\" cy=\"55\" r=\"3.8\" fill=\"#E1F3FE\" style=\"--d:-47px;animation-duration:2.3s;animation-delay:-1.3s\"/><circle cx=\"131.7\" cy=\"61\" r=\"3.3\" fill=\"#E1F3FE\" style=\"--d:-53px;animation-duration:2.1s;animation-delay:-0.1s\"/><circle cx=\"95.3\" cy=\"90\" r=\"3.1\" fill=\"#E1F3FE\" style=\"--d:-82px;animation-duration:2.4s;animation-delay:-1.4s\"/></g></g></g><g clip-path=\"url(#dc)\"><path d=\"M180 124 C186 156 174 188 146 204\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-opacity=\".85\"/></g><path d=\"M120 14 L177.1 106.9 A67 67 0 1 1 62.9 106.9 Z\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"6\" stroke-linejoin=\"round\"/><ellipse cx=\"88\" cy=\"88\" rx=\"15\" ry=\"27\" transform=\"rotate(30 88 88)\" fill=\"#FFFFFF\" fill-opacity=\".55\" filter=\"url(#g-blur)\"/><circle cx=\"112\" cy=\"44\" r=\"3.6\" fill=\"#FFFFFF\"/><circle cx=\"118\" cy=\"33\" r=\"2\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><path d=\"M62.9 106.9 A67 67 0 0 1 177.1 106.9\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"6\"/><rect x=\"40\" y=\"111\" width=\"26\" height=\"42\" rx=\"12\" fill=\"url(#g-blue)\" stroke=\"#0B0B0F\" stroke-width=\"5\"/><rect x=\"46\" y=\"117\" width=\"5\" height=\"16\" rx=\"2.5\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><circle cx=\"48.5\" cy=\"137.04\" r=\"1.8\" fill=\"#FFFFFF\" fill-opacity=\".7\"/><rect x=\"174\" y=\"111\" width=\"26\" height=\"42\" rx=\"12\" fill=\"url(#g-blue)\" stroke=\"#0B0B0F\" stroke-width=\"5\"/><rect x=\"180\" y=\"117\" width=\"5\" height=\"16\" rx=\"2.5\" fill=\"#FFFFFF\" fill-opacity=\".9\"/><circle cx=\"182.5\" cy=\"137.04\" r=\"1.8\" fill=\"#FFFFFF\" fill-opacity=\".7\"/><ellipse cx=\"87\" cy=\"151\" rx=\"10\" ry=\"5.5\" fill=\"url(#g-cheek)\"/><ellipse cx=\"84\" cy=\"149\" rx=\"3\" ry=\"1.6\" fill=\"#FFFFFF\" fill-opacity=\".85\"/><ellipse cx=\"153\" cy=\"151\" rx=\"10\" ry=\"5.5\" fill=\"url(#g-cheek)\"/><ellipse cx=\"150\" cy=\"149\" rx=\"3\" ry=\"1.6\" fill=\"#FFFFFF\" fill-opacity=\".85\"/><g class=\"eyes-open\"><g class=\"eye\"><ellipse cx=\"100\" cy=\"132\" rx=\"9.5\" ry=\"12\" fill=\"#0B0B0F\"/><circle cx=\"103.4\" cy=\"127.5\" r=\"3.6\" fill=\"#FFFFFF\"/></g><g class=\"eye\"><ellipse cx=\"140\" cy=\"132\" rx=\"9.5\" ry=\"12\" fill=\"#0B0B0F\"/><circle cx=\"143.4\" cy=\"127.5\" r=\"3.6\" fill=\"#FFFFFF\"/></g></g><g class=\"eyes-closed\"><path d=\"M91.5 135 Q100 124 108.5 135\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M131.5 135 Q140 124 148.5 135\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/></g><path class=\"m m-smile\" d=\"M109 148 Q120 159 131 148\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/><ellipse class=\"m m-o\" cx=\"120\" cy=\"152\" rx=\"4.5\" ry=\"5.5\" fill=\"#0B0B0F\"/><g class=\"lupe\"><circle cx=\"141\" cy=\"131\" r=\"18\" fill=\"#E1F3FE\" fill-opacity=\".55\" stroke=\"#0B0B0F\" stroke-width=\"5\"/><path d=\"M154 144 L168 158\" stroke=\"#0B0B0F\" stroke-width=\"8\" stroke-linecap=\"round\"/></g><g class=\"sound\"><path d=\"M207 119 Q215 132 207 145\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M218 110 Q231 132 218 154\" fill=\"none\" stroke=\"#0B0B0F\" stroke-width=\"5\" stroke-linecap=\"round\"/></g></g></svg>"
-};
+// Where the clips live inside the public folder (web/public/). The version is part of the
+// address, so a browser may cache a file for a year: new drawings go into crew/v2/.
+const CREW_DIR = 'crew/v1/';
 
-  const CREW = {
-    pip:   { name: 'Pip',   tempo: 1.05, pitch: 1.1  },
-    tide:  { name: 'Tide',  tempo: 1.1,  pitch: 0.95 },
-    flo:   { name: 'Flo',   tempo: 1.0,  pitch: 1.0  },
-    brook: { name: 'Brook', tempo: 0.98, pitch: 1.0  },
-    rain:  { name: 'Rain',  tempo: 0.95, pitch: 1.05 }
+// Dewey is the guide. The other five are the hosts a listener can pick.
+const HOSTS = ['dewey', 'pip', 'tide', 'flo', 'brook', 'rain'];
+
+// idle      nothing is happening (the default)
+// talking   the briefing audio is playing
+// thinking  an episode is being made (it is also the loading picture)
+// happy     plays once when the episode is ready
+const STATES = ['idle', 'talking', 'thinking', 'happy'];
+
+// Every clip lasts 3.0 seconds and starts and ends on the same pose,
+// so switching clips at the end of a loop cannot be seen.
+const CLIP_MS = 3000;
+
+// An unknown name shows Dewey, the guide, instead of nothing.
+function hostId(id) {
+  return HOSTS.includes(id) ? id : 'dewey';
+}
+
+function stateId(state) {
+  return STATES.includes(state) ? state : 'idle';
+}
+
+// ---- the state machine: events in, state out ------------------------------------------
+// It remembers three facts and works the state out from them:
+//   audio  the briefing audio is playing     -> talking (this one always wins)
+//   cheer  the "it's ready" reaction is due  -> happy
+//   busy   an episode is being made          -> thinking
+//   none of them                             -> idle
+// motion: false when the listener asked for less motion (or saves data). Then only still
+// pictures are shown, so nothing has to wait for the end of a loop.
+function crewStart({ motion = true } = {}) {
+  return { audio: false, busy: false, cheer: false, motion, state: 'idle', next: null };
+}
+
+function wantedState({ audio, busy, cheer }) {
+  if (audio) return 'talking';
+  if (cheer) return 'happy';
+  if (busy) return 'thinking';
+  return 'idle';
+}
+
+// The audio element's own event names. These switch the clip at once,
+// because the host should start and stop talking with the sound.
+const AUDIO_ON = ['play', 'playing'];
+const AUDIO_OFF = ['pause', 'ended', 'waiting'];
+
+// One step. `event` is an audio event name from above, or one of these:
+//   'generate'  the listener tapped to make an episode
+//   'ready'     the episode is done
+//   'failed'    making it stopped with an error
+//   'clip-end'  the happy clip finished (or its 3-second safety timer fired)
+//   'boundary'  the clip on screen reached the end of a loop: do the waiting change now
+//   'reset'     start again from idle (a new episode on the same player)
+// Returns a new model. `state` is the clip to show now. `next` is a change that waits
+// for the end of the current loop (never longer than one clip, 3 s).
+function crewStep(model, event) {
+  const m = { ...model };
+  const audioEvent = AUDIO_ON.includes(event) || AUDIO_OFF.includes(event);
+  if (AUDIO_ON.includes(event)) {
+    m.audio = true;
+    m.cheer = false; // once the briefing plays, the "ready" reaction is over
+  } else if (AUDIO_OFF.includes(event)) {
+    m.audio = false;
+  } else if (event === 'generate') {
+    m.busy = true;
+    m.cheer = false;
+  } else if (event === 'ready') {
+    m.busy = false;
+    m.cheer = !m.audio; // already talking: skip the reaction, the host keeps talking
+  } else if (event === 'failed') {
+    m.busy = false;
+    m.cheer = false;
+  } else if (event === 'clip-end') {
+    m.cheer = false;
+  } else if (event === 'reset') {
+    return crewStart({ motion: m.motion });
+  } else if (event === 'boundary') {
+    if (m.next) {
+      m.state = m.next;
+      m.next = null;
+    }
+    return m;
+  } else {
+    return m; // an event we do not know changes nothing
+  }
+  const want = wantedState(m);
+  // Switch at once for sound, after a finished clip (we are at its end anyway), and when
+  // only stills are shown. Anything else waits for the end of the current loop.
+  const now = audioEvent || event === 'clip-end' || !m.motion;
+  if (want === m.state) m.next = null;
+  else if (now) {
+    m.state = want;
+    m.next = null;
+  } else m.next = want;
+  return m;
+}
+
+// How long until the clip on screen reaches the end of its loop. elapsedMs is how far
+// into the clip we are. The answer is never more than one clip.
+function msToBoundary(elapsedMs, clipMs = CLIP_MS) {
+  const length = clipMs > 0 ? clipMs : CLIP_MS;
+  const elapsed = Number.isFinite(elapsedMs) && elapsedMs > 0 ? elapsedMs : 0;
+  return Math.min(length, Math.round(length - (elapsed % length)));
+}
+
+// ---- which file to show ----------------------------------------------------------------
+// motion is allowed unless the listener asked for less motion or for less data.
+function motionAllowed({ reducedMotion = false, saveData = false } = {}) {
+  return !reducedMotion && !saveData;
+}
+
+// 'webm' (VP9 with a see-through background) for Chrome, Firefox and Edge,
+// 'webp' (animated WebP) for Safari. Safari can play WebM, but it drops the transparency,
+// so asking the browser (canPlayVp9 = video.canPlayType('video/webm; codecs="vp9"')) is
+// not enough there; the browser's name decides. Every browser on an iPhone or iPad is
+// Safari underneath. iPads ask for desktop pages and say "Macintosh", but a Mac has no
+// touch screen (maxTouchPoints).
+function pickFormat({ userAgent = '', maxTouchPoints = 0, canPlayVp9 = false } = {}) {
+  const apple = /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+  // Chrome, Edge, Opera and Android browsers also put "Safari" in their name.
+  const safari = /Safari\//.test(userAgent) && !/Chrome\/|Chromium\/|Edg\/|OPR\/|Android/.test(userAgent);
+  if (apple || safari) return 'webp';
+  return canPlayVp9 ? 'webm' : 'webp';
+}
+
+// The address of one file, relative to `base` (where crew/v1/ is, seen from the page).
+//   kind 'webm'    the clip for Chrome, Firefox and Edge
+//   kind 'webp'    the clip for Safari
+//   kind 'poster'  the clip's first frame, shown while it loads
+//   kind 'still'   what reduced motion shows: the first frame, or a smiling frame for happy
+//                  (every clip starts on the same calm pose, so happy needs its own picture)
+function crewAsset(base, host, state, kind) {
+  const s = stateId(state);
+  const name = hostId(host) + '-' + s;
+  if (kind === 'webm') return base + 'webm/' + name + '.webm';
+  if (kind === 'webp') return base + 'webp/' + name + '.webp';
+  if (kind === 'still' && s === 'happy') return base + 'still/' + name + '.webp';
+  return base + 'poster/' + name + '.webp';
+}
+
+// Every file the page can ask for. The test checks that each one is in the repo.
+function crewFiles(base = CREW_DIR) {
+  const files = [];
+  for (const host of HOSTS) {
+    for (const state of STATES) {
+      for (const kind of ['webm', 'webp', 'poster']) files.push(crewAsset(base, host, state, kind));
+    }
+    files.push(crewAsset(base, host, 'happy', 'still'));
+  }
+  return files;
+}
+
+// What one host shows in one state.
+//   still  the picture under the clip while it loads, or the only picture without motion
+//   clip   the moving clip for this browser, or null: stills only, or the host cannot be seen
+//          (its screen is hidden, or it is scrolled away). A host out of sight keeps no clip at
+//          all, so the page only ever holds the clips of the one host that moves on screen.
+//          Its poster is the clip's first frame, so the clip can come back without a jump.
+//   loop   false for happy, which plays once
+function crewView(host, state, { base = CREW_DIR, format = 'webm', motion = true, visible = true } = {}) {
+  const s = stateId(state);
+  return {
+    still: crewAsset(base, host, s, motion ? 'poster' : 'still'),
+    clip: motion && visible ? crewAsset(base, host, s, format) : null,
+    loop: s !== 'happy',
   };
+}
 
-  const clamp = (v) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
-  const NS = 'http://www.w3.org/2000/svg';
+// Clips to fetch early, so they are ready when they are needed. Only ever for the host
+// on screen: the other hosts are never fetched before they are picked. The idle clip is
+// not listed: the animated host fetches it itself, and only once it is on screen.
+//   'generate'  the "make an episode" page opened  -> thinking and talking
+//   'thinking'  an episode is being made           -> happy
+//   'player'    the player opened                  -> talking
+const PREFETCH = { generate: ['thinking', 'talking'], thinking: ['happy'], player: ['talking'] };
+function prefetchPlan(host, moment, { base = CREW_DIR, format = 'webm', motion = true } = {}) {
+  if (!motion) return []; // stills only: nothing to fetch ahead
+  return (PREFETCH[moment] || []).map(state => crewAsset(base, host, state, format));
+}
 
-  /* crew body: half-widths for y = 16..216 so the level follows volume, not height */
-  const PROFILE = [0.0, 0.51, 0.97, 1.48, 1.98, 2.48, 3.02, 3.55, 4.05, 4.58, 5.11, 5.67, 6.2, 6.76, 7.32, 7.91, 8.47, 9.06, 9.64, 10.23, 10.81, 11.42, 12.04, 12.65, 13.29, 13.93, 14.57, 15.21, 15.87, 16.5, 17.2, 17.86, 18.55, 19.24, 19.92, 20.64, 21.35, 22.05, 22.79, 23.49, 24.22, 24.95, 25.71, 26.43, 27.18, 27.92, 28.67, 29.4, 30.17, 30.9, 31.63, 32.39, 33.11, 33.86, 34.57, 35.28, 35.99, 36.7, 37.4, 38.1, 38.76, 39.43, 40.09, 40.75, 41.38, 42.0, 42.62, 43.24, 43.83, 44.42, 45.0, 45.59, 46.14, 46.69, 47.24, 47.76, 48.28, 48.8, 49.28, 49.77, 50.25, 50.74, 51.22, 51.68, 52.13, 52.58, 53.0, 53.43, 53.85, 54.27, 54.69, 55.08, 55.47, 55.86, 56.25, 56.64, 57.0, 57.36, 57.72, 58.08, 58.44, 58.8, 59.13, 59.46, 59.79, 60.12, 60.45, 60.78, 61.09, 61.42, 61.72, 62.02, 62.32, 62.62, 62.92, 63.19, 63.5, 63.77, 64.03, 64.27, 64.5, 64.71, 64.9, 65.08, 65.24, 65.38, 65.51, 65.63, 65.73, 65.81, 65.88, 65.93, 65.97, 65.99, 66.0, 65.99, 65.97, 65.93, 65.88, 65.81, 65.73, 65.63, 65.51, 65.38, 65.24, 65.08, 64.9, 64.71, 64.5, 64.27, 64.03, 63.77, 63.5, 63.21, 62.9, 62.57, 62.23, 61.86, 61.48, 61.08, 60.66, 60.22, 59.77, 59.29, 58.79, 58.27, 57.72, 57.16, 56.57, 55.96, 55.32, 54.65, 53.96, 53.24, 52.5, 51.72, 50.91, 50.07, 49.19, 48.28, 47.33, 46.34, 45.3, 44.22, 43.08, 41.89, 40.64, 39.33, 37.95, 36.48, 34.93, 33.27, 31.5, 29.58, 27.5, 25.2, 22.63, 19.67, 16.12, 11.45, 0.0];
-  const CREW_CUM = [];
-  let crewTotal = 0;
-  for (let i = PROFILE.length - 1; i >= 0; i--) { crewTotal += PROFILE[i]; CREW_CUM.push([16 + i, crewTotal]); }
-  function crewSurfaceY(frac) {
-    const target = clamp(frac) * crewTotal;
-    let lo = 0, hi = CREW_CUM.length - 1;
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (CREW_CUM[mid][1] < target) lo = mid + 1; else hi = mid; }
-    return CREW_CUM[lo][0] + 5 * (1 - clamp(frac)) - 5 * clamp(frac);
-  }
-  function dropD(x, y, size) {
-    const r = size / 2, ty = y - size * 1.25, a = Math.acos(r / (y - ty));
-    const px = r * Math.sin(a), py = r * Math.cos(a);
-    return `M${x} ${ty} L${x + px} ${y - py} A${r} ${r} 0 1 1 ${x - px} ${y - py} Z`;
-  }
-  function spawnDrip(g, cx, y, size, fall, splashY) {
-    const x = cx + (Math.random() * 10 - 5);
-    const d = document.createElementNS(NS, 'path');
-    d.setAttribute('d', dropD(x, y, size));
-    d.setAttribute('fill', '#9ED8FA'); d.setAttribute('fill', 'url(#g-blue)'); d.setAttribute('stroke', '#0B0B0F'); d.setAttribute('stroke-width', '3');
-    d.setAttribute('class', 'drip'); d.style.setProperty('--fall', fall + 'px');
-    g.appendChild(d);
-    setTimeout(() => {
-      d.remove();
-      const s = document.createElementNS(NS, 'ellipse');
-      s.setAttribute('cx', x); s.setAttribute('cy', splashY); s.setAttribute('rx', 12); s.setAttribute('ry', 3.5);
-      s.setAttribute('fill', 'none'); s.setAttribute('stroke', '#0B0B0F'); s.setAttribute('stroke-width', '2.5');
-      s.setAttribute('class', 'splash');
-      g.appendChild(s);
-      setTimeout(() => s.remove(), 520);
-    }, fall > 30 ? 600 : 420);
-  }
-  function syncDrips(host, want, every, g, cx, y, size, fall, splashY) {
-    if (!want && host._timer) { clearInterval(host._timer); host._timer = 0; host._every = 0; }
-    if (want && Math.abs(every - host._every) > 0.02) {
-      clearInterval(host._timer);
-      host._every = every;
-      host._timer = setInterval(() => spawnDrip(g, cx, y, size, fall, splashY), every * 1000);
-    }
-  }
-  const reduceMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+// The short line shown next to the host, so the animation is never the only signal.
+// The words themselves are in i18n.js (English, German, Dutch).
+function lineKey(state) {
+  if (state === 'thinking') return 'crewThinking';
+  if (state === 'happy') return 'crewReady';
+  return null;
+}
 
-  const CREW_CSS = `
-:host{display:inline-block;width:280px;position:relative;line-height:0}
-.wrap{position:relative}
-svg{display:block;width:100%;height:auto;overflow:visible}
-.bubble{position:absolute;left:50%;top:-6%;transform:translate(-50%,0);opacity:0;pointer-events:none;white-space:nowrap;line-height:1.2;
-  font-weight:700;font-size:var(--lb-bubble-size,15px);color:#0B0B0F;background:#fff;border:2.5px solid #0B0B0F;border-radius:999px;padding:.35em .85em;box-shadow:0 3px 0 #0B0B0F;z-index:2}
-.bob{transform-box:view-box;transform-origin:140px 216px;animation:bob 3.4s ease-in-out infinite}
-.hop{transform-box:view-box;transform-origin:140px 222px}
-.shade{transform-box:fill-box;transform-origin:center}
-.wv{animation:wv 5s linear infinite}.wv2{animation:wv2 7s linear infinite}
-.shade{fill:var(--lb-shade,#C9CCD2)}
-.lvl{transition:transform .25s linear}
-.bubbles{display:none}.making .bubbles{display:inline}
-.bubbles circle{animation:rise 2.6s ease-in infinite}
-.drip{animation:fall .42s cubic-bezier(.5,0,1,1) forwards}
-.splash{transform-box:fill-box;transform-origin:center;animation:splash .5s ease-out forwards}
-.eye{transform-box:fill-box;transform-origin:center;animation:blink 4.8s infinite;animation-delay:var(--bd,0s)}
-.eyes{transition:transform .3s}
-.mouth-o{opacity:0}
-.talking .mouth-o{animation:ta var(--talk,1.1s) steps(1,end) infinite}
-.talking .mouth-c{animation:tb var(--talk,1.1s) steps(1,end) infinite}
-.talking .bob{animation:nod calc(var(--talk,1.1s) * 2) ease-in-out infinite}
-.making .eyes{transform:translateY(-3px)}
-.hello .hop{animation:hop .9s cubic-bezier(.3,.7,.4,1)}
-.hello .shade{animation:sh .9s ease-in-out}
-.hello .bubble{animation:bub 1.7s ease-out forwards}
-/* Pip */
-.tassel{transform-box:view-box;transform-origin:168px 42px;animation:swing 2.6s ease-in-out infinite}
-.making .tassel{animation-duration:.9s}
-.cap{transform-box:view-box;transform-origin:140px 44px}
-.hello .cap{animation:cap .9s cubic-bezier(.3,.7,.4,1)}
-/* Tide */
-.hand{transform-box:view-box;transform-origin:233px 205px;animation:tick 12s steps(12,end) infinite}
-.making .hand{animation:none}
-.hello .hand{animation:spin .9s ease-in-out}
-.who-tide .eyes{animation:peek 6s ease-in-out infinite}
-.making .who-tide .eyes{animation:peek 2.4s ease-in-out infinite}
-.watch{transform-box:fill-box;transform-origin:center}
-.hello .watch{animation:pop .6s ease-out}
-/* Flo */
-.ck{stroke-dasharray:1 1;stroke-dashoffset:0}
-.ck1{animation:ck1 5s ease-in-out infinite}.ck2{animation:ck2 5s ease-in-out infinite}
-.making .ck{animation:none}
-.hello .ck1{animation:ckq .6s ease-out}.hello .ck2{animation:ckq .6s .25s ease-out backwards}
-.board{transform-box:fill-box;transform-origin:50% 100%}
-.hello .board{animation:wag .9s ease-in-out}
-/* Brook */
-.key{transform-box:view-box;transform-origin:225px 197px;animation:keysway 3s ease-in-out infinite}
-.making .key{animation:jiggle .34s ease-in-out infinite}
-.hello .key{animation:flip .9s ease-in-out}
-.brow{transform-box:fill-box;transform-origin:center;animation:brow 4.2s ease-in-out infinite}
-/* Rain */
-.scarf-end{transform-box:view-box;transform-origin:173px 197px;animation:sway 3.2s ease-in-out infinite}
-.hello .scarf-end{animation:sway .3s ease-in-out 3}
-.leaf{transform-box:view-box;transform-origin:46px 199px;animation:leaf 4s ease-in-out infinite}
-.hello .leaf{animation:leafpop .9s ease-in-out}
-.paused *{animation-play-state:paused!important}
-@keyframes bob{50%{transform:translateY(-4px)}}
-@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:.95}80%{opacity:.95}100%{transform:translateY(var(--d));opacity:0}}
-@keyframes fall{to{transform:translateY(var(--fall,40px))}}
-@keyframes splash{from{transform:scale(.3);opacity:1}to{transform:scale(1.7);opacity:0}}
-@keyframes nod{0%,100%{transform:none}25%{transform:translateY(-3px) rotate(-1.2deg)}75%{transform:translateY(-1px) rotate(1deg)}}
-@keyframes wv{to{transform:translateX(-70px)}}
-@keyframes wv2{from{transform:translateX(-70px)}to{transform:translateX(0)}}
-@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-@keyframes ta{0%{opacity:1}18%{opacity:0}30%{opacity:1}52%{opacity:0}64%{opacity:1}82%{opacity:0}100%{opacity:0}}
-@keyframes tb{0%{opacity:0}18%{opacity:1}30%{opacity:0}52%{opacity:1}64%{opacity:0}82%{opacity:1}100%{opacity:1}}
-@keyframes hop{0%{transform:none}15%{transform:translateY(2px) scale(1.06,.92)}45%{transform:translateY(-24px) scale(.96,1.05)}72%{transform:translateY(0) scale(1.05,.94)}86%{transform:scale(.99,1.02)}100%{transform:none}}
-@keyframes sh{45%{transform:scale(.7);opacity:.6}}
-@keyframes bub{0%{opacity:0;transform:translate(-50%,8px) scale(.6)}14%{opacity:1;transform:translate(-50%,0) scale(1.06)}24%{transform:translate(-50%,0) scale(1)}80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-4px) scale(.96)}}
-@keyframes swing{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(11deg)}}
-@keyframes cap{0%,10%{transform:none}45%{transform:translateY(-22px) rotate(-14deg)}70%{transform:translateY(-3px) rotate(4deg)}100%{transform:none}}
-@keyframes tick{to{transform:rotate(360deg)}}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes peek{0%,72%,100%{transform:translate(0,0)}78%,92%{transform:translate(3px,2.5px)}}
-@keyframes pop{40%{transform:scale(1.18)}}
-@keyframes ck1{0%,8%{stroke-dashoffset:1}22%,88%{stroke-dashoffset:0}100%{stroke-dashoffset:1}}
-@keyframes ck2{0%,38%{stroke-dashoffset:1}52%,88%{stroke-dashoffset:0}100%{stroke-dashoffset:1}}
-@keyframes ckq{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@keyframes wag{30%{transform:rotate(-8deg)}60%{transform:rotate(5deg)}}
-@keyframes keysway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(9deg)}}
-@keyframes jiggle{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
-@keyframes flip{to{transform:rotate(360deg)}}
-@keyframes brow{0%,78%,100%{transform:translateY(0)}84%{transform:translateY(-4px)}}
-@keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(7deg)}}
-@keyframes leaf{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(6deg)}}
-@keyframes leafpop{40%{transform:scale(1.25) rotate(-8deg)}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.hello .bubble{opacity:1;transform:translate(-50%,0)}}
-`;
+// ---- the water on the waiting screen ---------------------------------------------------
+// While an episode is made, water rises behind the thinking host: 0 is empty, 1 is full.
+// It follows the real progress. The job reports the stage it is in and a progress number
+// (server/jobs.js, server/pipeline/episode.js and n8n workflow B use these names and numbers):
+//   - when a stage really finishes, the water jumps up to the reported progress
+//   - inside a stage it creeps toward the next stage (1.2 % of the gap every 250 ms) and stops
+//     0.02 below it, so it never runs ahead of the real work (after the last stage: below 0.97)
+//   - when the episode is ready, it is full
+// Each stage, with the progress reported when it starts:
+const FILL_STAGES = [['start', 0.04], ['planning', 0.12], ['reading', 0.3], ['writing', 0.5], ['checking', 0.72], ['recording', 0.84]];
+const FILL_TICK_MS = 250;
 
-  class LbCrew extends HTMLElement {
-    static get observedAttributes() { return ['who', 'mode', 'progress', 'tempo', 'level', 'drip-every']; }
-    constructor() { super(); this.attachShadow({ mode: 'open' }); this._who = ''; this._helloTimer = 0; this._timer = 0; this._every = 0; }
-    connectedCallback() { if (!this._svg) this._render(); else this._sync(); }
-    disconnectedCallback() { clearInterval(this._timer); this._timer = 0; this._every = 0; }
-    attributeChangedCallback(name) {
-      if (!this._svg) return;
-      if (name === 'who' && this.getAttribute('who') !== this._who) this._render(); else this._sync();
-    }
-    get character() { return CREW[this._who]; }
-    _render() {
-      const who = CREW[this.getAttribute('who')] ? this.getAttribute('who') : 'pip';
-      this._who = who;
-      this.shadowRoot.innerHTML = `<style>${CREW_CSS}</style><div class="wrap" part="wrap"><div class="bubble" part="bubble"></div>${SVG[who]}</div>`;
-      this._wrap = this.shadowRoot.querySelector('.wrap');
-      this._svg = this.shadowRoot.querySelector('svg');
-      this._bubble = this.shadowRoot.querySelector('.bubble');
-      this._lvl = this._svg.querySelector('.lvl');
-      this._drips = this._svg.querySelector('.drips');
-      clearInterval(this._timer); this._timer = 0; this._every = 0;
-      this._svg.style.setProperty('--bd', (-Math.random() * 4.8).toFixed(2) + 's');
-      this.setAttribute('role', 'img');
-      this.setAttribute('aria-label', CREW[who].name);
-      this._sync();
-    }
-    _sync() {
-      let mode = this.getAttribute('mode') || 'idle';
-      if (mode === 'hello') { mode = 'idle'; this.hello(); }
-      const tempo = parseFloat(this.getAttribute('tempo')) || CREW[this._who].tempo;
-      this._svg.style.setProperty('--talk', (1.15 / tempo).toFixed(3) + 's');
-      const w = this._wrap;
-      w.classList.toggle('making', mode === 'making');
-      w.classList.toggle('talking', mode === 'talking');
-      w.classList.toggle('paused', mode === 'paused');
-      const making = mode === 'making';
-      const lv = this.getAttribute('level');
-      this._lvl.style.transform = lv === null ? '' : `translateY(${crewSurfaceY(parseFloat(lv)).toFixed(2)}px)`;
-      const every = Math.max(0.18, parseFloat(this.getAttribute('drip-every')) || 0);
-      syncDrips(this, mode === 'talking' && every > 0.18 - 1e-9 && this.hasAttribute('drip-every') && !reduceMQ.matches, every, this._drips, 140, 221, 8, 12, 233);
-      const p = clamp(parseFloat(this.getAttribute('progress')));
-      const q = (s) => this._svg.querySelector(s);
-      if (this._who === 'tide') {
-        const h = q('.hand-p');
-        if (making) h.setAttribute('transform', `rotate(${(p * 360).toFixed(1)} 233 205)`); else h.removeAttribute('transform');
-      }
-      if (this._who === 'flo') {
-        const a = q('.ck1'), b = q('.ck2');
-        if (making) {
-          a.style.strokeDashoffset = (1 - clamp((p - 0.3) / 0.15)).toFixed(3);
-          b.style.strokeDashoffset = (1 - clamp((p - 0.8) / 0.15)).toFixed(3);
-        } else { a.style.strokeDashoffset = ''; b.style.strokeDashoffset = ''; }
-      }
-      if (this._who === 'rain') {
-        const l = q('.leaf-p');
-        if (making) l.setAttribute('transform', `translate(46 199) scale(${(0.35 + 0.65 * p).toFixed(3)}) translate(-46 -199)`);
-        else l.removeAttribute('transform');
-      }
-    }
-    hello(text) {
-      if (!this._svg) this._render();
-      this._bubble.textContent = text || this.getAttribute('hello-text') || `Hi, I'm ${CREW[this._who].name}!`;
-      this._wrap.classList.remove('hello');
-      void this._wrap.offsetWidth;
-      this._wrap.classList.add('hello');
-      clearTimeout(this._helloTimer);
-      this._helloTimer = setTimeout(() => this._wrap.classList.remove('hello'), 1750);
-    }
+// stage  the index in FILL_STAGES of the stage the job is in
+// real   the highest progress the job has reported (0 until it reports one)
+// shown  the level on screen
+function fillStart() {
+  return { stage: 0, real: 0, shown: 0 };
+}
+
+// The job reported a stage (by name) and, if it sent one, a progress number.
+// Neither ever goes back; an unknown stage name changes nothing.
+function fillReport(fill, stage, progress) {
+  const i = FILL_STAGES.findIndex(s => s[0] === stage);
+  const real = typeof progress === 'number' && progress > fill.real ? Math.min(1, progress) : fill.real;
+  return { ...fill, stage: Math.max(fill.stage, i), real };
+}
+
+// One step, every FILL_TICK_MS: jump up to the real progress, then creep toward the cap.
+function fillTick(fill) {
+  const next = fill.stage + 1 < FILL_STAGES.length ? FILL_STAGES[fill.stage + 1][1] : 0.97;
+  const cap = Math.max(fill.real, next - 0.02);
+  const shown = Math.max(fill.shown, fill.real);
+  return { ...fill, shown: shown + (cap - shown) * 0.012 };
+}
+
+// The episode is ready: every stage is done and the water is full.
+function fillDone(fill) {
+  return { ...fill, stage: FILL_STAGES.length, real: 1, shown: 1 };
+}
+
+return { CLIP_MS, CREW_DIR, FILL_STAGES, FILL_TICK_MS, HOSTS, STATES, crewAsset, crewFiles, crewStart, crewStep, crewView, fillDone, fillReport, fillStart, fillTick, hostId, lineKey, motionAllowed, msToBoundary, pickFormat, prefetchPlan, wantedState };
+})();
+/* crew.js · Liquid Briefing
+   Iris's 3D hosts as short clips (the files are in web/public/crew/v1/). Adds one HTML tag:
+     <lb-host who="pip"></lb-host>           a still picture of Pip
+     <lb-host who="pip" animate></lb-host>   Pip moves: idle, talking, thinking or happy
+   Tell an animated host what happens, and it picks its clip with CrewState (crew-state.js):
+     host.send('generate')   host.send('ready')   host.send('play')   host.send('pause') ...
+   Every state change fires a 'crewstate' event, so the page can show a line of text.
+   host.hello('Hi!') shows a short speech bubble.
+   Crew.prefetch(host, moment) fetches the clips one host will need next.
+   The pictures are decoration (aria-hidden): the words on the page carry the meaning.
+   How it works, and the test hook window.__crew: docs/crew-animations.md */
+const Crew = (() => {
+  const S = CrewState;
+  const BASE = "../public/crew/v1/"; // filled in by the build: where web/public/crew/v1/ is, seen from the page
+
+  // No motion when the listener asked for less motion or to save data: stills only.
+  const reduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const saveData = !!(navigator.connection && navigator.connection.saveData);
+  let motion = S.motionAllowed({ reducedMotion: !!(reduceMQ && reduceMQ.matches), saveData });
+  // WebM for Chrome, Firefox and Edge; animated WebP for Safari (see pickFormat).
+  const probe = document.createElement('video');
+  const format = S.pickFormat({
+    userAgent: navigator.userAgent,
+    maxTouchPoints: navigator.maxTouchPoints || 0,
+    canPlayVp9: !!(probe.canPlayType && probe.canPlayType('video/webm; codecs="vp9"')),
+  });
+
+  const hosts = new Set(); // every <lb-host> on the page
+  const pin = { state: null, host: null }; // only the test hook at the bottom sets these
+  // A host keeps a clip only while it can be seen: on a hidden screen, or scrolled away, its
+  // <video> elements are removed. So at most one host per screen holds clips (two at most).
+  const seen = window.IntersectionObserver
+    ? new IntersectionObserver(list => { for (const e of list) e.target._seen(e.isIntersecting); })
+    : null;
+
+  function picture(cls) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.decoding = 'async';
+    img.draggable = false;
+    img.className = cls;
+    return img;
   }
 
-  /* Dewey: level follows volume, so half the water is always half the time */
-  const TIP = 14, CY = 142, R = 67, BOT = CY + R;
-  const TY = CY - R * R / (CY - TIP);
-  const HW = Math.sqrt(R * R - (R * R / (CY - TIP)) ** 2);
-  const halfW = (y) => (y < TIP || y > BOT) ? 0 : (y < TY ? HW * (y - TIP) / (TY - TIP) : Math.sqrt(Math.max(0, R * R - (y - CY) ** 2)));
-  const YS = [], CUM = [];
-  let acc = 0;
-  for (let y = BOT; y >= TIP; y -= 0.5) { acc += halfW(y); YS.push(y); CUM.push(acc); }
-  const TOTAL = acc;
-  function surfaceY(frac) {
-    const fr = clamp(frac), target = fr * TOTAL;
-    let lo = 0, hi = CUM.length - 1;
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (CUM[mid] < target) lo = mid + 1; else hi = mid; }
-    return YS[lo] + 6 * (1 - fr) - 6 * fr;
-  }
-  const DEWEY_CSS = `.shade{fill:var(--lb-shade,#C9CCD2)}
+  class LbHost extends HTMLElement {
+    static get observedAttributes() { return ['who', 'animate']; }
 
-:host{display:inline-block;width:240px;line-height:0}
-svg{display:block;width:100%;height:auto;overflow:visible}
-.m,.lupe,.eyes-closed,.bubbles,.sound{display:none}
-.lvl{transition:transform .25s linear}
-.bob{animation:bob 3.4s ease-in-out infinite}
-.wvf{animation:wave 2.6s linear infinite}.wvb{animation:waveb 4.2s linear infinite}
-.eye{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
-.bubbles circle{animation:rise 2.6s ease-in infinite}
-.idle .m-smile,.done .m-smile,.playing .m-smile,.paused .m-smile{display:inline}
-.making .m-o,.making .bubbles{display:inline}
-.making .eyes-open{animation:glance 3.8s ease-in-out infinite}
-.checking .lupe{display:inline}
-.playing .sound{display:inline}
-.sound path{animation:sound 1.2s ease-in-out infinite}.sound path+path{animation-delay:.3s}
-.playing .bob{animation:nod 1.6s ease-in-out infinite;transform-box:view-box;transform-origin:120px 209px}
-.paused .eyes-open{display:none}.paused .eyes-closed{display:inline}
-.paused .wvf,.paused .wvb,.paused .bob{animation-play-state:paused}
-.done .bob{animation:joy .7s ease-in-out 2;transform-box:view-box;transform-origin:120px 209px}
-.drip{animation:fall .62s cubic-bezier(.5,0,1,1) forwards}
-.splash{transform-box:fill-box;transform-origin:center;animation:splash .5s ease-out forwards}
-@keyframes bob{50%{transform:translateY(-5px)}}
-@keyframes nod{0%,100%{transform:none}50%{transform:translateY(-2px) rotate(-1.5deg)}}
-@keyframes joy{40%{transform:translateY(-10px) scale(.97,1.04)}80%{transform:translateY(0) scale(1.03,.97)}}
-@keyframes wave{to{transform:translateX(-80px)}}
-@keyframes waveb{from{transform:translateX(-80px)}to{transform:translateX(0)}}
-@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
-@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:.95}80%{opacity:.95}100%{transform:translateY(var(--d));opacity:0}}
-@keyframes glance{0%,45%{transform:translate(-2px,-3px)}55%,90%{transform:translate(3px,-4px)}100%{transform:translate(-2px,-3px)}}
-@keyframes sound{0%,100%{opacity:.2}50%{opacity:1}}
-@keyframes fall{to{transform:translateY(var(--fall,40px))}}
-@keyframes splash{from{transform:scale(.3);opacity:1}to{transform:scale(1.7);opacity:0}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-`;
-  class LbDewey extends HTMLElement {
-    static get observedAttributes() { return ['level', 'mode', 'checking', 'drip-every']; }
-    constructor() { super(); this.attachShadow({ mode: 'open' }); this._timer = 0; this._every = 0; }
     connectedCallback() {
-      if (!this._svg) {
-        this.shadowRoot.innerHTML = `<style>${DEWEY_CSS}</style>${SVG.dewey}`;
-        this._svg = this.shadowRoot.querySelector('svg');
-        this._lvl = this._svg.querySelector('.lvl');
-        this._lvl.removeAttribute('transform');
-        this._drips = this._svg.querySelector('.drips');
-        this.setAttribute('role', 'img');
-        this.setAttribute('aria-label', 'Dewey');
-      }
-      this._sync();
+      if (!this._still) this._build();
+      hosts.add(this);
+      if (seen) seen.observe(this); else this._visible = true;
+      this._render();
     }
-    disconnectedCallback() { clearInterval(this._timer); this._timer = 0; this._every = 0; }
-    attributeChangedCallback() { if (this._svg) this._sync(); }
-    _sync() {
-      const mode = this.getAttribute('mode') || 'idle';
-      const cls = 'dewey ' + mode + (this.hasAttribute('checking') && mode === 'making' ? ' checking' : '');
-      if (this._svg.getAttribute('class') !== cls) this._svg.setAttribute('class', cls);
-      const lv = this.hasAttribute('level') ? parseFloat(this.getAttribute('level')) : 0.3;
-      this._lvl.style.transform = `translateY(${surfaceY(lv).toFixed(2)}px)`;
-      const every = Math.max(0.18, parseFloat(this.getAttribute('drip-every')) || 1.5);
-      syncDrips(this, mode === 'playing' && !reduceMQ.matches, every, this._drips, 120, 214, 9, 40, 256);
+
+    disconnectedCallback() {
+      hosts.delete(this);
+      if (seen) seen.unobserve(this);
+      this._visible = false;
+      clearTimeout(this._waitT); clearTimeout(this._happyT); clearTimeout(this._sayT);
+      this._drop();
+    }
+
+    attributeChangedCallback(name, before, after) {
+      if (!this._still || before === after) return;
+      if (name === 'who') { // a different host starts fresh
+        this._model = S.crewStep(this._model, 'reset');
+        this._drop();
+        this._changed();
+      }
+      this._render();
+    }
+
+    _build() {
+      this.setAttribute('aria-hidden', 'true');
+      this._model = S.crewStart({ motion });
+      this._still = picture('lbh-still on'); // the poster: shown while a clip loads, or alone
+      this._still.loading = 'lazy';
+      this.append(this._still);
+      this._layers = []; // clip layers: the one on screen, and the next one while it loads
+      this._cur = null;
+      this._token = 0;
+      this._visible = false;
+    }
+
+    // The host and state on screen. The test hook can pin both, for animated hosts only.
+    get who() { return S.hostId(pin.host && this.hasAttribute('animate') ? pin.host : this.getAttribute('who')); }
+    get state() { return pin.state && this.hasAttribute('animate') ? pin.state : (this._model ? this._model.state : 'idle'); }
+
+    // Tell the host what happened: 'play', 'pause', 'generate', 'ready', ... (see crew-state.js)
+    send(event) {
+      if (!this._still) this._build();
+      const before = this._model.state;
+      this._model = S.crewStep(this._model, event);
+      this._apply(before);
+    }
+
+    _apply(before) {
+      clearTimeout(this._waitT);
+      if (this._model.next) {
+        // This change waits for the end of the loop on screen. With no clip running, it happens now.
+        if (!this._running()) this._model = S.crewStep(this._model, 'boundary');
+        else this._waitT = setTimeout(() => this.send('boundary'), S.msToBoundary(this._elapsed(), this._clipMs()));
+      }
+      if (this._model.state !== before) this._changed();
+      this._render();
+    }
+
+    _setMotion(on) {
+      const before = this._model.state;
+      this._model = { ...this._model, motion: on };
+      this._apply(before);
+    }
+
+    _running() {
+      const c = this._cur;
+      return !!c && motion && this.hasAttribute('animate') && this._visible && !(c.video && c.el.paused);
+    }
+    _elapsed() { return this._cur.video ? this._cur.el.currentTime * 1000 : performance.now() - this._shownAt; }
+    _clipMs() { const d = this._cur.video ? this._cur.el.duration : NaN; return Number.isFinite(d) ? d * 1000 : S.CLIP_MS; }
+
+    // The state changed: tell the page (for the line of text) and look after happy.
+    _changed() {
+      clearTimeout(this._happyT);
+      // happy plays once: the clip's 'ended' finishes it. This timer is the safety net
+      // (it starts again when the clip really starts playing).
+      if (this._model.state === 'happy' && !pin.state) this._happyTimer(S.CLIP_MS);
+      this.dispatchEvent(new CustomEvent('crewstate', { bubbles: true, detail: { who: this.who, state: this.state } }));
+    }
+
+    _happyTimer(ms) {
+      clearTimeout(this._happyT);
+      this._happyT = setTimeout(() => this.send('clip-end'), ms);
+    }
+
+    // Make the screen match the state: the still picture, or a clip on top of it.
+    _render() {
+      if (!this._still) return;
+      const animate = motion && this.hasAttribute('animate');
+      const view = S.crewView(this.who, this.state, { base: BASE, format, motion: animate, visible: this._visible });
+      if (this._still.getAttribute('src') !== view.still) this._still.src = view.still;
+      // No clip: stills only, or the host is out of sight. Then its <video> elements are removed,
+      // not just paused, so a hidden screen holds no clip and fetches nothing.
+      if (!view.clip) { this._drop(); return; }
+      const loop = view.loop || !!pin.state;
+      if (this._cur && this._cur.src === view.clip) {
+        this._token++; // forget a clip that was still loading: this one is right
+        if (this._cur.video) { this._cur.el.loop = loop; this._play(this._cur); }
+        return;
+      }
+      this._load(view.clip, loop, view.still);
+    }
+
+    // Load a clip into a hidden layer and show it only once it can play: until then the
+    // old frame stays on screen, so there is no flash between two states.
+    _load(src, loop, poster) {
+      const token = ++this._token;
+      let layer = this._layers.find(l => l !== this._cur && l.src === src);
+      if (!layer) {
+        layer = this._layers.find(l => l !== this._cur) || this._newLayer();
+        layer.src = src;
+        layer.ready = false;
+        if (layer.video) layer.el.poster = poster;
+        layer.el.src = src;
+      }
+      if (layer.video) {
+        layer.el.loop = loop;
+        if (layer.ready) layer.el.currentTime = 0; // every clip starts on the calm pose
+      }
+      layer.onready = () => { if (token === this._token) this._swap(layer); };
+      if (layer.ready) layer.onready();
+    }
+
+    _newLayer() {
+      const video = format === 'webm';
+      const el = video ? document.createElement('video') : picture('');
+      const layer = { el, video, src: '', ready: false, onready: null };
+      el.className = 'lbh-clip';
+      if (video) {
+        // muted and playsinline: phones only autoplay video that is silent and stays in the page
+        el.muted = true;
+        el.defaultMuted = true;
+        el.playsInline = true;
+        el.preload = 'auto';
+        el.disablePictureInPicture = true;
+        el.setAttribute('muted', '');
+        el.setAttribute('playsinline', '');
+        el.setAttribute('disableremoteplayback', '');
+        el.addEventListener('canplay', () => this._ready(layer));
+        el.addEventListener('playing', () => {
+          if (layer === this._cur && this._model.state === 'happy' && !pin.state) this._happyTimer(S.CLIP_MS + 250);
+        });
+        el.addEventListener('ended', () => { if (layer === this._cur) this.send('clip-end'); });
+      } else {
+        // decode first, so the first frame is ready when the layer appears
+        el.addEventListener('load', () => {
+          const done = () => this._ready(layer);
+          if (el.decode) el.decode().then(done, done); else done();
+        });
+      }
+      el.addEventListener('error', () => { layer.src = ''; layer.ready = false; layer.onready = null; }); // keep what is on screen
+      this.append(el);
+      this._layers.push(layer);
+      return layer;
+    }
+
+    _ready(layer) {
+      layer.ready = true;
+      const show = layer.onready;
+      layer.onready = null;
+      if (show) show();
+    }
+
+    _swap(layer) {
+      const old = this._cur;
+      this._cur = layer;
+      this._shownAt = performance.now();
+      layer.el.classList.add('on');
+      this._still.classList.remove('on');
+      if (layer.video) this._play(layer);
+      else if (this._model.state === 'happy' && !pin.state) this._happyTimer(S.CLIP_MS); // a WebP cannot say when it ends
+      if (old && old !== layer) {
+        old.el.classList.remove('on');
+        if (old.video) old.el.pause();
+      }
+    }
+
+    _play(layer) {
+      if (!this._visible) return;
+      const p = layer.el.play();
+      if (p && p.catch) p.catch(() => {}); // autoplay blocked: the first frame stays, like a still
+    }
+
+    // Remove the clips (stills only now, a different host, or out of sight). The still shows again.
+    _drop() {
+      this._token++;
+      for (const l of this._layers) {
+        l.onready = null;
+        if (l.video) { l.el.pause(); l.el.removeAttribute('src'); l.el.load(); } // frees the decoder
+        l.el.remove();
+      }
+      this._layers = [];
+      this._cur = null;
+      this._still.classList.add('on');
+    }
+
+    // The IntersectionObserver says whether the host can be seen. Out of sight (a hidden screen,
+    // or scrolled away) its clips are removed; back in sight the clip loads again over the poster
+    // (the same first frame), from the browser's cache.
+    _seen(visible) {
+      if (visible === this._visible) return;
+      this._visible = visible;
+      this._render();
+    }
+
+    // A short speech bubble ("Hi, I'm Pip!"). Decoration, like the picture.
+    hello(text) {
+      if (!this._say) {
+        this._say = document.createElement('span');
+        this._say.className = 'lbh-say';
+        this.append(this._say);
+      }
+      this._say.textContent = text;
+      this._say.classList.remove('show');
+      void this._say.offsetWidth; // restart the CSS animation
+      this._say.classList.add('show');
+      clearTimeout(this._sayT);
+      this._sayT = setTimeout(() => this._say.classList.remove('show'), 1800);
+    }
+
+    _info() {
+      const c = this._cur;
+      return {
+        who: this.who, state: this.state, next: this._model ? this._model.next : null,
+        animate: this.hasAttribute('animate'), visible: !!this._visible, format, motion,
+        still: this._still ? this._still.getAttribute('src') : null,
+        clip: c ? c.src : null, playing: !!(c && c.video && !c.el.paused), loop: !!(c && c.video && c.el.loop),
+        layers: this._layers ? this._layers.length : 0,
+      };
+    }
+  }
+  if (!customElements.get('lb-host')) customElements.define('lb-host', LbHost);
+
+  // The listener can switch reduced motion on while the page is open.
+  if (reduceMQ && reduceMQ.addEventListener) {
+    reduceMQ.addEventListener('change', () => {
+      motion = S.motionAllowed({ reducedMotion: reduceMQ.matches, saveData });
+      for (const h of hosts) h._setMotion(motion);
+    });
+  }
+
+  // Fetch the clips that will be needed next, for this one host only (see prefetchPlan).
+  // The browser keeps them, so the clip starts at once when its moment comes.
+  const fetched = new Set();
+  function prefetch(host, moment) {
+    for (const url of S.prefetchPlan(S.hostId(host), moment, { base: BASE, format, motion })) {
+      if (fetched.has(url)) continue;
+      fetched.add(url);
+      fetch(url).then(r => (r.ok ? r.blob() : null)).catch(() => fetched.delete(url));
     }
   }
 
-  customElements.define('lb-crew', LbCrew);
-  customElements.define('lb-dewey', LbDewey);
-  window.LiquidCrew = { CREW, surfaceY };
+  // ---- test hook: force a state without making an episode (screenshots, headless checks) ----
+  // Only on this computer (localhost), or when the address has ?crew=... or ?host=...
+  //   ?crew=talking&host=pip   every animated host shows Pip talking
+  //   window.__crew.setState('thinking')  .setHost('tide')  .send('ready')  .info()
+  // It changes only the pictures. It calls no service and costs nothing.
+  const query = new URLSearchParams(location.search);
+  if (query.has('crew') || query.has('host') || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+    const refresh = () => { for (const h of hosts) if (h.hasAttribute('animate')) { h._render(); h._changed(); } };
+    window.__crew = {
+      format,
+      get motion() { return motion; },
+      setState(state) { pin.state = S.STATES.includes(state) ? state : null; refresh(); },
+      setHost(id) { pin.host = S.HOSTS.includes(id) ? id : null; refresh(); },
+      send(event) { for (const h of hosts) if (h.hasAttribute('animate')) h.send(event); },
+      info() { return [...hosts].map(h => h._info()); },
+    };
+    if (query.has('host')) window.__crew.setHost(query.get('host'));
+    if (query.has('crew')) window.__crew.setState(query.get('crew'));
+  }
+
+  return { prefetch, format, get motion() { return motion; } };
 })();
 
 {
@@ -836,10 +1116,13 @@ const STR = {
     usualLen: 'How long is your usual morning?', lenHint: 'You can change it before every briefing.', meetHost: 'Meet your host',
     yourHost: 'Your host', startWith: 'Start my first briefing with {h}', otherHosts: 'Not quite you? Meet the other hosts', saving: 'Saving…', couldNotSave: 'Could not save: {e}',
     whoListens: "Who's listening today?", sameFacts: 'Same facts, different character.', hiName: 'Hi {n}! ',
-    wantKnow: 'What do you want to know today?', qHint: 'Optional. {h} answers this first.', qPh: "e.g. What's going on with energy prices? Ten minutes is fine.",
+    wantKnow: 'What do you want to know today?', qHint: 'Name a topic. {h} answers that, in your language.', qPh: "e.g. What happened with SpaceX last week?",
+    keyReady: 'This briefing reads the news and uses your API keys. It spends a little credit.',
+    keyMissing: 'The server cannot see your API keys, so a new briefing is blocked. Save .env, then in the terminal press Ctrl+C and run npm start again.',
     howLong: 'How long today?', briefLang: 'Language today', startBrief: 'Start briefing with {h}',
     making: 'MAKING', ready: 'READY', isMaking: '{h} is making your briefing',
-    stages: ['Reading your profile', "Picking today's stories", 'Reading the articles, pulling out facts', 'Writing the script', 'Fact-checking every sentence', 'Recording the audio'],
+    crewThinking: 'Thinking it through…', crewReady: 'Your briefing is ready',
+    stages: ['Reading your profile', 'Looking up the topic', 'Reading what we found', 'Writing the answer', 'Checking the numbers', 'Recording the audio'],
     tooLong: 'This took longer than twelve minutes. Please try again.', noStart: 'Could not start ({s}). Please try again in a moment.', noJob: 'No job id returned.', wfError: 'Something went wrong while making the briefing.',
     hostFor: '{h} for {n}', you: 'you', meta: '{s} {st} · {m} minutes asked · every fact sourced', story1: 'story', storyN: 'stories',
     nowPlaying: 'Now playing', partOf: 'Part {i} of {n}', transcript: 'Transcript', lines: '· {n} lines', txHint: 'Tap a line to jump there. Every fact links to the article it comes from.',
@@ -885,10 +1168,13 @@ const STR = {
     usualLen: 'Wie lang ist dein Morgen meistens?', lenHint: 'Du kannst es vor jedem Briefing ändern.', meetHost: 'Lerne deinen Host kennen',
     yourHost: 'Dein Host', startWith: 'Erstes Briefing mit {h} starten', otherHosts: 'Passt nicht ganz? Lerne die anderen Hosts kennen', saving: 'Speichere…', couldNotSave: 'Speichern fehlgeschlagen: {e}',
     whoListens: 'Wer hört heute zu?', sameFacts: 'Gleiche Fakten, anderer Charakter.', hiName: 'Hi {n}! ',
-    wantKnow: 'Was willst du heute wissen?', qHint: 'Optional. {h} beantwortet das zuerst.', qPh: 'z. B. Was ist mit den Energiepreisen los? Zehn Minuten sind okay.',
+    wantKnow: 'Was willst du heute wissen?', qHint: 'Nenn ein Thema. {h} beantwortet es, in deiner Sprache.', qPh: 'z. B. Was war letzte Woche bei SpaceX los?',
+    keyReady: 'Dieses Briefing liest Nachrichten und nutzt deine API-Schlüssel. Es kostet ein wenig Guthaben.',
+    keyMissing: 'Der Server sieht deine API-Schlüssel nicht, deshalb ist ein neues Briefing blockiert. Speichere .env, drücke im Terminal Strg+C und starte npm start erneut.',
     howLong: 'Wie lang heute?', briefLang: 'Sprache heute', startBrief: 'Briefing mit {h} starten',
     making: 'ENTSTEHT', ready: 'FERTIG', isMaking: '{h} macht dein Briefing',
-    stages: ['Profil lesen', 'Storys des Tages auswählen', 'Artikel lesen, Fakten herausziehen', 'Skript schreiben', 'Jeden Satz prüfen', 'Audio aufnehmen'],
+    crewThinking: 'Denkt kurz nach…', crewReady: 'Dein Briefing ist fertig',
+    stages: ['Profil lesen', 'Thema nachschlagen', 'Gefundenes lesen', 'Antwort schreiben', 'Zahlen prüfen', 'Audio aufnehmen'],
     tooLong: 'Das hat länger als zwölf Minuten gedauert. Bitte versuch es noch einmal.', noStart: 'Start fehlgeschlagen ({s}). Bitte versuch es gleich noch einmal.', noJob: 'Keine Job-ID erhalten.', wfError: 'Beim Erstellen des Briefings ist etwas schiefgelaufen.',
     hostFor: '{h} für {n}', you: 'dich', meta: '{s} {st} · {m} Minuten gewünscht · jede Zahl belegt', story1: 'Story', storyN: 'Storys',
     nowPlaying: 'Läuft gerade', partOf: 'Teil {i} von {n}', transcript: 'Transkript', lines: '· {n} Zeilen', txHint: 'Tippe auf eine Zeile, um dorthin zu springen. Jeder Fakt verlinkt auf seinen Artikel.',
@@ -934,10 +1220,13 @@ const STR = {
     usualLen: 'Hoe lang is je ochtend meestal?', lenHint: 'Je kunt het voor elke briefing aanpassen.', meetHost: 'Ontmoet je host',
     yourHost: 'Je host', startWith: 'Start mijn eerste briefing met {h}', otherHosts: 'Niet helemaal jij? Ontmoet de andere hosts', saving: 'Opslaan…', couldNotSave: 'Opslaan mislukt: {e}',
     whoListens: 'Wie luistert er vandaag?', sameFacts: 'Dezelfde feiten, een ander karakter.', hiName: 'Hoi {n}! ',
-    wantKnow: 'Wat wil je vandaag weten?', qHint: 'Optioneel. {h} beantwoordt dit eerst.', qPh: 'bijv. Wat is er aan de hand met de energieprijzen? Tien minuten is prima.',
+    wantKnow: 'Wat wil je vandaag weten?', qHint: 'Noem een onderwerp. {h} beantwoordt dat, in jouw taal.', qPh: 'bijv. Wat gebeurde er vorige week bij SpaceX?',
+    keyReady: 'Deze briefing leest het nieuws en gebruikt je API-sleutels. Het kost een beetje tegoed.',
+    keyMissing: 'De server ziet je API-sleutels niet, dus een nieuwe briefing is geblokkeerd. Sla .env op, druk in de terminal op Ctrl+C en start npm start opnieuw.',
     howLong: 'Hoe lang vandaag?', briefLang: 'Taal vandaag', startBrief: 'Start briefing met {h}',
     making: 'BEZIG', ready: 'KLAAR', isMaking: '{h} maakt je briefing',
-    stages: ['Je profiel lezen', 'De verhalen van vandaag kiezen', 'Artikelen lezen, feiten eruit halen', 'Het script schrijven', 'Elke zin controleren', 'De audio opnemen'],
+    crewThinking: 'Even nadenken…', crewReady: 'Je briefing is klaar',
+    stages: ['Je profiel lezen', 'Het onderwerp opzoeken', 'Gevonden stukken lezen', 'Het antwoord schrijven', 'De getallen controleren', 'De audio opnemen'],
     tooLong: 'Dit duurde langer dan twaalf minuten. Probeer het opnieuw.', noStart: 'Starten mislukt ({s}). Probeer het zo opnieuw.', noJob: 'Geen job-id ontvangen.', wfError: 'Er ging iets mis bij het maken van de briefing.',
     hostFor: '{h} voor {n}', you: 'jou', meta: '{s} {st} · {m} minuten gevraagd · elk feit met bron', story1: 'verhaal', storyN: 'verhalen',
     nowPlaying: 'Nu bezig', partOf: 'Deel {i} van {n}', transcript: 'Transcript', lines: '· {n} regels', txHint: 'Tik op een regel om ernaartoe te springen. Elk feit linkt naar het artikel.',
@@ -984,53 +1273,29 @@ function countryName(code, lang) {
   try { return new Intl.DisplayNames([lang || LANG], { type: 'region' }).of(code) || code; } catch (e) { return code; }
 }
 
-function dewey(mood, size) {
-  const h = Math.round(size * 220 / 240), A = '#9ED8FA';
-  const show = m => (m === mood ? 'inline' : 'none');
-  const eyes = mood === 'happy' || mood === 'talking' ? 'inline' : 'none';
-  const u = `dw-${mood}-${size}-`; // per-instance ids: inline SVGs share one document
-  return `<svg class="dewey" width="${size}" height="${h}" viewBox="-20 0 240 220" role="img" aria-label="Dewey ${mood}" xmlns="http://www.w3.org/2000/svg">
-<defs><radialGradient id="${u}body" cx="0.36" cy="0.32" r="0.78"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.38" stop-color="#F8FBFE"/><stop offset="0.74" stop-color="#E4EFF8"/><stop offset="1" stop-color="#C8DCEC"/></radialGradient><linearGradient id="${u}water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2F4FF"/><stop offset="0.45" stop-color="#A9DDFB"/><stop offset="1" stop-color="#5EB5EA"/></linearGradient><linearGradient id="${u}blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DDF2FF"/><stop offset="0.42" stop-color="#9ED8FA"/><stop offset="1" stop-color="#4FA9E3"/></linearGradient><radialGradient id="${u}cheek" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#D2EEFF"/><stop offset="1" stop-color="#8CCDF5"/></radialGradient><filter id="${u}blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter><filter id="${u}shadow" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3.5"/></filter><clipPath id="dc-${mood}-${size}"><path d="M100 14 C78 48 32 92 32 140 C32 178 62 206 100 206 C138 206 168 178 168 140 C168 92 122 48 100 14 Z"/></clipPath></defs>
-<ellipse cx="100" cy="213" rx="52" ry="6" fill="#0E3A57" opacity=".25" filter="url(#${u}shadow)"/>
-<path d="M100 14 C78 48 32 92 32 140 C32 178 62 206 100 206 C138 206 168 178 168 140 C168 92 122 48 100 14 Z" fill="url(#${u}body)"/>
-<g clip-path="url(#dc-${mood}-${size})"><path d="M20 180 Q45 170 70 180 T120 180 T170 180 T220 180 V222 H20 Z" fill="url(#${u}water)"/><path d="M20 182.5 Q45 172.5 70 182.5 T120 182.5 T170 182.5 T220 182.5" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/><path d="M160 118 C166 150 156 182 128 196" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/></g>
-<path d="M100 14 C78 48 32 92 32 140 C32 178 62 206 100 206 C138 206 168 178 168 140 C168 92 122 48 100 14 Z" fill="none" stroke="#0B0B0F" stroke-width="6" stroke-linejoin="round"/><ellipse cx="66" cy="96" rx="9" ry="21" transform="rotate(28 66 96)" fill="#fff" opacity=".95"/><ellipse cx="66" cy="96" rx="15" ry="28" transform="rotate(28 66 96)" fill="#fff" opacity=".55" filter="url(#${u}blur)"/><circle cx="84" cy="62" r="4" fill="#fff"/><circle cx="92" cy="49" r="2.2" fill="#fff" opacity=".9"/>
-<path d="M36 126 C36 58 164 58 164 126" fill="none" stroke="#0B0B0F" stroke-width="8" stroke-linecap="round"/>
-<rect x="20" y="110" width="26" height="42" rx="12" fill="url(#${u}blue)" stroke="#0B0B0F" stroke-width="5"/><rect x="26" y="116" width="5" height="17" rx="2.5" fill="#fff" opacity=".9"/><rect x="154" y="110" width="26" height="42" rx="12" fill="url(#${u}blue)" stroke="#0B0B0F" stroke-width="5"/><rect x="160" y="116" width="5" height="17" rx="2.5" fill="#fff" opacity=".9"/>
-<ellipse cx="66" cy="156" rx="10" ry="6" fill="url(#${u}cheek)"/><ellipse cx="63" cy="154" rx="3" ry="1.6" fill="#fff" opacity=".85"/><ellipse cx="134" cy="156" rx="10" ry="6" fill="url(#${u}cheek)"/><ellipse cx="131" cy="154" rx="3" ry="1.6" fill="#fff" opacity=".85"/>
-<g display="${eyes}"><ellipse cx="80" cy="132" rx="10" ry="14" fill="#0B0B0F"/><ellipse cx="120" cy="132" rx="10" ry="14" fill="#0B0B0F"/><circle cx="84" cy="126" r="4" fill="#fff"/><circle cx="124" cy="126" r="4" fill="#fff"/></g>
-<g display="${show('happy')}"><path d="M88 154 Q100 168 112 154" fill="none" stroke="#0B0B0F" stroke-width="5" stroke-linecap="round"/></g>
-<g display="${show('talking')}"><path d="M87 152 Q100 176 113 152 Z" fill="#0B0B0F" stroke="#0B0B0F" stroke-width="3" stroke-linejoin="round"/><path d="M94 163 Q100 168 106 163" fill="none" stroke="${A}" stroke-width="3" stroke-linecap="round"/><path d="M190 116 Q200 131 190 146" fill="none" stroke="#0B0B0F" stroke-width="5" stroke-linecap="round"/><path d="M202 104 Q218 131 202 158" fill="none" stroke="#0B0B0F" stroke-width="5" stroke-linecap="round"/></g>
-<g display="${show('checking')}"><circle cx="122" cy="132" r="25" fill="${A}" opacity=".4"/><ellipse cx="80" cy="132" rx="10" ry="14" fill="#0B0B0F"/><circle cx="84" cy="126" r="4" fill="#fff"/><ellipse cx="122" cy="132" rx="14" ry="19" fill="#0B0B0F"/><circle cx="127" cy="124" r="5.5" fill="#fff"/><circle cx="122" cy="132" r="25" fill="none" stroke="#0B0B0F" stroke-width="6"/><path d="M140 150 L163 175" stroke="#0B0B0F" stroke-width="10" stroke-linecap="round"/><ellipse cx="98" cy="162" rx="5" ry="6" fill="#0B0B0F"/></g>
-<g display="${show('oops')}"><ellipse cx="80" cy="134" rx="8" ry="10" fill="#0B0B0F"/><ellipse cx="120" cy="134" rx="8" ry="10" fill="#0B0B0F"/><path d="M68 118 L88 111" stroke="#0B0B0F" stroke-width="5" stroke-linecap="round"/><path d="M132 118 L112 111" stroke="#0B0B0F" stroke-width="5" stroke-linecap="round"/><path d="M86 160 q7 -6 14 0 q7 6 14 0" fill="none" stroke="#0B0B0F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M152 84 Q144 96 144 101 A8 8 0 0 0 160 101 Q160 96 152 84 Z" fill="${A}" stroke="#0B0B0F" stroke-width="3.5" stroke-linejoin="round"/></g>
-</svg>`;
-}
-
-$('logoDrop').innerHTML = dewey('happy', 34);
-$('errDewey').innerHTML = dewey('oops', 150);
 
 // ---- Deweys Crew: the five hosts (Character PDF + Voice Guide); words come from STR ----------
 const CREW_BASE = [
-  { id: 'pip', name: 'Pip', tag: 'Before Class', tile: '#9ED8FA', shade: '#C9CCD2', voice: 'Will · 1.05×' },
-  { id: 'tide', name: 'Tide', tag: 'Before Markets', tile: '#0B0B0F', shade: '#2A2B31', dark: true, voice: 'Daniel · 1.1×' },
-  { id: 'flo', name: 'Flo', tag: 'Before the Shift', tile: '#EEF0F3', shade: '#C9CCD2', voice: 'River · 1.0×' },
-  { id: 'brook', name: 'Brook', tag: 'Before Opening', tile: '#F0F9FF', shade: '#C9CCD2', voice: 'George · 0.98×' },
-  { id: 'rain', name: 'Rain', tag: 'Before the School Run', tile: '#1F6FA3', shade: '#16507A', dark: true, voice: 'Matilda · 0.95×' },
+  { id: 'pip', name: 'Pip', tag: 'Before Class', tile: '#9ED8FA', voice: 'Will · 1.05×' },
+  { id: 'tide', name: 'Tide', tag: 'Before Markets', tile: '#0B0B0F', dark: true, voice: 'Daniel · 1.1×' },
+  { id: 'flo', name: 'Flo', tag: 'Before the Shift', tile: '#EEF0F3', voice: 'River · 1.0×' },
+  { id: 'brook', name: 'Brook', tag: 'Before Opening', tile: '#F0F9FF', voice: 'George · 0.98×' },
+  { id: 'rain', name: 'Rain', tag: 'Before the School Run', tile: '#1F6FA3', dark: true, voice: 'Matilda · 0.95×' },
 ];
 const CREW_IDS = CREW_BASE.map(c => c.id);
 const CR = id => { const b = CREW_BASE.find(c => c.id === id) || CREW_BASE[0]; return { ...b, ...tr('crew')[b.id] }; };
 const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ARROW = d => `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0B0B0F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MIN = { short: 3, medium: 5, long: 10 };
 const LEN_IDS = ['short', 'medium', 'long'];
 const TOPIC_IDS = ['macro', 'fx_central_banks', 'stocks', 'ai_tech', 'commodities', 'personal_finance', 'crypto', 'world_politics'];
 const COMPANIES = [['nvidia', 'Nvidia'], ['apple', 'Apple'], ['microsoft', 'Microsoft'], ['tesla', 'Tesla'], ['openai', 'OpenAI'], ['asml', 'ASML'], ['amazon', 'Amazon'], ['bitcoin', 'Bitcoin'], ['gold', 'Gold'], ['oil', 'Oil']];
 
-// 3D host carousel: floating hosts in depth; drag/swipe, arrows, keys, dots; the front host is the pick
-function makeCarousel(root, initial, onPick) {
+// 3D host carousel: hosts in depth; drag/swipe, arrows, keys, dots; the front host is the pick.
+// Only the front host moves (animate: false keeps all of them still, when another host already moves).
+function makeCarousel(root, initial, onPick, { animate = true } = {}) {
   const n = CREW_BASE.length;
-  root.innerHTML = `<div class="carousel" tabindex="0" role="listbox" aria-label="${esc(t('chooseHostAria'))}"><div class="car-track">${CREW_BASE.map((c, i) => `<div class="car-item" data-i="${i}" role="option" aria-label="${esc(c.name)}, ${esc(c.tag)}"><div class="car-float" style="animation-delay:${(-i * 0.7).toFixed(1)}s"><lb-crew who="${c.id}" mode="idle"></lb-crew></div></div>`).join('')}</div>
+  root.innerHTML = `<div class="carousel" tabindex="0" role="listbox" aria-label="${esc(t('chooseHostAria'))}"><div class="car-track">${CREW_BASE.map((c, i) => `<div class="car-item" data-i="${i}" role="option" aria-label="${esc(c.name)}, ${esc(c.tag)}"><lb-host who="${c.id}"></lb-host></div>`).join('')}</div>
     <div class="car-label" aria-live="polite"><b></b><span class="ctag"></span></div>
     <button type="button" class="car-nav prev" aria-label="${esc(t('prevHost'))}">${ARROW('M15 5l-7 7 7 7')}</button><button type="button" class="car-nav next" aria-label="${esc(t('nextHost'))}">${ARROW('M9 5l7 7-7 7')}</button></div>
     <div class="car-dots">${CREW_BASE.map((c, i) => `<button type="button" data-d="${i}" aria-label="${esc(c.name)}"></button>`).join('')}</div>`;
@@ -1051,10 +1316,10 @@ function makeCarousel(root, initial, onPick) {
   function settle(i, greet) {
     idx = ((Math.round(i) % n) + n) % n; layout();
     const c = CREW_BASE[idx];
-    items.forEach((it, k) => { it.classList.toggle('on', k === idx); it.setAttribute('aria-selected', k === idx); });
+    items.forEach((it, k) => { it.classList.toggle('on', k === idx); it.setAttribute('aria-selected', k === idx); it.querySelector('lb-host').toggleAttribute('animate', animate && k === idx); });
     dots.forEach((d, k) => d.setAttribute('aria-current', k === idx));
     root.querySelector('.car-label b').textContent = c.name; root.querySelector('.car-label .ctag').textContent = c.tag;
-    if (c.id !== picked) { picked = c.id; if (greet !== false) { const cr = items[idx].querySelector('lb-crew'); if (cr && cr.hello && !REDUCE) setTimeout(() => cr.hello(t('hello', { h: c.name })), 260); } onPick(c.id); }
+    if (c.id !== picked) { picked = c.id; if (greet !== false && Crew.motion) { const host = items[idx].querySelector('lb-host'); setTimeout(() => host.hello(t('hello', { h: c.name })), 260); } onPick(c.id); }
   }
   const go = k => settle(Math.round(idx) + k);
   root.querySelector('.prev').onclick = () => go(-1); root.querySelector('.next').onclick = () => go(1);
@@ -1085,7 +1350,7 @@ function hostCard(id) {
   const c = CR(id);
   return `<p class="hc-line">${esc(c.line)}</p><div class="hc-traits">${c.traits.map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
 }
-function paintStage(stage, crew, id) { const c = CR(id); stage.style.background = c.tile; stage.style.setProperty('--lb-shade', c.shade); crew.setAttribute('who', c.id); }
+function paintStage(stage, host, id) { const c = CR(id); stage.style.background = c.tile; stage.classList.toggle('dark', !!c.dark); host.setAttribute('who', c.id); }
 const defaultCrew = p => (p && CREW_IDS.includes(p.character)) ? p.character : ({ student: 'pip', investor: 'tide', founder: 'brook', professional: 'brook' }[p && p.identity] || (p && p.expertise === 'expert' ? 'tide' : 'pip'));
 // segmented control: two lines per option (label + small line)
 function seg(el, opts, cur, onPick) {
@@ -1223,9 +1488,8 @@ function renderOnb() {
   $('onbNext').textContent = ph === 'name' ? t('letsGo') : ph === 'quiz' && qi === QUIZ.length - 1 ? t('almost') : ph === 'follow' ? t('meetHost') : t('next');
   const S = $('step');
   if (ph === 'name') {
-    S.innerHTML = `<div class="deweybox"><div id="onbDewey"></div><p class="db-t">${esc(t('hiDewey'))}</p><p class="db-p">${esc(t('deweyIntro'))}</p></div>
+    S.innerHTML = `<div class="deweybox"><lb-host who="dewey" animate></lb-host><p class="db-t">${esc(t('hiDewey'))}</p><p class="db-p">${esc(t('deweyIntro'))}</p></div>
       <label class="ask" for="nameIn">${esc(t('askName'))}</label><input class="txt" id="nameIn" maxlength="30" autocomplete="given-name" placeholder="${esc(t('namePh'))}" value="${esc(draft.display_name || '')}"><p class="hint">${esc(t('nameHint'))}</p>`;
-    $('onbDewey').innerHTML = dewey('happy', 150);
     const n = $('nameIn'); n.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); onbNext(); } });
   } else if (ph === 'place') {
     S.innerHTML = `<p class="ask">${esc(t('whereAreYou', { n: draft.display_name }))}</p><p class="hc-lab">${esc(t('country'))}</p><div id="onbCountry"></div><p class="hint">${esc(t('countryHint'))}</p>
@@ -1234,7 +1498,7 @@ function renderOnb() {
     seg($('onbLang'), langOpts(), draft.language, l => { draft.language = l; setLang(l); renderOnb(); });
   } else if (ph === 'quiz') {
     const Q = tr('quiz')[qi], s = scores(draft.answers), max = Math.max(1, ...Object.values(s)), lead = Math.max(...Object.values(s)) > 0 ? bestHost(draft.answers) : null;
-    const crew = CREW_BASE.map(c => { const f = s[c.id] / max; return `<div class="qm${c.id === lead ? ' lead' : ''}" style="opacity:${(0.45 + 0.55 * f).toFixed(2)};transform:translateY(${Math.round(-14 * f)}px) scale(${(0.86 + 0.14 * f).toFixed(2)})"><lb-crew who="${c.id}" mode="idle"></lb-crew><span>${c.name}</span></div>`; }).join('');
+    const crew = CREW_BASE.map(c => { const f = s[c.id] / max; return `<div class="qm${c.id === lead ? ' lead' : ''}" style="opacity:${(0.45 + 0.55 * f).toFixed(2)};transform:translateY(${Math.round(-14 * f)}px) scale(${(0.86 + 0.14 * f).toFixed(2)})"><lb-host who="${c.id}"></lb-host><span>${c.name}</span></div>`; }).join('');
     const multi = !QUIZ[qi];
     const opts = multi ? TOPIC_IDS.map(k => [k, tr('topics')[k], draft.topics.includes(k)]) : Q.o.map((o, k) => [String(k), o, draft.answers[qi] === k]);
     S.innerHTML = `<div class="qcrew" aria-hidden="true">${crew}</div><p class="hint" style="text-align:center;margin:6px 0 0">${esc(t('crewMoves'))}</p>
@@ -1256,10 +1520,10 @@ function renderOnb() {
 function renderReveal(keepHost) {
   if (!keepHost) draft.character = bestHost(draft.answers);
   const c = CR(draft.character);
-  $('step').innerHTML = `<div class="rv-stage" style="--lb-shade:#7CC6F2"><span class="phase">${esc(t('yourHost'))}</span>
+  $('step').innerHTML = `<div class="rv-stage"><span class="phase">${esc(t('yourHost'))}</span>
       <div class="rv-bubble">${esc(c.hi.replace('{n}', draft.display_name || ''))}</div>
       <div class="rv-ring"></div><div class="rv-ring r2"></div><div class="rv-splash s1"></div><div class="rv-splash s2"></div><div class="rv-splash s3"></div><div class="rv-splash s4"></div>
-      <div class="rv-host"><div class="rv-float"><lb-crew who="${c.id}" mode="idle"></lb-crew></div></div></div>
+      <div class="rv-host"><lb-host who="${c.id}" animate></lb-host></div></div>
     <div class="rv-name"><b>${esc(c.name)}</b><span class="ctag">${esc(c.tag)}</span></div>
     <div class="rv-rest"><p class="hc-line" style="font-size:18px">${esc(c.line)}</p><div class="hc-traits">${c.traits.map(x => `<span>${esc(x)}</span>`).join('')}</div>
       <button class="btn wide" id="rvGo" type="button" style="margin-top:16px">${esc(t('startWith', { h: c.name }))}</button>
@@ -1271,13 +1535,13 @@ function renderReveal(keepHost) {
     makeCarousel($('rvCar'), draft.character, id => {
       if (id === draft.character) return;
       draft.character = id; const h = CR(id);
-      document.querySelector('.rv-host lb-crew').setAttribute('who', id);
+      document.querySelector('.rv-host lb-host').setAttribute('who', id);
       document.querySelector('.rv-bubble').textContent = h.hi.replace('{n}', draft.display_name || '');
       document.querySelector('.rv-name b').textContent = h.name; document.querySelector('.rv-name .ctag').textContent = h.tag;
       document.querySelector('.rv-rest .hc-line').textContent = h.line;
       document.querySelector('.rv-rest .hc-traits').innerHTML = h.traits.map(x => `<span>${esc(x)}</span>`).join('');
       $('rvGo').textContent = t('startWith', { h: h.name });
-    });
+    }, { animate: false }); // the big host above already moves
   };
 }
 function onbNext() {
@@ -1326,7 +1590,7 @@ function openAccount(tab) {
 function openProfile() {
   const P = profile;
   const c = CR(defaultCrew(P));
-  $('profCrew').setAttribute('who', c.id); $('profTile').style.background = c.tile; $('profTile').style.setProperty('--lb-shade', c.shade);
+  $('profHost').setAttribute('who', c.id); $('profTile').style.background = c.tile;
   $('profHostName').textContent = c.name;
   $('profCarWrap').classList.add('hidden');
   seg($('profLang'), langOpts(), P.language || LANG, l => { setLang(l); profSave({ language: l }); openAccount('profile'); });
@@ -1346,7 +1610,7 @@ $('profChange').onclick = () => {
   $('profCarWrap').classList.remove('hidden');
   makeCarousel($('profCar'), defaultCrew(profile), id => {
     if (id === profile.character) return;
-    const c = CR(id); $('profCrew').setAttribute('who', id); $('profTile').style.background = c.tile; $('profTile').style.setProperty('--lb-shade', c.shade); $('profHostName').textContent = c.name;
+    const c = CR(id); $('profHost').setAttribute('who', id); $('profTile').style.background = c.tile; $('profHostName').textContent = c.name;
     profSave({ character: id });
   });
 };
@@ -1355,20 +1619,26 @@ $('profChange').onclick = () => {
 const BUCKET = 'briefings';
 let libRows = [];
 function libDate(iso) { try { return new Intl.DateTimeFormat(LANG, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)); } catch (e) { return iso; } }
+async function recentMemory() {
+  try {
+    const rows = libRows.length ? libRows : (session ? await sb('/rest/v1/briefings?select=question,summary,created_at&order=created_at.desc&limit=8') : []);
+    return (rows || []).slice(0, 8).map(row => ({ question: row.question || '', summary: row.summary || '', at: row.created_at || null }));
+  } catch (e) { return []; }
+}
 async function loadLibrary() {
   $('libList').innerHTML = `<p class="hint">${esc(t('libLoading'))}</p>`;
   try {
     libRows = await sb('/rest/v1/briefings?select=id,job_id,created_at,host,language,length_min,question,summary,stories,duration_s,audio_path&order=created_at.desc&limit=100') || [];
   } catch (e) { $('libList').innerHTML = `<p class="msg">${esc(t('libError', { e: e.message }))}</p>`; return; }
   if (!libRows.length) {
-    $('libList').innerHTML = `<div class="card libempty"><div id="libDewey"></div><p class="db-t" style="font-size:24px">${esc(t('libEmpty'))}</p><p class="hint">${esc(t('libEmptyHint'))}</p><button class="btn wide" id="libFirst" type="button">${esc(t('firstBrief'))}</button></div>`;
-    $('libDewey').innerHTML = dewey('happy', 120); $('libFirst').onclick = () => openGen(true);
+    $('libList').innerHTML = `<div class="card libempty"><lb-host who="dewey"></lb-host><p class="db-t" style="font-size:24px">${esc(t('libEmpty'))}</p><p class="hint">${esc(t('libEmptyHint'))}</p><button class="btn wide" id="libFirst" type="button">${esc(t('firstBrief'))}</button></div>`;
+    $('libFirst').onclick = () => openGen(true);
     return;
   }
   $('libList').innerHTML = libRows.map((r, i) => {
     const c = CR(r.host);
     const mins = r.duration_s ? fmt(r.duration_s) : (r.length_min || '?') + ' min';
-    return `<button type="button" class="libitem" data-i="${i}"><span class="ptile" style="background:${c.tile};--lb-shade:${c.shade}"><lb-crew who="${c.id}" mode="idle"></lb-crew></span>
+    return `<button type="button" class="libitem" data-i="${i}"><span class="ptile" style="background:${c.tile}"><lb-host who="${c.id}"></lb-host></span>
       <span class="libtext"><b>${esc(c.name)} · ${esc(libDate(r.created_at))}</b><span class="libsum">${esc(r.question || r.summary || '')}</span>
       <span class="score">${esc(mins)} · ${esc(String(r.stories || 0))} ${esc(r.stories === 1 ? t('story1') : t('storyN'))} · ${esc(String(r.language || 'en').toUpperCase())}</span></span>
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0B0B0F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`;
@@ -1397,10 +1667,10 @@ async function saveToLibrary(R, job, blob) {
       if (r.ok) audio_path = path;
     }
     const P = R.profile || {};
-    const compact = { transcript: R.transcript || [], profile: { listener_name: P.listener_name, duration_seconds: P.duration_seconds, language: P.language, character: P.character ? { id: P.character.id, name: P.character.name } : null },
+    const compact = { transcript: R.transcript || [], profile: { listener_name: P.listener_name, duration_seconds: P.duration_seconds, minutes_asked: P.minutes_asked, language: P.language, character: P.character ? { id: P.character.id, name: P.character.name } : null },
       planner: { interpretation: (R.planner || {}).interpretation || null, better_character: (R.planner || {}).better_character || null, short_reason: (R.planner || {}).short_reason || null }, script_checks: { short_note: (R.script_checks || {}).short_note || null } };
     const segsN = new Set((R.transcript || []).map(s => s.story_id).filter(Boolean)).size;
-    await sb('/rest/v1/briefings', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { job_id: String(job), host: P.character ? P.character.id : today.character, language: P.language || today.language, length_min: Math.round((P.duration_seconds || 180) / 60),
+    await sb('/rest/v1/briefings', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { job_id: String(job), host: P.character ? P.character.id : today.character, language: P.language || today.language, length_min: P.minutes_asked || Math.round((P.duration_seconds || 180) / 60),
       question: (today && today.question) || null, summary: compact.planner.interpretation, stories: segsN, duration_s: Number.isFinite(audio.duration) ? Math.round(audio.duration) : null, audio_path, result: compact } });
   } catch (e) { /* the briefing still plays; the library just misses this one */ }
 }
@@ -1414,9 +1684,32 @@ function openGen(keep) {
   if (!keep) $('question').value = '';
   $('helloP').textContent = t('hiName', { n: P.display_name });
   show('vGen');
-  genCar = makeCarousel($('genCar'), today.character, id => { today.character = id; renderBegin(); });
+  genCar = makeCarousel($('genCar'), today.character, id => { today.character = id; renderBegin(); prefetchSoon(id); });
   renderToday();
+  showKeyStatus();
 }
+async function showKeyStatus() {
+  if (JOB_API !== 'server') return;
+  const el = $('keyStatus');
+  el.classList.remove('hidden');
+  try {
+    const r = await fetch('/api/ready');
+    const info = await r.json();
+    if (info.real) {
+      el.textContent = t('keyReady');
+      $('go').disabled = false;
+    } else {
+      el.textContent = t('keyMissing');
+      $('go').disabled = true;
+    }
+  } catch (e) {
+    el.textContent = t('keyMissing');
+  }
+}
+// Fetch the clips the picked host needs next (thinking, then talking) once the pick has rested
+// for a moment, so flicking through the carousel does not download every host.
+let prefetchT = null;
+function prefetchSoon(id) { clearTimeout(prefetchT); prefetchT = setTimeout(() => Crew.prefetch(id, 'generate'), 1200); }
 function renderBegin() {
   const c = CR(today.character);
   $('hostCard').innerHTML = hostCard(c.id);
@@ -1430,45 +1723,43 @@ function renderToday() {
 }
 $('go').onclick = () => start();
 
-// ---- run: the host fills up with REAL progress (stage rows written by the workflow) ----------
-const STAGES = [['start', 0.04], ['planning', 0.12], ['reading', 0.3], ['writing', 0.5], ['checking', 0.72], ['recording', 0.84]];
-let poll = null, tick = null, t0 = 0, real = 0, shown = 0, stageI = 0;
+// ---- run: the host thinks while the water rises with REAL progress (stage rows written by the workflow) ----
+// The water's rules are in crew-state.js (fillStart, fillReport, fillTick, fillDone; npm test checks them):
+// it jumps when a stage really finishes, and inside a stage creeps toward (never past) the next stage.
+const STAGES = CrewState.FILL_STAGES; // [stage, progress when it starts]: start 0.04 ... recording 0.84
+let poll = null, tick = null, t0 = 0, fill = CrewState.fillStart(); // fill: { stage, real, shown }
 function stopTimers() { clearInterval(poll); clearInterval(tick); }
 function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function renderSteps() {
-  const L = tr('stages');
-  $('steps').innerHTML = STAGES.map((s, i) => `<li class="${i < stageI ? 'done' : i === stageI ? 'on' : ''}"><span class="dot">${i < stageI ? '✓' : ''}</span>${esc(L[i])}</li>`).join('');
-  $('workLabel').textContent = stageI >= STAGES.length ? t('ready') : L[stageI];
+  const L = tr('stages'), at = fill.stage;
+  $('steps').innerHTML = STAGES.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'on' : ''}"><span class="dot">${i < at ? '✓' : ''}</span>${esc(L[i])}</li>`).join('');
+  $('workLabel').textContent = at >= STAGES.length ? t('ready') : L[at];
 }
-function animateFill() {
-  // the water jumps when a stage really finishes; inside a stage it creeps toward (never past) the next stage
-  const nextP = stageI + 1 < STAGES.length ? STAGES[stageI + 1][1] : 0.97;
-  const cap = Math.max(real, nextP - 0.02);
-  shown = Math.max(shown, real);
-  shown += (cap - shown) * 0.012;
-  const w = $('workCrew');
-  w.setAttribute('level', shown.toFixed(3)); w.setAttribute('progress', shown.toFixed(3));
-  $('timer').textContent = fmt((Date.now() - t0) / 1000);
-}
+function showTime() { $('timer').textContent = fmt((Date.now() - t0) / 1000); }
+// The water behind the host. The steps and the timer say the same in words, so it is aria-hidden.
+function showFill() { const w = $('workFill'), v = fill.shown.toFixed(3); w.style.setProperty('--level', v); w.dataset.level = v; }
+function animateFill() { fill = CrewState.fillTick(fill); showFill(); showTime(); }
 function setStage(stage, progress) {
-  const i = STAGES.findIndex(s => s[0] === stage);
-  if (i > stageI) { stageI = i; renderSteps(); }
-  if (typeof progress === 'number' && progress > real) real = progress;
+  const before = fill.stage;
+  fill = CrewState.fillReport(fill, stage, progress);
+  if (fill.stage !== before) renderSteps();
 }
 async function start() {
   stopTimers();
   const len = today.length, c = CR(today.character);
   $('go').disabled = true;
-  real = 0; shown = 0; stageI = 0;
-  paintStage($('workStage'), $('workCrew'), c.id);
-  $('workCrew').setAttribute('mode', 'making');
+  fill = CrewState.fillStart(); showFill(); // empty again while the screen is still hidden, so the last full water never drains on screen
+  paintStage($('workStage'), $('workHost'), c.id);
+  $('workHost').send('generate'); // the host thinks until the episode is ready
+  Crew.prefetch(c.id, 'thinking'); // and fetches its happy clip for that moment
   $('workPhase').textContent = t('making');
   $('workT').textContent = t('isMaking', { h: c.name });
   show('vWork'); t0 = Date.now(); renderSteps(); animateFill();
-  tick = setInterval(animateFill, 250);
+  tick = setInterval(animateFill, CrewState.FILL_TICK_MS);
   try {
     const P = profile;
     today.question = $('question').value.trim().slice(0, 400);
+    const memory = await recentMemory();
     const payload = { profile: { display_name: P.display_name, identity: P.identity, character: P.character || today.character, topics: P.topics, companies: P.companies, expertise: P.expertise, tone: P.tone, region: P.region, country: P.country, language: P.language, default_length: P.default_length },
       today: { length: today.length, character: today.character, language: today.language, question: today.question } };
     let job_id;
@@ -1476,7 +1767,7 @@ async function start() {
       // Our own server. The body is JSON, not a long address, and no outside account is called.
       const headers = { 'Content-Type': 'application/json' };
       if (session && session.access_token) headers.Authorization = 'Bearer ' + session.access_token;
-      const r = await fetch('/api/jobs', { method: 'POST', headers, body: JSON.stringify({ profile: payload, question: today.question }) });
+      const r = await fetch('/api/jobs', { method: 'POST', headers, body: JSON.stringify({ profile: payload, question: today.question, memory }) });
       if (!r.ok) throw new Error(t('noStart', { s: r.status }));
       ({ job_id } = await r.json());
     } else {
@@ -1501,15 +1792,15 @@ async function check(job) {
     if (s.status === 'running') setStage(s.stage, s.progress);
     else if (s.status === 'done') {
       stopTimers(); $('go').disabled = false;
-      stageI = STAGES.length; renderSteps();
-      $('workCrew').setAttribute('level', '1'); $('workCrew').setAttribute('progress', '1'); $('workPhase').textContent = t('ready');
+      fill = CrewState.fillDone(fill); renderSteps(); showFill(); // every step ticked off, the water full
+      $('workHost').send('ready'); $('workPhase').textContent = t('ready');
       fromLibrary = false;
       setTimeout(async () => { render(s.result, { job }, s.has_audio); const blob = s.has_audio ? await audioReady : null; saveToLibrary(s.result, job, blob); }, 600);
     }
     else if (s.status === 'error') fail(s.error || t('wfError'));
   } catch (e) { /* keep polling */ }
 }
-function fail(msg) { stopTimers(); $('go').disabled = false; $('errMsg').textContent = msg; show('vErr'); }
+function fail(msg) { stopTimers(); $('workHost').send('failed'); $('go').disabled = false; $('errMsg').textContent = msg; show('vErr'); }
 $('retry').onclick = () => start();
 $('errHome').onclick = () => (profile ? openGen(true) : show('vAuth'));
 $('again').onclick = () => { audio.pause(); openGen(true); };
@@ -1526,7 +1817,7 @@ function render(R, src, hasAudio) {
   segs = R.transcript || [];
   const P = R.profile || {};
   const stories = new Set(segs.map(s => s.story_id).filter(Boolean)).size;
-  const m = Math.round(P.duration_seconds / 60);
+  const m = P.minutes_asked || Math.round((P.duration_seconds || 180) / 60);
   const host = CR((P.character && P.character.id) || today.character);
   $('pTitle').textContent = t('hostFor', { h: host.name, n: P.listener_name || t('you') });
   $('pMeta').textContent = t('meta', { s: stories, st: stories === 1 ? t('story1') : t('storyN'), m });
@@ -1541,10 +1832,12 @@ function render(R, src, hasAudio) {
   $('barFill').style.width = '0';
   if (hasAudio) loadAudio(src);
   else { audio.removeAttribute('src'); $('noAudio').textContent = t('textOnly'); $('tDur').textContent = fmt(P.duration_seconds); }
-  $('playCrew').setAttribute('who', host.id); $('playCrew').style.setProperty('--lb-shade', host.shade);
+  $('playHost').setAttribute('who', host.id);
+  $('playHost').send('reset');
+  if (!fromLibrary) $('playHost').send('ready'); // a new briefing: the host is happy once, then waits
+  Crew.prefetch(host.id, 'player'); // the talking clip, for when the audio plays
   $('playCard').style.background = host.tile; $('playCard').classList.toggle('dark', !!host.dark);
   document.querySelector('.pctl').style.setProperty('--accent', host.id === 'flo' || host.id === 'brook' ? '#9ED8FA' : host.tile);
-  $('playCrew').setAttribute('mode', 'paused'); $('playCrew').setAttribute('level', '1');
   $('playPhase').textContent = host.name.toUpperCase() + ' · ' + host.tag.toUpperCase();
   const C = R.script_checks || {}, PL = R.planner || {};
   $('shortCard').classList.toggle('hidden', !C.short_note);
@@ -1593,13 +1886,18 @@ audio.addEventListener('timeupdate', () => {
   const d = Number.isFinite(audio.duration) ? audio.duration : 0, tt = audio.currentTime;
   $('barFill').style.width = d ? (tt / d * 100) + '%' : '0';
   $('tCur').textContent = fmt(tt); if (d) $('tDur').textContent = fmt(d);
-  if (d) $('playCrew').setAttribute('level', Math.max(0, 1 - tt / d).toFixed(3));
   if (d || useTimes) { const i = segAt(tt); if (i !== curSeg) { curSeg = i; setNow(i); } }
 });
 audio.addEventListener('loadedmetadata', () => { if (Number.isFinite(audio.duration)) $('tDur').textContent = fmt(audio.duration); });
 for (const ev of ['durationchange', 'loadeddata', 'canplay', 'canplaythrough']) audio.addEventListener(ev, () => { if (Number.isFinite(audio.duration)) $('tDur').textContent = fmt(audio.duration); });
-const setPlaying = on => { $('icoPlay').classList.toggle('hidden', on); $('icoPause').classList.toggle('hidden', !on); $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); $('playCrew').setAttribute('mode', on ? 'talking' : 'paused'); if (on && Number.isFinite(audio.duration)) $('playCrew').setAttribute('drip-every', (audio.duration / 30).toFixed(1)); };
-audio.addEventListener('play', () => setPlaying(true)); audio.addEventListener('pause', () => setPlaying(false)); audio.addEventListener('ended', () => { setPlaying(false); $('playCrew').setAttribute('level', '0'); });
+const setPlaying = on => { $('icoPlay').classList.toggle('hidden', on); $('icoPause').classList.toggle('hidden', !on); $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); };
+audio.addEventListener('play', () => setPlaying(true)); audio.addEventListener('pause', () => setPlaying(false)); audio.addEventListener('ended', () => setPlaying(false));
+// The host talks while the audio plays. crew-state.js knows what each of these events means.
+for (const ev of ['play', 'playing', 'pause', 'ended', 'waiting']) audio.addEventListener(ev, () => $('playHost').send(ev));
+// A short line under the moving host ("Your briefing is ready"), so the motion is never the only sign.
+for (const [host, line] of [['workHost', 'workLine'], ['playHost', 'playLine']]) {
+  $(host).addEventListener('crewstate', e => { const k = CrewState.lineKey(e.detail.state); $(line).textContent = k ? t(k) : ''; });
+}
 $('play').onclick = () => { if (!audio.src) return; if (audio.paused) audio.play().catch(() => {}); else audio.pause(); };
 $('back').onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - 10); };
 $('next').onclick = () => { if (!Number.isFinite(audio.duration)) return; const i = Math.min(segs.length - 1, curSeg + 1); audio.currentTime = segStartSec(i) + 0.05; };
@@ -1607,8 +1905,15 @@ $('bar').addEventListener('click', e => { if (!Number.isFinite(audio.duration)) 
 $('bar').addEventListener('keydown', e => { if (e.key === 'ArrowRight') audio.currentTime += 5; if (e.key === 'ArrowLeft') audio.currentTime -= 5; });
 $('tx').addEventListener('click', e => { if (e.target.closest('a')) return; const li = e.target.closest('li[data-i]'); if (!li) return; const i = Number(li.dataset.i); setNow(i); curSeg = i; if (Number.isFinite(audio.duration)) { audio.currentTime = segStartSec(i) + 0.05; audio.play().catch(() => {}); } });
 
-// hero crew says hello once the login screen is visible
-setTimeout(() => { const [pip, tide] = document.querySelectorAll('.herocrew lb-crew'); if (REDUCE || !pip || !pip.hello) return; pip.hello(LANG === 'de' ? 'Morgen!' : LANG === 'nl' ? 'Goedemorgen!' : 'Morning!'); setTimeout(() => tide.hello(LANG === 'de' ? 'Fakten zuerst.' : LANG === 'nl' ? 'Feiten eerst.' : 'Facts first.'), 1400); }, 900);
+// Hero: Dewey moves. With a mouse, the host nearest to it takes over, so only one host moves at a
+// time. (Nearest, not "under": the square pictures overlap, and most of each square is see-through.)
+const heroHosts = [...document.querySelectorAll('#heroCrew lb-host')]; // Pip, Dewey, Tide
+const heroMove = host => { for (const h of heroHosts) h.toggleAttribute('animate', h === host); };
+const heroDistance = (h, e) => { const r = h.getBoundingClientRect(); return Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height * 0.6)); };
+$('heroCrew').addEventListener('pointermove', e => { if (e.pointerType === 'mouse') heroMove(heroHosts.reduce((a, b) => (heroDistance(b, e) < heroDistance(a, e) ? b : a))); });
+$('heroCrew').addEventListener('pointerleave', () => heroMove(heroHosts[1]));
+// Pip and Tide say hello once the login screen is visible
+setTimeout(() => { const [pip, , tide] = heroHosts; if (!Crew.motion) return; pip.hello(LANG === 'de' ? 'Morgen!' : LANG === 'nl' ? 'Goedemorgen!' : 'Morning!'); setTimeout(() => tide.hello(LANG === 'de' ? 'Fakten zuerst.' : LANG === 'nl' ? 'Feiten eerst.' : 'Facts first.'), 1400); }, 900);
 // ---- boot ---------------------------------------------------------------------------------
 // A local listener so the sample player works before any account is set up.
 const DEMO_PROFILE = { display_name: 'Ada', character: 'pip', topics: ['macro'], companies: [], expertise: 'beginner', tone: 'neutral', region: 'europe', country: 'DE', language: 'en', default_length: 'short', identity: null };
@@ -1617,12 +1922,7 @@ $('demoGo').onclick = () => { profile = DEMO_PROFILE; setLang(DEMO_PROFILE.langu
   applyStatic(); setMode('in'); renderAuthLang();
   if (!SB_URL || /^__SUPABASE/.test(SB_URL)) {
     show('vAuth');
-    if (JOB_API === 'server') {
-      $('authForm').classList.add('hidden');
-      $('demoHint').classList.remove('hidden');
-      $('demoHint').textContent = 'No account is configured. You can still play a saved sample episode. Add Supabase keys in .env when you want real logins.';
-      $('demoGo').classList.remove('hidden');
-    } else $('authMsg').textContent = 'Supabase is not configured in this build (web/config.json).';
+    $('authMsg').textContent = 'Supabase is not configured in this build.';
     return;
   }
   const saved = store.get();

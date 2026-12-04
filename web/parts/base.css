@@ -1,7 +1,7 @@
 
 /* VOICE: friendly, curious, honest - Dewey reads you the news and checks every fact
    IDEA: a pocket radio with a magnifying glass - the briefing plays, every sentence can be checked
-   PICTURE: Dewey the drop with headphones, mood follows the state (happy, checking, talking, oops)
+   PICTURE: Iris's 3D crew (Dewey and five hosts) as short clips; the clip follows the state (idle, talking, thinking, happy)
    COLOUR and TYPE: Design System v1 - 60 paper, 30 ink, 10 baby blue; Fredoka display, Nunito UI
    LAYOUT: one calm column, chunky outlined cards with offset shadows, player first */
 :root{--paper:#FFFFFF;--ink:#0B0B0F;--ink2:#2A2B31;--mute:#3A3D44;--line:#C9CCD2;--soft:#EEF0F3;--sky:#9ED8FA;--sky2:#C2E6FC;--sky3:#1F6FA3;--dew100:#E1F3FE;--ice:#F0F9FF;--link:#1F6FA3;--link2:#0E3A57;--bad:#B3261E}
@@ -37,7 +37,6 @@ textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--sky3
 .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-weight:800;font-size:13px;margin:18px 0 12px}.or::before,.or::after{content:"";flex:1;border-top:2px dashed var(--line)}
 /* working */
 .work{text-align:center;background:var(--ice)}
-.work .dewey{margin:0 auto}
 .steps{list-style:none;margin:18px auto 0;padding:0;max-width:440px;text-align:left}
 .steps li{display:flex;align-items:center;gap:12px;padding:9px 0;font-weight:700;color:var(--mute)}
 .steps li .dot{width:26px;height:26px;flex:none;border:2.5px solid var(--line);border-radius:999px;display:grid;place-items:center;font-size:14px;background:#fff}
@@ -78,8 +77,5 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{p
 .err{background:#fff;text-align:center}
 .foot{margin-top:28px;text-align:center;color:var(--mute);font-size:14px}
 .hidden{display:none!important}
-.dewey{display:block}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-.bob{animation:bob 1.8s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.bob{animation:none}.bar i{transition:none}html{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}html{scroll-behavior:auto}}
 @media (max-width:600px){.hero{grid-template-columns:1fr;text-align:center}.herocrew{margin:0 auto}.kv{grid-template-columns:1fr}.card{padding:18px}.seg button{padding:0 11px}}
