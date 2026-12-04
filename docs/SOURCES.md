@@ -6,6 +6,27 @@ What just happened, and every number, has to come from those findings. The expla
 
 The shelves below are still the curated outlets for a named subject. They are not a pile of country headlines to pad a SpaceX question.
 
+# The outlet list
+
+`sources/outlets.json` is the big vetted list: several hundred news outlets, news agencies, trade papers, official bodies, journals and company newsrooms. A finding from one of its domains passes the trusted-domain door (`checker/trust.js`). The older lists below are merged into it, so nothing vetted before is lost.
+
+**Claude Code generated this list from its own knowledge, without opening any website. People should review it.** A domain can be wrong, can have moved, or can have been sold to someone else. An X handle can be wrong. Until a person has checked an entry, treat it as a good first guess, not as a fact.
+
+Each outlet has an `id`, a `name`, its `domains`, a `country` and `languages`, the `beats` it covers (the top of the file lists them), a `type` (news, wire, trade, official, science or company), and optionally `region`, `feeds`, `x_handles` and `exclude`.
+
+`exclude` lists the parts of the outlet's site that its newsroom does not write: a forum, reader blogs, paid press releases. An entry is either a host (`forums.macrumors.com`, which covers everything under it) or a host and a folder ending in `/` (`heise.de/forum/`). The door treats a page there as not on the list. So an exclusion can only make the door stricter, never let a site in. Through Google News only the outlet's home address is known, so there a folder entry cannot be checked yet; a host entry can.
+
+To add, fix or check an outlet:
+
+1. Open the outlet's site. Check that the domain is really theirs, and that it is a newsroom or an official body, not a site where anyone can post.
+2. List the domain without `www.`. Every subdomain and page is trusted too, so for a big company list its newsroom host (`news.microsoft.com`), never the whole company domain. If the site has a forum, reader blogs or a press-release section, add those to `exclude`.
+3. Add a feed only after you opened it and saw recent stories. Feeds must be `https` and on the outlet's own domains.
+4. Add an X handle only when the outlet's own site links to that account.
+5. When you have checked entries, add your name and the date to `reviewed_by` at the top of the file.
+6. Run `npm test`. `test/outlets.test.js` checks the shape of every entry, that no domain is listed twice, that every domain from the older lists is still there, that no platform where anyone can publish (YouTube, Medium, X, google.com…) is listed, and that no exclusion removes a whole listed domain or a checked feed.
+
+`docs/reviews/REWORK_WIDE_COVERAGE.md` explains why the list is this wide.
+
 # Trusted sources
 
 This is the list of news outlets for those shelves. It lives in `sources/registry.json`.

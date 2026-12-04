@@ -4,6 +4,8 @@ Branch: `claude/trusted-sources-and-script`. The review these fixes come from: [
 
 This note explains three fixes from that review in plain words, for someone learning to code. For each fix it says what was wrong, what changed, which files changed, which tests were added, what it costs, and what is still open.
 
+> **Rework, 4 December 2026.** Ole decided that A1 cut the sources down too far. The wide-coverage rework keeps B3 and B1 as they are and replaces A1's short list with a wide one. Part R1 is done: the door now takes 695 domains from `sources/outlets.json` and the older lists, and cuts forums, reader blogs and press releases out of them. The web search still asks only the 49 hand-checked domains. R2 to R4 are planned. See [REWORK_WIDE_COVERAGE.md](REWORK_WIDE_COVERAGE.md). Below, "the list" means the list as it was before R1.
+
 No paid service was called while building this. Every test fakes the network: `global.fetch` is replaced by a small function that returns made-up answers. No API keys were used. So none of it has run against the real OpenAI or ElevenLabs yet. See "Before the first live run" at the end.
 
 ## Four words used below
@@ -29,8 +31,11 @@ No paid service was called while building this. Every test fakes the network: `g
 | 537b00b | B1 | The hello follows memory, "morning" only in the morning, a lead story. |
 | 1b106d2 | C4 | The page opens only http(s) source links. |
 | 81064ef | B3 | A test: a year in a finding line must come from its finding. |
+| 06bd113 | R1 | The door can cut forums, reader blogs and press releases out of listed sites. |
+| 474517e | R1 | `sources/outlets.json`: 680 vetted outlets on 695 domains. |
+| 8d9002d | R1 | The door uses the whole list. The web search keeps the 49 hand-checked domains. |
 
-Tests: 44 before this branch, 93 now. `npm test` runs them all offline, in under a second.
+Tests: 44 before this branch, 93 after the A1, B3 and B1 fixes, and 106 after R1. `npm test` runs them all offline, in about a second.
 
 ---
 
@@ -55,6 +60,8 @@ A trusted list already existed (`sources/trusted-domains.json`, the country shel
 
    The door lives in `checker/` on purpose, so the rule "never loosen a checker rule" covers it too.
 2. **One list.** `vettedDomains()` in `episode.js` merges `trusted-domains.json`, every domain in `registry.json` (through `allDomains()`) and every topic shelf's domains. Today that is 49 domains.
+
+   *R1 changed this.* `vettedDomains()` now also takes the 680 outlets in `sources/outlets.json`, so the door allows 695 domains. The door also turns away the parts of a listed site that its newsroom does not write (an outlet's `exclude`). The web search still asks only the 49 domains above, through `handCheckedDomains()`.
 3. **The door is used everywhere.** In `runEpisode()`, each batch of findings goes through the door as it arrives: feeds, Google News, web search and official posts. Then all of them go through it once more, just before the writer. That last pass is the guarantee: a finding added later cannot skip it. Each refusal is logged with its reason, and `script_checks.untrusted_dropped` counts them.
 4. **Google News** (`rss.js`):
    - `parseFeed()` reads three new things from each item: `<source url="…">` (the outlet's address), the `<source>` text (the outlet's name), and the date (`pubDate`, `updated` or `published`). The outlet name used to be cut from the headline after the last " - ", which broke on headlines that contain " - ".
@@ -115,11 +122,11 @@ Two existing tests changed on purpose, because they asserted the loose behaviour
 
 ### Still open or risky
 
-- **Official posts on X are dropped.** Their links are on `x.com`, which is not on any list. Add `x.com` to a list only if you decide that social posts are trusted. The gate would still require a line to say who posted it (`socialLineAttributes()`).
+- **Official posts on X are dropped.** Their links are on `x.com`, which is not on any list. Add `x.com` to a list only if you decide that social posts are trusted. The gate would still require a line to say who posted it (`socialLineAttributes()`). *Rework R4 is planned to bring them back,* starting with the official accounts in `sources/outlets.json`. `x.com` itself stays off the list.
 - **Feeds whose links go through a tracker or a redirect** are dropped, unless the redirect host is `news.google.com`, because the link's host is not the outlet's.
 - **Web-search quotes are still not compared with the page** (review A3). The door checks where a quote says it comes from, not that the page really says it.
 - **The new search request has only been tested with a faked fetch.** If OpenAI rejects `filters`, `include` or the strict schema together with web search, `searchWeb()` throws. The error is logged ("web search failed") and the episode continues with the feed findings.
-- **At most 100 domains go into one search** (`MAX_SEARCH_DOMAINS`). Today there are 49. The list is sorted, so beyond 100 the cut would be alphabetical. Check OpenAI's current limit if the list grows.
+- **At most 100 domains go into one search** (`MAX_SEARCH_DOMAINS`). Today there are 49. The list is sorted, so beyond 100 the cut would be alphabetical. Check OpenAI's current limit if the list grows. *After R1 the full list has 695 domains, so the search is sent the 49 hand-checked ones (`handCheckedDomains()`), not the full list. R2 plans to drop the filter and judge the rest instead.*
 
 ---
 
@@ -324,10 +331,12 @@ Time stays about the same. Add up to 8 seconds on episodes where the web search 
 ## Before the first live run
 
 1. Watch the web search. Look in the log for "web search failed" (the API rejected the new request) and for "web search kept X of Y articles".
-2. Watch for "the trusted-domain door turned away …". It names outlets you may want to vet and add.
+2. Watch for "the trusted-domain door turned away …". It names outlets you may want to vet and add. It also names forum or blog pages on listed sites, which belong in that outlet's `exclude`.
 3. Watch for "dropped a … line". If many good host lines are dropped, the word lists in `checker/briefing-gate.js` need care. Do not loosen a rule to make an episode longer. Vet more outlets or improve the writer instead.
 4. The local app loads `web/parts/app.js` through Vite, so it already has `local_hour` and the link fix. A production build needs `npm run build` (it writes `dist/`). The public GitHub Pages files (`index.html` and `web/site/index.html`, built with `npm run pages`) were not rebuilt on this branch. They use the n8n job path, which does not read `local_hour`.
 
 ## Not started, on purpose
 
 A2 (topic profiles), A3 (reading the article page), B2 (a briefing-shaped writer: a plan, the radio structure, persona files and a strict schema), B4 (the support check), C1, and the rest of section C, apart from the small C4 items above.
+
+Rework R1 built the vetted base that A2 asks for (`sources/outlets.json`, with beats, types and a lookup by beat). It did not build A2's topic profiles, the outlet picker or the cache. Rework R3 plans to cover A3.
