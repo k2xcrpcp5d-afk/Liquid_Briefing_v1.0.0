@@ -4,7 +4,14 @@ Branch: `claude/trusted-sources-and-script`. The review these fixes come from: [
 
 This note explains three fixes from that review in plain words, for someone learning to code. For each fix it says what was wrong, what changed, which files changed, which tests were added, what it costs, and what is still open.
 
-> **Rework, 4 December 2026.** Ole decided that A1 cut the sources down too far. The wide-coverage rework keeps B3 and B1 as they are and replaces A1's short list with a wide one. Part R1 is done: the door now takes 695 domains from `sources/outlets.json` and the older lists, and cuts forums, reader blogs and press releases out of them. The web search still asks only the 49 hand-checked domains. R2 to R4 are planned. See [REWORK_WIDE_COVERAGE.md](REWORK_WIDE_COVERAGE.md). Below, "the list" means the list as it was before R1.
+> **Rework, 4 December 2026.** Ole decided that A1 cut the sources down too far. The wide-coverage rework keeps B3 and B1 as they are, and replaces A1's short list with a wide door. All four parts are built:
+>
+> - **R1**: the door takes 695 domains from `sources/outlets.json` and the older lists, and cuts forums, reader blogs and press releases out of them.
+> - **R2**: an outlet that is not on the list is no longer dropped. A short blocklist is always dropped. A small AI model, the source judge, decides about the rest. What nobody vetted is kept but marked "unverified", and a line that uses it must name it. The web search is no longer limited to a list of domains.
+> - **R3**: the pages of the top findings are read, and the gate counts their text as evidence. Google News links are resolved to the real page.
+> - **R4**: posts from official X accounts are back, when X is turned on.
+>
+> See [REWORK_WIDE_COVERAGE.md](REWORK_WIDE_COVERAGE.md). Below, "the list" means the list as it was before R1, and "the door" means A1's door as it was before R2. Notes in *italics* say what the rework changed.
 
 No paid service was called while building this. Every test fakes the network: `global.fetch` is replaced by a small function that returns made-up answers. No API keys were used. So none of it has run against the real OpenAI or ElevenLabs yet. See "Before the first live run" at the end.
 
@@ -34,8 +41,14 @@ No paid service was called while building this. Every test fakes the network: `g
 | 06bd113 | R1 | The door can cut forums, reader blogs and press releases out of listed sites. |
 | 474517e | R1 | `sources/outlets.json`: 680 vetted outlets on 695 domains. |
 | 8d9002d | R1 | The door uses the whole list. The web search keeps the 49 hand-checked domains. |
+| 4cb1990 | R2 | A blocklist, and a door that marks unlisted sources for the judge instead of dropping them. |
+| c61e877 | R2 | The AI source judge: one cached call with a 3-second limit. |
+| b1797c5 | R2 | A line that uses an unvetted outlet must name it. The page marks such a source. |
+| c8f5ffe | R2 | The episode keeps unlisted outlets for the judge. The web search has no domain list. |
+| b377d8e | R3 | The pages of the top findings are read, and Google News links are resolved. |
+| 8b960dc | R4 | Posts on X again, with the outlets' own accounts first. |
 
-Tests: 44 before this branch, 93 after the A1, B3 and B1 fixes, and 106 after R1. `npm test` runs them all offline, in about a second.
+Tests: 44 before this branch, 93 after the A1, B3 and B1 fixes, 106 after R1, 124 after R2, 134 after R3 and 139 after R4. `npm test` runs them all offline, in about a second.
 
 ---
 
@@ -59,6 +72,8 @@ A trusted list already existed (`sources/trusted-domains.json`, the country shel
    A Google News link points at `news.google.com`, which only forwards the reader. So for those, the door checks the outlet's own address instead: `publisher_url`, read from the item's `<source url="…">`.
 
    The door lives in `checker/` on purpose, so the rule "never loosen a checker rule" covers it too.
+
+   *R2 changed this.* The episode now uses `admitFindings()`. It still drops a link that is not http(s), and it checks a short blocklist first. But a site that is not on the list is no longer dropped: it goes to the AI source judge, and is kept as "judged" or "unverified". `keepTrusted()` is still there as the strict door, and `UNLISTED_SOURCES=drop` brings that strict behaviour back.
 2. **One list.** `vettedDomains()` in `episode.js` merges `trusted-domains.json`, every domain in `registry.json` (through `allDomains()`) and every topic shelf's domains. Today that is 49 domains.
 
    *R1 changed this.* `vettedDomains()` now also takes the 680 outlets in `sources/outlets.json`, so the door allows 695 domains. The door also turns away the parts of a listed site that its newsroom does not write (an outlet's `exclude`). The web search still asks only the 49 domains above, through `handCheckedDomains()`.
@@ -67,6 +82,8 @@ A trusted list already existed (`sources/trusted-domains.json`, the country shel
    - `parseFeed()` reads three new things from each item: `<source url="…">` (the outlet's address), the `<source>` text (the outlet's name), and the date (`pubDate`, `updated` or `published`). The outlet name used to be cut from the headline after the last " - ", which broke on headlines that contain " - ".
    - `loadSearch()` keeps only items whose outlet is trusted. It tags them with the episode's language (Dutch items used to be tagged German). It gives up after 8 seconds (`AbortSignal.timeout`) instead of waiting as long as the server takes.
    - `decode()` now un-escapes first and strips tags second. Before, it stripped first, so `&lt;b&gt;` turned into `<b>` after the stripping and the tag stayed in the text.
+
+   *R2 changed this: Google News keeps unlisted outlets too, listed ones first, and the judge decides about them.*
 5. **Web search** (`searchWeb()` in `openai.js`) now sends:
 
    ```js
@@ -77,6 +94,8 @@ A trusted list already existed (`sources/trusted-domains.json`, the country shel
    ```
 
    The model types its own JSON, so its answer is not taken at its word. An article is kept only if its address is http(s), is on the list, and is one of the pages the search reports it used (when the search reports them). Each article now also gives its language.
+
+   *R2 removed the filter. The request is now `tools: [{ type: 'web_search' }]`, and the search may look at the whole web. An article must still be http(s), not blocked, and one of the pages the search used. When the search reports no pages, only listed sites are kept. Then it goes through the door and the judge like any other finding.*
 6. **No findings made from prose.** `articlesFromSearchText()` no longer turns a plain-sentence answer into a finding; it logs the text instead. `claimsFromQuotes()` refuses a quote that has no http(s) link.
 7. **An honest disclosure.** The disclosure, `sources_checked` and the "nothing found" line now name the outlets the spoken lines actually used, not every outlet on the shelf. When no trusted outlet had anything, the listener hears that plainly: "I looked for this in the outlets I trust, and none of them had anything on it that I could verify. So I will not guess."
 8. **Short names.** `topicAnchors()` used to drop every word shorter than 5 letters, so "NASA Mars news" had no subject at all. Now a short word counts when it is written with a capital letter and is not a grammar word. "US", "IT" and "WHO" are kept in capitals and matched that way, so "it" and "who" do not count. `mentions()` matches a short word only as a whole word, so "AI" does not match "said".
@@ -107,6 +126,8 @@ A trusted list already existed (`sources/trusted-domains.json`, the country shel
 - stopwords and look-alikes do not count
 - a quote needs an http(s) link
 
+*R2 changed several of these on purpose, because they expected an unlisted outlet to be dropped. An unlisted outlet is now kept and marked unverified. Where a test needs an outlet gone, its faked judge answers "block". The search test now checks that no `allowed_domains` is sent.*
+
 Two existing tests changed on purpose, because they asserted the loose behaviour this fix closes:
 
 - `test/regressions.test.js` asserted that a prose search answer is kept as a finding. Now it asserts that none is made.
@@ -116,17 +137,17 @@ Two existing tests changed on purpose, because they asserted the loose behaviour
 
 - No new model calls.
 - The review expects the web search to run more often, because fewer Google News items survive. That costs about +1–2 cents and up to the 8-second search budget, but only on those episodes (review A1). When to search has not changed: the search runs when fewer than 4 findings are about the question.
-- The 49 domains add a few hundred tokens to a search request: about 0.01 cent.
+- The 49 domains add a few hundred tokens to a search request: about 0.01 cent. *R2 removed them again.*
 - Low reasoning should make the search a little cheaper and faster. This has not been measured.
 - Google News can no longer hang. It stops after 8 seconds.
 
 ### Still open or risky
 
-- **Official posts on X are dropped.** Their links are on `x.com`, which is not on any list. Add `x.com` to a list only if you decide that social posts are trusted. The gate would still require a line to say who posted it (`socialLineAttributes()`). *Rework R4 is planned to bring them back,* starting with the official accounts in `sources/outlets.json`. `x.com` itself stays off the list.
-- **Feeds whose links go through a tracker or a redirect** are dropped, unless the redirect host is `news.google.com`, because the link's host is not the outlet's.
-- **Web-search quotes are still not compared with the page** (review A3). The door checks where a quote says it comes from, not that the page really says it.
-- **The new search request has only been tested with a faked fetch.** If OpenAI rejects `filters`, `include` or the strict schema together with web search, `searchWeb()` throws. The error is logged ("web search failed") and the episode continues with the feed findings.
-- **At most 100 domains go into one search** (`MAX_SEARCH_DOMAINS`). Today there are 49. The list is sorted, so beyond 100 the cut would be alphabetical. Check OpenAI's current limit if the list grows. *After R1 the full list has 695 domains, so the search is sent the 49 hand-checked ones (`handCheckedDomains()`), not the full list. R2 plans to drop the filter and judge the rest instead.*
+- **Official posts on X are dropped.** Their links are on `x.com`, which is not on any list. Add `x.com` to a list only if you decide that social posts are trusted. The gate would still require a line to say who posted it (`socialLineAttributes()`). *R4 brought them back.* A post from an X account in `sources/outlets.json` passes as listed. A post from any other account goes to the judge. `x.com` itself stays off the list. It is still off unless `SOCIAL_SOURCES=true` and `X_BEARER_TOKEN` are set.
+- **Feeds whose links go through a tracker or a redirect** are dropped, unless the redirect host is `news.google.com`, because the link's host is not the outlet's. *Still true after R2: each shelf-feed item carries its outlet's home page, so such a link is dropped, not sent to the judge.*
+- **Web-search quotes are still not compared with the page** (review A3). The door checks where a quote says it comes from, not that the page really says it. *R3 now reads the pages of the top findings, so the page text is at hand, but a quote is still not compared with it.*
+- **The new search request has only been tested with a faked fetch.** If OpenAI rejects `filters`, `include` or the strict schema together with web search, `searchWeb()` throws. The error is logged ("web search failed") and the episode continues with the feed findings. *Since R2 the request has no `filters`. `include` and the strict schema are still there.*
+- **At most 100 domains go into one search** (`MAX_SEARCH_DOMAINS`). Today there are 49. The list is sorted, so beyond 100 the cut would be alphabetical. Check OpenAI's current limit if the list grows. *R2 removed the domain filter, and this limit with it.*
 
 ---
 
@@ -172,6 +193,8 @@ There were three more problems. A "finding" that cited nothing was still spoken.
    - If the facts run out, the episode is shorter and says so, as `docs/SOURCES.md` promises. It does not invent the rest.
    - `script_checks` gains `lines_dropped` and `unsourced_share`.
 6. **Shared attack cases.** `checker/fixture.js` now holds `attackCases`, so the old checker test and the new gate test run the same attacks.
+
+*The rework added one rule and one kind of evidence. R2: a line that cites an unverified outlet must name it, or it is dropped. R3: the key paragraphs of a finding's article count as that finding's evidence. The rule for numbers is the same; a finding whose page was read simply carries more text. No B3 rule was loosened.*
 
 ### Files
 
@@ -328,15 +351,26 @@ Not done, because they are outside these files or not small: ties in `matchTopic
 
 Time stays about the same. Add up to 8 seconds on episodes where the web search now runs (A1), and 0.5–1 s for the writer (B1). The door and the gate add milliseconds.
 
+*After the rework (R1 to R4), estimates:*
+- *The source judge adds 0–0.05 cent, and nothing when its verdicts are cached.*
+- *The article text adds about 0.08 cent for the writer.*
+- *The web search should run less often.*
+- *So the total stays about 11–16 cents.*
+- *With X turned on, a briefing that reads posts also uses up to about 13 cents of the X plan.*
+- *Time: up to 4 s more on a usual episode, for the judge and the pages side by side, and at most 1.5 s more in the worst case.*
+
+*[REWORK_WIDE_COVERAGE.md](REWORK_WIDE_COVERAGE.md) has the details.*
+
 ## Before the first live run
 
 1. Watch the web search. Look in the log for "web search failed" (the API rejected the new request) and for "web search kept X of Y articles".
-2. Watch for "the trusted-domain door turned away …". It names outlets you may want to vet and add. It also names forum or blog pages on listed sites, which belong in that outlet's `exclude`.
+2. Watch for "the door turned away …". It names what was dropped and why: a blocked site, an outlet the judge blocked, or a forum or blog page on a listed site, which belongs in that outlet's `exclude`.
 3. Watch for "dropped a … line". If many good host lines are dropped, the word lists in `checker/briefing-gate.js` need care. Do not loosen a rule to make an episode longer. Vet more outlets or improve the writer instead.
-4. The local app loads `web/parts/app.js` through Vite, so it already has `local_hour` and the link fix. A production build needs `npm run build` (it writes `dist/`). The public GitHub Pages files (`index.html` and `web/site/index.html`, built with `npm run pages`) were not rebuilt on this branch. They use the n8n job path, which does not read `local_hour`.
+4. The local app loads `web/parts/app.js` through Vite, so it already has `local_hour` and the link fix. A production build needs `npm run build` (it writes `dist/`). The public GitHub Pages files (`index.html` and `web/site/index.html`, built with `npm run pages`) were not rebuilt on this branch. They use the n8n job path, which does not read `local_hour`. *The page's new "outlet not vetted" mark (R2) is in `web/parts` too, and is not in those files either.*
+5. The rework adds its own things to watch: the source judge and its verdict file, the article reader, and X. See "Before the first live run" in [REWORK_WIDE_COVERAGE.md](REWORK_WIDE_COVERAGE.md).
 
 ## Not started, on purpose
 
 A2 (topic profiles), A3 (reading the article page), B2 (a briefing-shaped writer: a plan, the radio structure, persona files and a strict schema), B4 (the support check), C1, and the rest of section C, apart from the small C4 items above.
 
-Rework R1 built the vetted base that A2 asks for (`sources/outlets.json`, with beats, types and a lookup by beat). It did not build A2's topic profiles, the outlet picker or the cache. Rework R3 plans to cover A3.
+Rework R1 built the vetted base that A2 asks for (`sources/outlets.json`, with beats, types and a lookup by beat). It did not build A2's topic profiles, the outlet picker or the cache. Rework R3 built the reading half of A3: the pages of the top findings are downloaded, with limits, and their text is pulled out. It did not build the other half: a web-search quote is still not compared with the page. Since the page text is now at hand, that check is the natural next step.

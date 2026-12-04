@@ -8,26 +8,40 @@ The shelves below are still the curated outlets for a named subject. They are no
 
 # The outlet list
 
-`sources/outlets.json` is the big vetted list: several hundred news outlets, news agencies, trade papers, official bodies, journals and company newsrooms. A finding from one of its domains passes the trusted-domain door (`checker/trust.js`). The older lists below are merged into it, so nothing vetted before is lost.
+`sources/outlets.json` is the big vetted list: several hundred news outlets, news agencies, trade papers, official bodies, journals and company newsrooms. A finding from one of its domains passes the door (`checker/trust.js`) as listed. The older lists below are merged into it, so nothing vetted before is lost. A finding from a site that is not on the list is not dropped at once: see "Outlets that are not on the list" below.
 
 **Claude Code generated this list from its own knowledge, without opening any website. People should review it.** A domain can be wrong, can have moved, or can have been sold to someone else. An X handle can be wrong. Until a person has checked an entry, treat it as a good first guess, not as a fact.
 
 Each outlet has an `id`, a `name`, its `domains`, a `country` and `languages`, the `beats` it covers (the top of the file lists them), a `type` (news, wire, trade, official, science or company), and optionally `region`, `feeds`, `x_handles` and `exclude`.
 
-`exclude` lists the parts of the outlet's site that its newsroom does not write: a forum, reader blogs, paid press releases. An entry is either a host (`forums.macrumors.com`, which covers everything under it) or a host and a folder ending in `/` (`heise.de/forum/`). The door treats a page there as not on the list. So an exclusion can only make the door stricter, never let a site in. Through Google News only the outlet's home address is known, so there a folder entry cannot be checked yet; a host entry can.
+`exclude` lists the parts of the outlet's site that its newsroom does not write: a forum, reader blogs, paid press releases. An entry is either a host (`forums.macrumors.com`, which covers everything under it) or a host and a folder ending in `/` (`heise.de/forum/`). The door treats a page there as not on the list. So an exclusion can only make the door stricter, never let a site in. A Google News item first gives only the outlet's home address. The episode resolves its link to the real page where that is cheap, and checks that page again, so a folder entry works there too. Where the link cannot be resolved, only a host entry can be checked.
 
 To add, fix or check an outlet:
 
 1. Open the outlet's site. Check that the domain is really theirs, and that it is a newsroom or an official body, not a site where anyone can post.
 2. List the domain without `www.`. Every subdomain and page is trusted too, so for a big company list its newsroom host (`news.microsoft.com`), never the whole company domain. If the site has a forum, reader blogs or a press-release section, add those to `exclude`.
 3. Add a feed only after you opened it and saw recent stories. Feeds must be `https` and on the outlet's own domains.
-4. Add an X handle only when the outlet's own site links to that account.
+4. Add an X handle only when the outlet's own site links to that account. A post from a listed handle counts as listed, so a wrong handle would let a stranger's posts in.
 5. When you have checked entries, add your name and the date to `reviewed_by` at the top of the file.
 6. Run `npm test`. `test/outlets.test.js` checks the shape of every entry, that no domain is listed twice, that every domain from the older lists is still there, that no platform where anyone can publish (YouTube, Medium, X, google.com…) is listed, and that no exclusion removes a whole listed domain or a checked feed.
 
 `docs/reviews/REWORK_WIDE_COVERAGE.md` explains why the list is this wide.
 
+## Outlets that are not on the list
+
+A finding from a site that is not on the list goes through three steps:
+
+- `sources/blocklist.json` lists the sites that are always dropped: satire, sites known for made-up stories, Russian state media under EU sanctions, and anonymous forums. Keep it short and certain, and give every entry a reason. A test checks that it blocks nothing on the vetted list.
+- Every other unlisted site goes to the AI source judge (`server/pipeline/judge.js`): one small model call per episode, for all of them together. It answers ok, block or unsure. Its verdicts are kept for 30 days in `.cache/source-verdicts.json`, each with a reason. To have a source judged again, delete its entry, or the file.
+- A finding the judge did not vouch for is kept, but marked unverified. A spoken line that uses it must name the outlet, and the page marks it "outlet not vetted".
+
+`UNLISTED_SOURCES=drop` in `.env` turns all of this off: listed outlets only, and no judge.
+
+When an unlisted outlet keeps coming up and is good, check it and add it to `outlets.json`. When the judge lets junk through, add it to the blocklist.
+
 # Trusted sources
+
+> Parts of this section describe the older shelf design, and are out of date (`docs/reviews/SOURCES_AND_SCRIPT_REVIEW.md`, section 1.3). In particular: since rework R2 and R3, an episode also uses outlets that are not on any list, and it reads the article pages of its top findings on any site that passed the door, never a private or local address. `OPEN_WEB_FALLBACK` does nothing; no code reads it.
 
 This is the list of news outlets for those shelves. It lives in `sources/registry.json`.
 
@@ -111,9 +125,11 @@ If even that cannot be checked, the episode stays shorter and says how many fact
 
 ## Company posts are claims, not facts
 
-`server/pipeline/social.js` can read official accounts such as @SpaceX and @elonmusk. It is off. `SOCIAL_SOURCES` stays `false` unless you also set `X_BEARER_TOKEN`, because the X API is paid.
+`server/pipeline/social.js` can read posts on X from official accounts. These are the `x_handles` in `sources/outlets.json` of the official bodies, companies and science outlets that a question names, plus @SpaceX and @elonmusk for space questions. At most four accounts are read, in one request per briefing, which is cancelled after 3 seconds. A post from a listed handle counts as listed. A post from any other account goes to the source judge.
 
-When it is on, a post may be quoted only as that account speaking: "SpaceX says..." or "Elon Musk posted...". The checker drops "The rocket landed" when the only source is the post. The company said it. We did not check it.
+It is off. `SOCIAL_SOURCES` stays `false` unless you also set `X_BEARER_TOKEN`, because the X API is paid. One request can use about 13 cents of a Basic plan; check X's current prices.
+
+When it is on, a post may be quoted only as that account speaking: "SpaceX says..." or "Elon Musk posted...". The checker drops "The rocket landed" when the only source is the post. The company said it. We did not check it. The writer gets at most two posts, on top of the articles.
 
 ## How to add a country or an outlet
 
@@ -132,4 +148,4 @@ Do not add a feed you have not opened yourself. A feed that returns nothing will
 2. Change `id` and `keywords`. Keywords are whole words. "spacex" matches a SpaceX question. A vague word like "news" would steal unrelated questions.
 3. Add at most five outlets, in the same shape as the country list. Open each feed in a browser first. If it is a 404 or a login wall, put the outlet in `unavailable` with the reason, and do not give it a feed.
 4. Add any new article domain to `sources/trusted-domains.json`. That file is the only way a model proposal can be accepted later. A curated shelf does not need the model, but the domain should still be listed so a proposal of the same site is allowed.
-5. Run `npm test`. The tests check that a SpaceX question opens the space shelf, that a domain off the trust list is never fetched, and that a made-up sentence is dropped.
+5. Run `npm test`. The tests check that a SpaceX question opens the space shelf, that the shelf reader (`fetchIfAllowed()`) never fetches a page outside its list, and that a made-up sentence is dropped.
