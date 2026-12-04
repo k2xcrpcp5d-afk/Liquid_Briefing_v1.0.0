@@ -4,8 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { domainAllowed, keepTrusted, mergeDomains, untrustedReason, webAddress } from '../checker/trust.js';
 import { loadSearch, parseFeed } from '../server/pipeline/rss.js';
-import { vettedDomains } from '../server/pipeline/episode.js';
-import { searchWeb } from '../server/pipeline/openai.js';
+import { handCheckedDomains, vettedDomains } from '../server/pipeline/episode.js';
+import { listedDomains } from '../server/pipeline/outlets.js';
+import { MAX_SEARCH_DOMAINS, searchWeb } from '../server/pipeline/openai.js';
 import { articlesFromSearchText, claimsFromQuotes, findingsAbout, knowsTopic, mentions, shouldSearch, topicAnchors } from '../server/pipeline/briefing.js';
 import { loadTopicShelves } from '../server/pipeline/scout.js';
 import { episodeWith, rssOf, spaceFeed } from './support/episode.js';
@@ -133,14 +134,67 @@ test('the vetted lists merge into one clean list', () => {
   assert.equal(domainAllowed('https://nasa.gov.evil.example/news', merged), false);
 });
 
-test('the live list is the trust list, the country shelves and the topic shelves together', () => {
+test('the live list is the outlet list plus the trust list, the country shelves and the topic shelves', () => {
   const domains = vettedDomains();
   // trusted-domains.json, registry.json and sources/topics/*.json each add their own.
   for (const domain of ['wired.com', 'spiegel.de', 'nos.nl', 'spacenews.com', 'carbonbrief.org', 'abendblatt.de']) {
     assert.ok(domains.includes(domain), domain);
   }
+  // sources/outlets.json adds several hundred more: wires, papers, trade press, official sources.
+  for (const domain of ['apnews.com', 'nytimes.com', 'nrc.nl', 'faz.net', 'esa.int', 'ecb.europa.eu', 'destatis.de', 'statnews.com', 'kicker.de']) {
+    assert.ok(domains.includes(domain), domain);
+  }
+  assert.ok(domains.length >= 300, `${domains.length} domains`);
+  assert.deepEqual(domains, mergeDomains(listedDomains(), handCheckedDomains()));
   assert.equal(domains.includes('news.google.com'), false);
   assert.equal(domains.includes('x.com'), false);
+});
+
+test('an outlet that is only on the outlet list now passes the door, and the web search still asks the hand-checked domains', async () => {
+  const news = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>
+<item><title>Tesla shows the Cybercab robotaxi to reporters in Austin, Texas - The New York Times</title>
+  <link>https://news.google.com/rss/articles/CBMiNYTfake?oc=5</link><pubDate>Wed, 03 Dec 2026 08:00:00 GMT</pubDate>
+  <source url="https://www.nytimes.com">The New York Times</source></item>
+<item><title>The Cybercab secret that Tesla does not want you to know about - Some Blog</title>
+  <link>https://news.google.com/rss/articles/CBMiBlogfake?oc=5</link><pubDate>Wed, 03 Dec 2026 09:00:00 GMT</pubDate>
+  <source url="https://someblog.example">Some Blog</source></item>
+<item><title>Why I will never ride in a Cybercab, a reader writes - The Blogs</title>
+  <link>https://news.google.com/rss/articles/CBMiToIBlogfake?oc=5</link><pubDate>Wed, 03 Dec 2026 10:00:00 GMT</pubDate>
+  <source url="https://blogs.timesofisrael.com">The Blogs</source></item>
+</channel></rss>`;
+  const { seen } = await episodeWith({
+    question: 'What is the Cybercab?',
+    routes: { 'https://news.google.com/': news },
+    writer: user => [{ kind: 'finding', text: 'The New York Times says Tesla showed the Cybercab in Austin.', claim_ids: [user.claims[0].id] }],
+  });
+  // nytimes.com is not on the older lists, only on sources/outlets.json.
+  // timesofisrael.com is listed too, but its reader blogs are excluded.
+  assert.equal(handCheckedDomains().includes('nytimes.com'), false);
+  assert.deepEqual(seen.writer.user.claims.map(claim => claim.source), ['The New York Times']);
+  // Too few findings, so the web search ran. One search takes at most 100 domains,
+  // so it is sent the hand-checked ones, not the whole list.
+  const asked = seen.search.tools[0].filters.allowed_domains;
+  assert.deepEqual(asked, handCheckedDomains());
+  assert.ok(asked.length <= MAX_SEARCH_DOMAINS);
+});
+
+test('a forum page on a listed site is turned away in a real episode, and the article next to it is kept', async () => {
+  const ars = rssOf([
+    ['Starship flight 12 thread', 'https://arstechnica.com/civis/threads/starship-flight-12.1500000/',
+      'A reader posts that Starship flight 12 lost its booster and that SpaceX is hiding it.', 'Wed, 03 Dec 2026 08:00:00 GMT'],
+    ['SpaceX catches the Starship booster on flight 12', 'https://arstechnica.com/space/2026/12/spacex-catches-the-starship-booster/',
+      'SpaceX caught the Super Heavy booster with the tower arms on Starship flight 12, the company said.', 'Wed, 03 Dec 2026 07:00:00 GMT'],
+  ]);
+  const { job, seen } = await episodeWith({
+    question: 'What happened on Starship flight 12?',
+    routes: { [spaceFeed('Ars Technica Space')]: ars },
+    writer: user => [{ kind: 'finding', text: 'Ars Technica reports that SpaceX caught the booster on flight 12.', claim_ids: [user.claims[0].id] }],
+  });
+  const statements = seen.writer.user.claims.map(claim => claim.statement).join(' | ');
+  assert.match(statements, /caught the Super Heavy booster/);
+  // arstechnica.com is listed, but arstechnica.com/civis/ is its forum.
+  assert.doesNotMatch(statements, /hiding it/);
+  assert.equal(job.result.script_checks.untrusted_dropped, 1);
 });
 
 test('a Google News item gives its outlet, its date and only its own headline', () => {

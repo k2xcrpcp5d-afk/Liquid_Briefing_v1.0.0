@@ -8,6 +8,7 @@ import { loadFeeds, loadSearch, pickArticles } from './rss.js';
 import { searchWeb, writeScript } from './openai.js';
 import { speak } from './voice.js';
 import { allDomains, loadRegistry } from './registry.js';
+import { excludedAddresses, listedDomains } from './outlets.js';
 import { loadTopicShelves, loadTrustedDomains, matchTopicShelf, textMatchesShelf } from './scout.js';
 import { keepTrusted, mergeDomains } from '../../checker/trust.js';
 import { reviewBriefingScript, unsourcedShare } from '../../checker/briefing-gate.js';
@@ -48,10 +49,18 @@ export function hasModelKeys() {
   return Boolean(process.env.OPENAI_API_KEY && process.env.ELEVENLABS_API_KEY);
 }
 
-// Every domain people have vetted so far: the trust list for proposed outlets,
-// every country shelf in the registry, and every topic shelf. Searches are
-// limited to it, and every finding has to pass it (checker/trust.js).
+// Every vetted domain: the several hundred outlets in sources/outlets.json, plus
+// the older lists it was built from, so editing one file never loses a domain.
+// Every finding has to pass it (checker/trust.js), Google News items included.
 export function vettedDomains(shelves = loadTopicShelves()) {
+  return mergeDomains(listedDomains(), handCheckedDomains(shelves));
+}
+
+// The older lists, checked by hand on 2 December 2026: the trust list for
+// proposed outlets, every country shelf in the registry, and every topic shelf.
+// The web search asks only these. One search takes at most MAX_SEARCH_DOMAINS
+// domains, and the full vetted list is several times longer.
+export function handCheckedDomains(shelves = loadTopicShelves()) {
   const shelfDomains = shelves.flatMap(shelf => (shelf.outlets || []).flatMap(outlet => outlet.domains || []));
   return mergeDomains(loadTrustedDomains(), allDomains(loadRegistry()), shelfDomains);
 }
@@ -141,6 +150,9 @@ export async function runEpisode(job, request) {
   const shelves = loadTopicShelves();
   const topicMatch = matchTopicShelf(question, shelves);
   const allowedDomains = vettedDomains(shelves);
+  // Forums, reader blogs and press releases on listed sites: not the outlet's own reporting.
+  const excluded = excludedAddresses();
+  const searchDomains = handCheckedDomains(shelves);
   timings.routing_ms = Date.now() - routeStarted;
   logTiming('routing', timings.routing_ms);
 
@@ -151,6 +163,7 @@ export async function runEpisode(job, request) {
   // it arrives, so the "do we need to search?" counts only trusted findings.
   const turnedAway = [];
   const admit = list => keepTrusted(list, allowedDomains, {
+    excluded,
     onDrop: (claim, reason) => turnedAway.push(`${claim.publication || 'a finding'}: ${reason}`),
   });
   const feedStarted = Date.now();
@@ -165,7 +178,7 @@ export async function runEpisode(job, request) {
     // Any subject, not only the shelves. The question itself is the search.
     // Only outlets on the vetted list are kept, and the request is cancelled
     // after the budget instead of left running.
-    const news = await loadSearch(question, language, { allowedDomains, limit: wanted, timeoutMs: SEARCH_BUDGET_MS });
+    const news = await loadSearch(question, language, { allowedDomains, excluded, limit: wanted, timeoutMs: SEARCH_BUDGET_MS });
     if (news.length) {
       console.log(`[briefing] news search items ${news.length}`);
       claims = dedupeClaims([...claims, ...admit(claimsFromItems(news))]);
@@ -176,8 +189,9 @@ export async function runEpisode(job, request) {
     // Eight seconds was cutting that search off before it returned.
     const budget = findingsAbout(question, claims) === 0 ? 20000 : SEARCH_BUDGET_MS;
     try {
-      // The search may only look at vetted domains.
-      const articles = await waitAtMost(searchWeb(apiKey, question, language, { allowedDomains }), budget, null);
+      // The search may only look at the hand-checked domains (a search takes at
+      // most 100). What it finds still goes through the door with the full list.
+      const articles = await waitAtMost(searchWeb(apiKey, question, language, { allowedDomains: searchDomains }), budget, null);
       if (articles == null) console.log('[briefing] web search timed out');
       else {
         const found = admit(claimsFromQuotes(articles));
