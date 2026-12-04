@@ -15,6 +15,7 @@
 
 import { close, extractNumbers, mentions, norm } from './numbers.js';
 import { hasAdvice, monthsIn } from './validate.js';
+import { siteOf, sourceKey } from './trust.js';
 import { socialLineAttributes } from '../server/pipeline/social.js';
 
 // The host's own words. Such a line cites nothing, so it may say nothing new.
@@ -145,7 +146,52 @@ function sourcedProblems(text, cited, language) {
   for (const claim of cited) {
     if (claim.source_kind === 'social' && !socialLineAttributes(text, claim.account || claim.publication)) reasons.push('social post stated as fact');
   }
+  // An outlet that nobody vetted is named in the line, so the listener knows
+  // whose report it is: "according to Teslarati".
+  for (const claim of cited) {
+    if (claim.unverified_outlet && !namesOutlet(text, claim)) reasons.push('unverified outlet not named');
+  }
   return reasons;
+}
+
+// ---------- Outlets the list does not vouch for ----------
+
+// Words that do not tell one outlet from another.
+const NAME_FILLER = new Set('the and der die das den dem des het een und von van for les las los del'.split(' '));
+
+function lowerPlain(text) {
+  return norm(text).toLowerCase();
+}
+
+// The phrase as whole words: "times" is not in "sometimes".
+function hasPhrase(said, phrase) {
+  if (!phrase) return false;
+  const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}($|[^\\p{L}\\p{N}])`, 'u').test(said);
+}
+
+// The site's own name: teslarati for teslarati.com, example for news.example.co.uk,
+// and the account for a platform page (someone for x.com/someone).
+function siteLabel(claim) {
+  const key = String(claim.source_key || sourceKey(claim.publisher_url || claim.source_url) || '').toLowerCase();
+  if (!key) return '';
+  if (key.includes('/')) return key.split('/').at(-1);
+  return siteOf(key).split('.')[0];
+}
+
+// True when the line names the outlet of a finding: its whole name, every
+// distinctive word of its name, or its site's own name.
+export function namesOutlet(text, claim) {
+  const said = lowerPlain(text);
+  for (const raw of [claim && claim.publication, claim && claim.account]) {
+    const name = lowerPlain(raw);
+    if (name.length < 2) continue;
+    if (hasPhrase(said, name)) return true;
+    const words = name.split(/[^\p{L}\p{N}]+/u).filter(word => word.length >= 3 && !NAME_FILLER.has(word));
+    if (words.length && words.every(word => hasPhrase(said, word))) return true;
+  }
+  const label = claim ? siteLabel(claim) : '';
+  return label.length >= 3 && hasPhrase(said, label);
 }
 
 // ---------- Host talk ----------
@@ -354,7 +400,9 @@ export function reviewBriefingScript(lines, options = {}) {
     const sources = [];
     for (const id of verdict.claim_ids) {
       const claim = claimsById[id];
-      if (!sources.some(source => source.url === claim.source_url)) sources.push({ url: claim.source_url, publication: claim.publication });
+      if (sources.some(source => source.url === claim.source_url)) continue;
+      // The page marks a source that is not on the vetted list.
+      sources.push({ url: claim.source_url, publication: claim.publication, ...(claim.unverified_outlet ? { unverified: true } : {}) });
     }
     kept.push({ kind: verdict.kind, text: fresh.join(' '), claim_ids: verdict.claim_ids, sources });
   }

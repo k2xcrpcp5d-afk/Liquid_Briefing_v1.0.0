@@ -212,6 +212,41 @@ test('a year in a finding line must come from the finding it cites, or from its 
   assert.equal(check('finding', 'In 2025, SpaceX said Starship will fly again soon.', ['dated'], { claimsById: dated }).ok, false);
 });
 
+// Rework R2: a finding from an outlet that is not on the vetted list, and that
+// the source judge could not vouch for, is kept but marked. A line that uses
+// it must say whose report it is. This rule only removes lines.
+test('a line that cites an unverified outlet must name that outlet', () => {
+  const statement = 'Tesla showed the Cybercab robotaxi to reporters in Austin, the site reported.';
+  const unverified = finding('tes', statement, { publication: 'Teslarati', source_url: 'https://www.teslarati.com/cybercab', source_key: 'teslarati.com', unverified_outlet: true });
+  const claimsById = index(unverified, finding('bbc', statement));
+  const said = text => check('finding', text, ['tes'], { claimsById });
+  assert.equal(said('According to Teslarati, Tesla showed the Cybercab in Austin.').ok, true);
+  assert.equal(said('Laut teslarati.com hat Tesla das Cybercab in Austin gezeigt.').ok, true);
+  const bare = said('Tesla showed the Cybercab in Austin.');
+  assert.equal(bare.ok, false);
+  assert.deepEqual(bare.reasons, ['unverified outlet not named']);
+  // A listed outlet needs no name, as before.
+  assert.equal(check('finding', 'Tesla showed the Cybercab in Austin.', ['bbc'], { claimsById }).ok, true);
+  // A longer name needs each of its words, not just one of them.
+  const daily = finding('day', statement, { publication: 'The Daily Example', source_url: 'https://dailyexample.net/a', unverified_outlet: true });
+  const byDaily = index(daily);
+  assert.equal(check('finding', 'The Daily Example says Tesla showed the Cybercab.', ['day'], { claimsById: byDaily }).ok, true);
+  assert.equal(check('finding', 'Example data shows Tesla showed the Cybercab.', ['day'], { claimsById: byDaily }).ok, false);
+  // An account on a platform is named by its name or its handle.
+  const post = finding('post', statement, { publication: 'Sawyer Merritt', source_url: 'https://x.com/SawyerMerritt/status/1', unverified_outlet: true });
+  assert.equal(check('finding', 'Sawyer Merritt posted that Tesla showed the Cybercab.', ['post'], { claimsById: index(post) }).ok, true);
+  assert.equal(check('finding', 'Tesla showed the Cybercab, a post says.', ['post'], { claimsById: index(post) }).ok, false);
+  // The page is told which source is unverified.
+  const { lines } = reviewBriefingScript([
+    line('finding', 'According to Teslarati, Tesla showed the Cybercab in Austin.', ['tes']),
+    line('finding', 'The BBC says Tesla showed the Cybercab in Austin.', ['bbc']),
+  ], { claimsById, language: 'en', minutes: 3 });
+  assert.deepEqual(lines.map(kept => kept.sources), [
+    [{ url: 'https://www.teslarati.com/cybercab', publication: 'Teslarati', unverified: true }],
+    [{ url: 'https://www.bbc.co.uk/news/bbc', publication: 'BBC' }],
+  ]);
+});
+
 test('trimToMax removes host talk before facts, the outlook first, and keeps one fact', () => {
   const words = count => Array.from({ length: count }, () => 'word').join(' ');
   const lines = [

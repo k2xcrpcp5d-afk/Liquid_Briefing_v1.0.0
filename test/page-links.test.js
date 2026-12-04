@@ -58,3 +58,17 @@ test('the outlet name in a link is still escaped', () => {
   const html = srcLinks({ sources: [{ url: 'https://www.bbc.co.uk/news', publication: '<b>BBC</b>' }] });
   assert.match(html, /&lt;b&gt;BBC&lt;\/b&gt;/);
 });
+
+// Rework R2: a source that is not on the vetted list is marked next to its name.
+test('an outlet that is not vetted is marked, in every language', () => {
+  const { srcLinks } = pageHelpers();
+  const html = srcLinks({ sources: [
+    { url: 'https://www.teslarati.com/cybercab', publication: 'Teslarati', unverified: true },
+    { url: 'https://www.bbc.co.uk/news', publication: 'BBC' },
+  ] });
+  const [teslarati, bbc] = html.split('</a>');
+  assert.match(teslarati, /Teslarati · unverifiedSrc · openSrc/);
+  assert.doesNotMatch(bbc, /unverifiedSrc/);
+  const i18n = fs.readFileSync(new URL('../web/parts/i18n.js', import.meta.url), 'utf8');
+  assert.equal((i18n.match(/unverifiedSrc: '/g) || []).length, (i18n.match(/openSrc: '/g) || []).length);
+});
