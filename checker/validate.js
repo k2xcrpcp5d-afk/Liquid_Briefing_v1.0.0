@@ -58,7 +58,8 @@ const CURRENCY = {
 };
 const anyMatch = (arr, t) => arr.some(r => r.test(t));
 const monthCanon = { januar: 'january', januari: 'january', februar: 'february', februari: 'february', märz: 'march', maart: 'march', mai: 'may', mei: 'may', juni: 'june', juli: 'july', augustus: 'august', oktober: 'october', dezember: 'december' };
-const monthsIn = t => [...new Set((norm(t).match(L.months) || []).map(m => monthCanon[m] || m))];
+// Month names in a text, in English, once each. "May" is left out: in English it is also a verb.
+export const monthsIn = t => [...new Set((norm(t).match(L.months) || []).map(m => monthCanon[m] || m))];
 
 export function hasAdvice(text) {
   return L.advice.test(norm(text));
