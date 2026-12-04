@@ -199,6 +199,19 @@ test('the date the feed gave a finding may be said with it', () => {
   assert.equal(check('finding', 'In November, SpaceX said Starship will fly again soon.', ['dated'], { claimsById: dated }).ok, false);
 });
 
+// Review 3.5, hole 6: the old gate skipped every year from 1900 to 2100.
+// A year in a sourced line is now a number like any other.
+test('a year in a finding line must come from the finding it cites, or from its date', () => {
+  const history = index(finding('history', 'SpaceX first caught a Super Heavy booster with the tower arms in 2024.'));
+  assert.equal(check('finding', 'SpaceX first caught a booster with the tower arms in 2024.', ['history'], { claimsById: history }).ok, true);
+  const wrong = check('finding', 'SpaceX first caught a booster with the tower arms in 2019.', ['history'], { claimsById: history });
+  assert.equal(wrong.ok, false);
+  assert.ok(wrong.reasons.includes('number not in the findings it cites: 2019'), wrong.reasons.join('; '));
+  const dated = index(finding('dated', 'SpaceX said Starship will fly again soon.', { published: '2026-12-03T09:00:00.000Z' }));
+  assert.equal(check('finding', 'In 2026, SpaceX said Starship will fly again soon.', ['dated'], { claimsById: dated }).ok, true);
+  assert.equal(check('finding', 'In 2025, SpaceX said Starship will fly again soon.', ['dated'], { claimsById: dated }).ok, false);
+});
+
 test('trimToMax removes host talk before facts, the outlook first, and keeps one fact', () => {
   const words = count => Array.from({ length: count }, () => 'word').join(' ');
   const lines = [
