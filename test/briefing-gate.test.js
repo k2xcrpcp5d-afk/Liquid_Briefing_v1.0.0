@@ -7,6 +7,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MAX_UNSOURCED_SHARE, quotations, reviewBriefingLine, reviewBriefingScript } from '../checker/briefing-gate.js';
 import { attackCases } from '../checker/fixture.js';
+import { trimToMax } from '../server/pipeline/fill.js';
+import { loadTopicShelves } from '../server/pipeline/scout.js';
+import { episodeWith, rssOf, spaceFeed } from './support/episode.js';
 
 const finding = (id, statement, extra = {}) => ({
   claim_id: id,
@@ -194,4 +197,57 @@ test('the date the feed gave a finding may be said with it', () => {
   assert.equal(check('finding', 'On December 3, 2026, SpaceX said Starship will fly again soon.', ['dated'], { claimsById: dated }).ok, true);
   assert.equal(check('finding', 'On December 4, SpaceX said Starship will fly again soon.', ['dated'], { claimsById: dated }).ok, false);
   assert.equal(check('finding', 'In November, SpaceX said Starship will fly again soon.', ['dated'], { claimsById: dated }).ok, false);
+});
+
+test('trimToMax removes host talk before facts, the outlook first, and keeps one fact', () => {
+  const words = count => Array.from({ length: count }, () => 'word').join(' ');
+  const lines = [
+    line('greeting', 'Hi Ada.'),
+    line('finding', words(30), ['a']),
+    line('explanation', words(30)),
+    line('outlook', words(30)),
+    line('finding', words(30), ['b']),
+    line('closer', 'Bye.'),
+  ];
+  // 123 words at 2.5 words a second is about 49 seconds.
+  assert.deepEqual(trimToMax(lines, 45).map(kept => kept.kind), ['greeting', 'finding', 'explanation', 'finding', 'closer']);
+  assert.deepEqual(trimToMax(lines, 30).map(kept => kept.kind), ['greeting', 'finding', 'finding', 'closer']);
+  assert.deepEqual(trimToMax(lines, 15).map(kept => kept.kind), ['greeting', 'finding', 'closer']);
+  assert.deepEqual(trimToMax(lines, 1).map(kept => kept.kind), ['greeting', 'finding', 'closer']);
+});
+
+test('host talk alone is not an answer: the listener hears that nothing could be verified', async () => {
+  const { job } = await episodeWith({
+    question: 'What is happening with SpaceX?',
+    routes: { [spaceFeed('SpaceNews')]: rssOf([['Starship flies', 'https://spacenews.com/starship-flies', 'SpaceX said the Starship vehicle completed a flight test from the Texas coast after the countdown.']]) },
+    writer: () => [
+      line('greeting', 'Hi Ada, here is your briefing.'),
+      line('explanation', 'SpaceX builds big rockets that can fly back and land again.'),
+      line('outlook', 'The next thing to watch is how quickly the next flight comes.'),
+    ],
+  });
+  assert.equal(job.status, 'done');
+  assert.deepEqual(job.result.transcript.map(spoken => spoken.kind), ['closer']);
+  assert.match(job.result.transcript[0].text, /I checked SpaceNews\. None of those outlets had a sentence I could verify/);
+  assert.deepEqual(job.result.script_checks.sources_checked, []);
+});
+
+test('a German episode reads "2,7 Prozent" in the outlet\'s own language', async () => {
+  const heise = loadTopicShelves().find(shelf => shelf.id === 'ai').outlets.find(outlet => outlet.name === 'heise').feeds[0];
+  const { job, seen } = await episodeWith({
+    question: 'Was gibt es Neues bei OpenAI?',
+    language: 'de',
+    routes: { [heise]: rssOf([['OpenAI wächst', 'https://www.heise.de/news/openai-umsatz', 'Der Umsatz von OpenAI stieg im Oktober um 2,7 Prozent, teilte das Unternehmen mit.']]) },
+    writer: user => [
+      line('greeting', 'Hallo Ada.'),
+      line('finding', 'Der Umsatz von OpenAI stieg im Oktober um 2,7 Prozent.', [user.claims[0].id]),
+      line('finding', 'Ein Jahr davor waren es 2,9 Prozent.', [user.claims[0].id]),
+    ],
+  });
+  assert.equal(job.status, 'done');
+  assert.equal(seen.writer.user.claims[0].source, 'heise');
+  const said = job.result.transcript.map(spoken => spoken.text).join(' ');
+  assert.match(said, /2,7 Prozent/);
+  assert.doesNotMatch(said, /2,9/);
+  assert.equal(job.result.script_checks.lines_dropped, 1);
 });

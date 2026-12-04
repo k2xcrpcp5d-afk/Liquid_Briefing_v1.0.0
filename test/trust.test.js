@@ -4,46 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { domainAllowed, keepTrusted, mergeDomains, untrustedReason, webAddress } from '../checker/trust.js';
 import { loadSearch, parseFeed } from '../server/pipeline/rss.js';
-import { runEpisode, vettedDomains } from '../server/pipeline/episode.js';
+import { vettedDomains } from '../server/pipeline/episode.js';
 import { searchWeb } from '../server/pipeline/openai.js';
 import { articlesFromSearchText, claimsFromQuotes, findingsAbout, knowsTopic, mentions, shouldSearch, topicAnchors } from '../server/pipeline/briefing.js';
 import { loadTopicShelves } from '../server/pipeline/scout.js';
-
-// Runs one real episode with every outside call replaced. routes maps an address
-// to an RSS string. writer(user) returns the segments. Returns the finished job.
-async function episodeWith({ question, routes = {}, writer, search = { output: [] }, language = 'en' }) {
-  const previous = { fetch: global.fetch, openai: process.env.OPENAI_API_KEY, eleven: process.env.ELEVENLABS_API_KEY };
-  process.env.OPENAI_API_KEY = 'test-openai';
-  process.env.ELEVENLABS_API_KEY = 'test-eleven';
-  const seen = { writer: null, search: null };
-  global.fetch = async (url, options = {}) => {
-    const address = String(url);
-    if (address.includes('elevenlabs.io')) return { ok: true, arrayBuffer: async () => new Uint8Array(32).buffer };
-    if (address.includes('/v1/responses')) {
-      seen.search = JSON.parse(options.body);
-      return { ok: true, json: async () => search };
-    }
-    if (address.includes('api.openai.com')) {
-      const body = JSON.parse(options.body);
-      seen.writer = { system: body.messages[0].content, user: JSON.parse(body.messages[1].content) };
-      return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ segments: writer(seen.writer.user) }) } }] }) };
-    }
-    const rss = routes[address] || Object.entries(routes).find(([prefix]) => address.startsWith(prefix))?.[1];
-    return { ok: true, text: async () => rss || '<?xml version="1.0"?><rss><channel></channel></rss>' };
-  };
-  const job = { id: 'test-job' };
-  try {
-    await runEpisode(job, { name: 'Ada', language, question, length: 'short', host: 'pip', memory: [], listener: '' });
-    return { job, seen };
-  } finally {
-    global.fetch = previous.fetch;
-    if (previous.openai == null) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = previous.openai;
-    if (previous.eleven == null) delete process.env.ELEVENLABS_API_KEY; else process.env.ELEVENLABS_API_KEY = previous.eleven;
-  }
-}
-
-const rssOf = items => `<?xml version="1.0"?><rss><channel>${items.map(([title, link, text]) => `<item><title>${title}</title><link>${link}</link><description>${text}</description></item>`).join('')}</channel></rss>`;
-const spaceFeed = name => loadTopicShelves().find(shelf => shelf.id === 'space').outlets.find(outlet => outlet.name === name).feeds[0];
+import { episodeWith, rssOf, spaceFeed } from './support/episode.js';
 
 // Replaces fetch for one call to searchWeb and records the request body.
 async function withSearchReply(reply, fn) {

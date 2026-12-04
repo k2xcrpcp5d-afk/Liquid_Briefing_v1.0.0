@@ -10,9 +10,10 @@ import { speak } from './voice.js';
 import { allDomains, loadRegistry } from './registry.js';
 import { loadTopicShelves, loadTrustedDomains, matchTopicShelf, textMatchesShelf } from './scout.js';
 import { keepTrusted, mergeDomains } from '../../checker/trust.js';
+import { reviewBriefingScript, unsourcedShare } from '../../checker/briefing-gate.js';
 import { fetchOfficialPosts } from './social.js';
-import { WORDS_PER_SECOND, coverageNote, lengthMentionOk, minutesAsked, scriptText, secondsOf, trimToMax, wordCount } from './fill.js';
-import { askCopy, claimsFromItems, claimsFromQuotes, findingsAbout, hostStyle, memoryNote, needsTopic, reviewBriefingLine, SEARCH_BUDGET_MS, shouldSearch, topicWords } from './briefing.js';
+import { WORDS_PER_SECOND, coverageNote, minutesAsked, scriptText, secondsOf, trimToMax } from './fill.js';
+import { askCopy, claimsFromItems, claimsFromQuotes, findingsAbout, hostStyle, memoryNote, needsTopic, SEARCH_BUDGET_MS, shouldSearch, topicWords } from './briefing.js';
 // Trusted outlets had findings, but no sentence about them survived.
 const NONE = {
   en: names => `I checked ${names}. None of those outlets had a sentence I could verify for this question.`,
@@ -64,30 +65,6 @@ export function lengthBand(length) {
 function setStage(job, stage, progress) {
   job.stage = stage;
   job.progress = progress;
-}
-
-function gate(lines, byId, minutes, anchors, claims) {
-  const kept = [];
-  for (const line of lines) {
-    const kind = line.kind || 'story';
-    if ((kind === 'greeting' || kind === 'closer') && !lengthMentionOk(line.text, minutes)) continue;
-    const verdict = reviewBriefingLine(line, { claimsById: byId, anchors, claims });
-    if (!verdict.ok) {
-      console.log('[briefing] dropped a line:', verdict.reasons.join('; '));
-      continue;
-    }
-    const fromClaims = verdict.claim_ids.map(id => byId[id]).filter(Boolean).map(claim => ({
-      url: claim.source_url,
-      publication: claim.publication,
-    }));
-    kept.push({
-      kind,
-      text: String(verdict.text || line.text || '').trim(),
-      claim_ids: verdict.claim_ids,
-      sources: verdict.showSource ? fromClaims : [],
-    });
-  }
-  return kept.filter(line => line.text);
 }
 
 function dedupeClaims(list) {
@@ -252,12 +229,17 @@ export async function runEpisode(job, request) {
   setStage(job, 'checking', 0.72);
   const checkStarted = Date.now();
   // The host's own wording is the episode. Raw findings are not read out in its place.
-  let spoken = gate(writerLines || [], byId, minutes, anchors, claims);
-  spoken = trimToMax(spoken, band.max);
-  spoken = spoken.filter(line => line.kind === 'finding' || line.kind === 'story' || line.kind === 'explanation' || line.kind === 'outlook' || line.kind === 'background' || line.kind === 'greeting' || lengthMentionOk(line.text, minutes));
+  // The gate (checker/briefing-gate.js) keeps a line only if what it says is in
+  // the findings it cites, or, when it cites nothing, if it reports no news.
+  const review = reviewBriefingScript(writerLines || [], {
+    claimsById: byId, language, minutes, anchors, names: [name, hostId],
+  });
+  for (const line of review.dropped) console.log(`[briefing] dropped a ${line.kind} line: ${line.reasons.join('; ')}`);
+  let spoken = trimToMax(review.lines, band.max);
   timings.checking_ms = Date.now() - checkStarted;
   logTiming('checking', timings.checking_ms);
-  const hasAnswer = spoken.some(line => line.kind === 'finding' || line.kind === 'story' || line.kind === 'explanation' || line.claim_ids.length);
+  // An answer needs at least one line that rests on a finding. Host talk alone is not one.
+  const hasAnswer = spoken.some(line => line.claim_ids.length > 0);
   if (!hasAnswer) spoken = [{ kind: 'closer', text: none, claim_ids: [], sources: [] }];
   if (!spoken.length) throw new Error('Every sentence was dropped by the checker.');
 
@@ -300,6 +282,9 @@ export async function runEpisode(job, request) {
       memory: { returning: memory.returning, familiar: memory.familiar, earlier: memory.earlier },
       sources_checked: usedOutlets,
       untrusted_dropped: turnedAway.length,
+      lines_dropped: review.dropped.length,
+      // Share of the words between hello and goodbye that cite nothing. The gate caps it.
+      unsourced_share: Math.round(unsourcedShare(spoken) * 100) / 100,
       scout: job.scout,
       background: spoken.filter(line => line.kind === 'explanation').length,
       target_seconds: `${band.min}-${band.max}`,

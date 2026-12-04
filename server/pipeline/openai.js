@@ -59,11 +59,13 @@ const SEARCH_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['title', 'url', 'publisher', 'quotes'],
+        required: ['title', 'url', 'publisher', 'language', 'quotes'],
         properties: {
           title: { type: 'string' },
           url: { type: 'string' },
           publisher: { type: 'string' },
+          // The page's language, so the gate reads "2,7" as 2.7 in a German quote.
+          language: { type: 'string', description: 'Two-letter code of the page language, such as en, de or nl.' },
           quotes: { type: 'array', items: { type: 'string' } },
         },
       },

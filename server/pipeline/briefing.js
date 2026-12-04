@@ -3,10 +3,8 @@
 // can be the model's own knowledge. A recent event, a number, or a quotation
 // has to be in what we retrieved. Another subject is not filler.
 
-import { extractNumbers } from '../../checker/numbers.js';
-import { hasAdvice } from '../../checker/validate.js';
+import { mentions } from '../../checker/numbers.js';
 import { hostOf, webAddress } from '../../checker/trust.js';
-import { socialLineAttributes } from './social.js';
 
 const STOP = new Set('what when where which while with from that this there about after before today yesterday tomorrow happened happening news week weeks last next your youre want know tell something anything please today heute nachrichten nieuw nieuws'.split(' '));
 
@@ -59,18 +57,8 @@ export function topicAnchors(text, { short = true } = {}) {
   return [...anchors];
 }
 
-// Does the text name this anchor? A long anchor may sit inside a longer word
-// (rocket in rockets, klima in klimawandel). A short one must be a word of its
-// own, so "ai" is not found in "said" and "eu" is not found in "Europe".
-export function mentions(text, anchor) {
-  const word = String(anchor || '');
-  if (!word) return false;
-  const exactCase = word !== word.toLowerCase();
-  const haystack = exactCase ? String(text || '') : String(text || '').toLowerCase();
-  if (!exactCase && word.length > 4) return haystack.includes(word);
-  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}($|[^\\p{L}\\p{N}])`, 'u').test(haystack);
-}
+// mentions() moved into the checker, because the gate uses it too.
+export { mentions };
 
 // The subject is whatever was asked, plus the words in what we found about it.
 // A shelf of rockets must not be required for a briefing to stay on topic.
@@ -83,79 +71,9 @@ export function topicWords(question, claims) {
   return [...words];
 }
 
-function otherSubject(text) {
-  return /\b(today|yesterday|tomorrow|announced|launched|elected|resigned|demanded|bought|killed|closed|opened|rose|fell|voted)\b/i.test(text);
-}
-
-function quotedSpans(text) {
-  const spans = [];
-  const re = /["“]([^"”]{15,})["”]/g;
-  let match;
-  while ((match = re.exec(text))) spans.push(match[1]);
-  return spans;
-}
-
-function poolNumbers(claims) {
-  const nums = [];
-  for (const claim of claims) {
-    const blob = `${claim.statement || ''} ${claim.internal ? claim.internal.evidence_quote : ''} ${claim.evidence_quote || ''}`;
-    nums.push(...extractNumbers(blob, 'en').nums);
-  }
-  return nums;
-}
-
-function numberMissing(text, pool) {
-  const nums = extractNumbers(text, 'en').nums.filter(n => !n.isYear);
-  return nums.filter(n => !pool.some(p => p.v === n.v || p.raw === n.raw || p.tok === n.tok));
-}
-
-// A line stays if its numbers and quotations are in the findings, and it is
-// either about the asked topic or stable explanation with no fresh event.
-export function reviewBriefingLine(line, { claimsById = {}, anchors = [], claims = [] } = {}) {
-  const text = String(line.text || '').trim();
-  const kind = line.kind || 'story';
-  const ids = [...new Set((line.claim_ids || []).filter(id => claimsById[id] && claimsById[id].status !== 'rejected'))];
-  const reasons = [];
-  if (!text) return { ok: true, reasons, claim_ids: ids, kind };
-  if (hasAdvice(text)) reasons.push('sounds like investment advice');
-
-  // Any finding may supply a number. One bad figure used to delete the whole
-  // paragraph, which left only the hello, about five seconds of audio.
-  const pool = poolNumbers(claims.length ? claims : ids.map(id => claimsById[id]).filter(Boolean));
-  const pieces = text.split(/(?<=[.!?])\s+/).filter(sentence => numberMissing(sentence, pool).length === 0);
-  const keptText = pieces.join(' ').trim();
-  if (!keptText) reasons.push('number not in the findings');
-  else if (keptText !== text) reasons.push('dropped a sentence whose number was not in the findings');
-
-  const evidence = (ids.length ? ids.map(id => claimsById[id]) : claims).map(claim => (
-    `${claim.statement || ''} ${claim.internal ? claim.internal.evidence_quote : ''} ${claim.evidence_quote || ''}`
-  )).join(' ').toLowerCase();
-  for (const span of quotedSpans(text)) {
-    if (!evidence.includes(span.toLowerCase())) reasons.push('quotation was not in the findings');
-  }
-  for (const id of ids) {
-    const claim = claimsById[id];
-    if (claim.source_kind === 'social' && !socialLineAttributes(text, claim.account || claim.publication)) {
-      reasons.push('social post stated as fact');
-    }
-  }
-
-  const touched = anchors.length === 0 || anchors.some(word => mentions(text, word));
-  // A different subject, told as news, with no link to the question. The host's
-  // own explanation and outlook stay, as long as they do not do that.
-  if (!ids.length && !touched && otherSubject(text) && kind !== 'greeting' && kind !== 'closer') reasons.push('another topic');
-
-  const showSource = ids.length > 0 && kind !== 'explanation' && kind !== 'greeting' && kind !== 'closer' && kind !== 'outlook';
-  const blocking = reasons.filter(reason => !reason.startsWith('dropped a sentence'));
-  return {
-    ok: blocking.length === 0 && Boolean(keptText),
-    reasons: [...new Set(reasons)],
-    claim_ids: ids,
-    kind,
-    showSource,
-    text: keptText || text,
-  };
-}
+// The gate that decides which lines are spoken used to be here, as
+// reviewBriefingLine(). It is now checker/briefing-gate.js, next to the other
+// checks, so the attack tests run against it.
 
 // The search answers in JSON, sometimes wrapped in a code fence. A prose answer
 // is the model's own summary, not a source: it used to become a finding from
@@ -195,6 +113,8 @@ export function claimsFromQuotes(articles) {
         source_url: url,
         publication: article.publisher || article.publication || hostOf(url),
         source_kind: 'article',
+        // The gate reads the quote's numbers in this language ("2,7" is 2.7 in German).
+        language: article.language || null,
         internal: { evidence_quote: quote },
       });
     }
@@ -267,6 +187,8 @@ export function claimsFromItems(items) {
       publication: item.publication || 'Web',
       source_kind: item.source_kind || 'article',
       account: item.account || null,
+      // The outlet's language. The gate reads the finding's numbers in it.
+      language: item.language || null,
       internal: { evidence_quote: quote },
     });
   }
