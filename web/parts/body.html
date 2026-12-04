@@ -1,6 +1,6 @@
 <div class="wrap">
   <header>
-    <div class="logo"><span id="logoDrop"></span>liquid briefing</div>
+    <div class="logo"><lb-host who="dewey"></lb-host>liquid briefing</div>
     <span class="pill" id="hdrPill" data-t="pill">✓ every fact sourced</span>
     <button type="button" class="profbtn hidden" id="hdrProfile" data-ta="profileAria" aria-label="Your profile"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0B0B0F" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </header>
@@ -12,10 +12,10 @@
         <h1 data-t="heroT">Your news, told as a story you can check.</h1>
         <p data-t="heroP"></p>
       </div>
-      <div class="herocrew" aria-hidden="true">
-        <div class="hcr back"><div class="hfl"><lb-crew who="pip" mode="idle"></lb-crew></div></div>
-        <div class="hcr mid"><div class="hfl"><lb-dewey mode="idle" level="0.3"></lb-dewey></div></div>
-        <div class="hcr front"><div class="hfl"><lb-crew who="tide" mode="idle"></lb-crew></div></div>
+      <div class="herocrew" id="heroCrew" aria-hidden="true">
+        <div class="hcr back"><lb-host who="pip"></lb-host></div>
+        <div class="hcr mid"><lb-host who="dewey" animate></lb-host></div>
+        <div class="hcr front"><lb-host who="tide"></lb-host></div>
       </div>
     </div>
     <div class="langrow" id="authLang" role="group" aria-label="Language"></div>
@@ -64,7 +64,7 @@
     <div id="profPanel" class="stack">
     <div class="profsaved"><span class="score" id="profSaved" aria-live="polite"></span></div>
     <div class="card profhost">
-      <span class="ptile" id="profTile"><lb-crew id="profCrew" who="pip" mode="idle"></lb-crew></span>
+      <span class="ptile" id="profTile"><lb-host id="profHost" who="pip"></lb-host></span>
       <div class="phtext"><span class="hc-lab" data-t="yourHost">Your host</span><b id="profHostName">Pip</b><button type="button" class="linkbtn" id="profRetake" data-t="retake">Retake the quiz</button></div>
       <button type="button" class="chip" id="profChange" data-t="change">Change</button>
     </div>
@@ -109,7 +109,7 @@
   <!-- WORKING -->
   <section id="vWork" class="hidden">
     <div class="card work" style="padding:0;overflow:hidden">
-      <div class="cstage" id="workStage"><span class="phase" id="workPhase">MAKING</span><lb-crew id="workCrew" who="pip" mode="making" level="0" progress="0"></lb-crew></div>
+      <div class="cstage" id="workStage"><span class="phase" id="workPhase">MAKING</span><lb-host id="workHost" who="pip" animate></lb-host><p class="crew-line" id="workLine"></p></div>
       <div style="padding:18px 22px 22px">
         <h2 id="workT"></h2>
         <p class="hint"><span id="workLabel"></span> · <span class="timer" id="timer">0:00</span></p>
@@ -121,7 +121,8 @@
   <!-- RESULT -->
   <section id="vResult" class="hidden stack">
     <div class="card player" id="playCard">
-      <div class="pstage"><lb-crew id="playCrew" who="pip" mode="paused" level="1"></lb-crew></div>
+      <div class="pstage"><lb-host id="playHost" who="pip" animate></lb-host></div>
+      <p class="crew-line" id="playLine"></p>
       <span class="phase" id="playPhase">PIP</span>
       <h1 id="pTitle"></h1>
       <p id="pMeta" style="margin:0;font-weight:700;font-size:15px"></p>
@@ -164,7 +165,7 @@
   <!-- ERROR -->
   <section id="vErr" class="hidden">
     <div class="card err">
-      <div id="errDewey"></div>
+      <lb-host who="dewey"></lb-host>
       <h2 style="margin-top:8px" data-t="errT">Dewey couldn't finish this one</h2>
       <p id="errMsg" class="hint" style="font-size:16px"></p>
       <button class="btn" id="retry" type="button" style="margin-top:14px" data-t="retry">Try again</button>

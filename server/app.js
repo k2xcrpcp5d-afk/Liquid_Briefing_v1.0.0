@@ -70,6 +70,9 @@ async function attachFrontend(app) {
   // NODE_ENV=production serves the already-built dist/ folder instead.
   if (process.env.NODE_ENV === 'production') {
     const dist = path.join(root, 'dist');
+    // The crew clips (web/public/crew/v1/, copied into dist/ by the build) have their version in
+    // the path, so a browser may keep them for a year. A missing clip is a real 404, not the page.
+    app.use('/crew', express.static(path.join(dist, 'crew'), { immutable: true, maxAge: '1y', fallthrough: false }));
     app.use(express.static(dist));
     app.get(/^(?!\/api\/|\/check$).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
     return;

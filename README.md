@@ -67,7 +67,8 @@ profile + question + length + host
 | Path | What |
 |---|---|
 | `index.html` | The built website (GitHub Pages). Same as `web/site/index.html` |
-| `web/parts/` | Website source: `body.html`, `app.js`, `i18n.js` (EN/DE/NL), `liquid-crew.js` (animated glossy crew), `dewey.js`, CSS |
+| `web/parts/` | Website source: `body.html`, `app.js`, `i18n.js` (EN/DE/NL), `crew.js` + `crew-state.js` (the animated 3D crew), CSS |
+| `web/public/crew/v1/` | The crew clips: WebM, animated WebP for Safari, posters, happy stills. How they play: `docs/crew-animations.md` |
 | `web/build_page.js` | Builds the page from `web/parts/*` + a config (`web/config.json` / `web/config.site.json`) |
 | `code/` | Every n8n Code node, one file each. `*.tmpl.js` get shared helper regions inserted at build time; never edit `*.built.js` |
 | `build_workflow_*.js` | Generate the importable n8n workflows into `out/` (`a`, `b`, `c`, `d`, `e`; `build_workflow.js` = the M2 test bench) |
@@ -76,6 +77,7 @@ profile + question + length + host
 | `out/expected_*.json` | Expected outputs of the M2 test bench (fictional fixture) |
 | `supabase/schema.sql` | Tables `profiles`, `briefings` and storage policies (RLS: users see only their own rows) |
 | `docs/WEBSITE.md` | Website, hosts, languages, onboarding, library, setup |
+| `docs/crew-animations.md` | The animated hosts: states, files, test hook, known gaps |
 | `docs/history/` | Earlier handoff docs (M2, workflows A/B) |
 | `*.js` in the root (`harness*.js`, `grouptest.js`, `adversarial.js`, `realtest.js`) | Local tests without n8n |
 
