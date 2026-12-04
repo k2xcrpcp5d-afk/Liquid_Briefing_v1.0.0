@@ -14,6 +14,7 @@ import { admitFindings, applyVerdicts, mergeDomains } from '../../checker/trust.
 import { reviewBriefingScript, unsourcedShare } from '../../checker/briefing-gate.js';
 import { fetchOfficialPosts } from './social.js';
 import { JUDGE_BUDGET_MS, judgeSources, sourcesToJudge } from './judge.js';
+import { ARTICLES_BUDGET_MS, readArticles } from './article.js';
 import { WORDS_PER_SECOND, coverageNote, minutesAsked, scriptText, secondsOf, trimToMax } from './fill.js';
 import { askCopy, briefingMaterial, claimsFromItems, claimsFromQuotes, findingsAbout, findingsWanted, hostStyle, memoryNote, needsTopic, SEARCH_BUDGET_MS, shouldSearch, talksIndustry, topicWords } from './briefing.js';
 // Trusted outlets had findings, but no sentence about them survived.
@@ -262,20 +263,33 @@ export async function runEpisode(job, request) {
   // The door, right before the judge and the writer. Every path above already
   // admits its findings. This last pass is the guarantee that nothing added
   // later skips it.
-  claims = admit(claims);
-  // The AI source judge (server/pipeline/judge.js): one call for every outlet
-  // that is not on the vetted list, answered from a 30-day cache when it can be,
-  // and cancelled after its budget. A blocked outlet is dropped. One the judge
-  // could not vouch for, because it was unsure, slow or down, stays marked
-  // unverified, and the gate makes every line that uses it name it.
-  const judgeStarted = Date.now();
+  claims = vettedFirst(admit(claims));
+  // Two steps run side by side, each cancelled after its budget:
+  // - The AI source judge (judge.js): one call for every outlet that is not on
+  //   the vetted list, answered from a 30-day cache when it can be. A blocked
+  //   outlet is dropped. One the judge could not vouch for, because it was
+  //   unsure, slow or down, stays marked unverified, and the gate makes every
+  //   line that uses it name it.
+  // - The article reader (article.js): the pages of the findings the writer
+  //   will get, for their key paragraphs, with Google News links resolved.
+  const stepsStarted = Date.now();
+  const elapsed = stepsStarted - started;
   const beforeJudge = turnedAway.length;
-  const judged = await judgeSources(sourcesToJudge(claims), { apiKey, timeoutMs: stepBudget(Date.now() - started, JUDGE_BUDGET_MS) });
-  claims = applyVerdicts(claims, judged.verdicts, { onDrop });
+  const [judged, read] = await Promise.all([
+    judgeSources(sourcesToJudge(claims), { apiKey, timeoutMs: stepBudget(elapsed, JUDGE_BUDGET_MS) })
+      .then(result => { timings.judge_ms = Date.now() - stepsStarted; return result; }),
+    readArticles(claims.slice(0, wanted), { question, budgetMs: stepBudget(elapsed, ARTICLES_BUDGET_MS) })
+      .then(result => { timings.article_download_ms = Date.now() - stepsStarted; return result; }),
+  ]);
+  const readById = new Map(read.claims.map(claim => [claim.claim_id, claim]));
+  claims = applyVerdicts(claims.map(claim => readById.get(claim.claim_id) || claim), judged.verdicts, { onDrop });
   const judge = { ...judged.stats, blocked: turnedAway.length - beforeJudge };
-  timings.judge_ms = Date.now() - judgeStarted;
   logTiming('source judge', timings.judge_ms);
   if (judge.sources) console.log(`[briefing] source judge: ${judge.outcome}, ${judge.sources} sources, ${judge.cached} cached, ${judge.blocked} findings blocked`);
+  if (read.stats.asked) console.log(`[briefing] articles read ${read.stats.read} of ${read.stats.asked}, Google News links resolved ${read.stats.resolved}`);
+  // A resolved Google News link names the real page now, so it passes the door
+  // again: a forum or reader-blog page of a listed site is caught here.
+  claims = admit(claims);
   if (turnedAway.length) console.log(`[briefing] the door turned away ${turnedAway.length} findings: ${[...new Set(turnedAway)].slice(0, 8).join('; ')}`);
   claims = vettedFirst(claims).slice(0, wanted);
   const anchors = topicWords(question, claims);
@@ -375,6 +389,8 @@ export async function runEpisode(job, request) {
         unverified_names: checks.unverified,
       },
       judge,
+      // The article pages read for their key paragraphs (rework R3).
+      articles: read.stats,
       lines_dropped: review.dropped.length,
       // Share of the words between hello and goodbye that cite nothing. The gate caps it.
       unsourced_share: Math.round(unsourcedShare(spoken) * 100) / 100,

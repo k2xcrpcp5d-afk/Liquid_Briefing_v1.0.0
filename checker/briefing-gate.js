@@ -7,7 +7,8 @@
 // Two kinds of line:
 // - A sourced line cites findings (claim_ids). Its numbers, months and
 //   quotations must be in the findings that line cites, each finding read in
-//   its own language.
+//   its own language. A finding whose page was read includes the key
+//   paragraphs of its article.
 // - Host talk (greeting, explanation, outlook, closer, transition) cites
 //   nothing. So it may not report news: no numbers, no dates, no quotations,
 //   and no fresh event ("announced", "resigned", "fired") told about someone.
@@ -79,8 +80,10 @@ function languageOf(claim, fallback) {
   return LANGUAGES.includes(code) ? code : fallback;
 }
 
+// What a finding says: its statement, its quote, and, when its page was read
+// (server/pipeline/article.js), the key paragraphs of the article itself.
 function evidenceOf(claim) {
-  return [claim.statement, claim.internal && claim.internal.evidence_quote, claim.evidence_quote].filter(Boolean).join(' \n ');
+  return [claim.statement, claim.internal && claim.internal.evidence_quote, claim.evidence_quote, claim.article_text].filter(Boolean).join(' \n ');
 }
 
 // The date the feed gave a finding is part of that finding, so "on 3 December" may use it.

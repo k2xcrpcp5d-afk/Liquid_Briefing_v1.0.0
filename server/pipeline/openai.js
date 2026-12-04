@@ -225,6 +225,7 @@ export async function writeScript(apiKey, { language, name, minWords, maxWords, 
     'Open with a short hello by name, as the note above says. Then lead with the most important, newest story in the findings, and let it answer the question. Then tell the stories connected to it. Findings with the same story_key are one story: tell them together, and say how each story links to the lead. If the findings say what comes next, say it in a finding line. Do not guess. Then a short goodbye.',
     industry ? 'Say what it means for competitors or the industry, only when the findings show they are affected.' : '',
     `Today is ${today}. Findings are newest first, and published is the day the outlet published one, so you may say "yesterday" or "on Tuesday" from it. A finding with background true is older: use it as context, not as news. A finding with headline_only true is only a headline: say no more than it says.`,
+    'A finding may have article: key paragraphs of the article itself. They belong to that finding, so a line that uses them cites that finding\'s id.',
     'Do not paste a finding. A finding line is still your sentence, with kind "finding" and the claim_ids it uses. Everything else is kind "greeting", "transition", "explanation" or "closer", with empty claim_ids.',
     // The gate (checker/briefing-gate.js) drops host talk that reports news, and caps it at 40% of the words.
     'A line with empty claim_ids carries no news: no numbers, dates, quotations, or anyone doing something. Use those lines for the hello, a short explanation of a term, the link between two stories, and the goodbye. Keep them to about a third of the words.',
@@ -251,6 +252,8 @@ export async function writeScript(apiKey, { language, name, minWords, maxWords, 
       story_key: claim.story_key || null,
       headline_only: Boolean(claim.headline_only),
       background: Boolean(claim.background),
+      // The key paragraphs of the article, when its page was read (article.js).
+      article: claim.article_text || undefined,
     })),
   });
   // A 10-minute script with 24 findings needs room. At 5,000 tokens it could

@@ -70,10 +70,19 @@ export const rssOf = items => `<?xml version="1.0"?><rss><channel>${items.map(([
   `<item><title>${title}</title><link>${link}</link><description>${text}</description>${date ? `<pubDate>${date}</pubDate>` : ''}</item>`
 )).join('')}</channel></rss>`;
 
-// A Google News search feed. items: [headline, outlet name, outlet address, pubDate?]
-export const googleNewsOf = items => `<?xml version="1.0"?><rss><channel>${items.map(([title, outlet, home, date], i) => (
-  `<item><title>${title} - ${outlet}</title><link>https://news.google.com/rss/articles/CBMitest${i}?oc=5</link>${date ? `<pubDate>${date}</pubDate>` : ''}<source url="${home}">${outlet}</source></item>`
+// A Google News search feed. items: [headline, outlet name, outlet address, pubDate?, link?]
+export const googleNewsOf = items => `<?xml version="1.0"?><rss><channel>${items.map(([title, outlet, home, date, link], i) => (
+  `<item><title>${title} - ${outlet}</title><link>${link || `https://news.google.com/rss/articles/CBMitest${i}?oc=5`}</link>${date ? `<pubDate>${date}</pubDate>` : ''}<source url="${home}">${outlet}</source></item>`
 )).join('')}</channel></rss>`;
+
+// An old-style Google News link, which carries the article's address inside it:
+// base64 of a small record whose third field is the address, length first.
+export function googleNewsLink(url) {
+  const address = Buffer.from(url, 'latin1');
+  const length = address.length < 128 ? [address.length] : [(address.length & 0x7f) | 0x80, address.length >> 7];
+  const record = Buffer.concat([Buffer.from([0x08, 0x13, 0x22, ...length]), address, Buffer.from([0xd2, 0x01, 0x00])]);
+  return `https://news.google.com/rss/articles/${record.toString('base64url')}?oc=5`;
+}
 
 // The first feed of a named outlet on the space shelf.
 export const spaceFeed = name => loadTopicShelves().find(shelf => shelf.id === 'space').outlets.find(outlet => outlet.name === name).feeds[0];

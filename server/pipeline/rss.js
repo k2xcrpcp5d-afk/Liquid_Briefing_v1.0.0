@@ -30,7 +30,8 @@ const ENTITIES = {
 };
 
 // One level of entities, in one pass, so "&amp;lt;" becomes "&lt;" and not "<".
-function unescapeEntities(text) {
+// The article reader (article.js) uses it too.
+export function unescapeEntities(text) {
   return String(text || '').replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (whole, name) => {
     if (name[0] === '#') {
       const code = /^#x/i.test(name) ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
