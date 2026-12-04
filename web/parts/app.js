@@ -503,7 +503,8 @@ async function start() {
     today.question = $('question').value.trim().slice(0, 400);
     const memory = await recentMemory();
     const payload = { profile: { display_name: P.display_name, identity: P.identity, character: P.character || today.character, topics: P.topics, companies: P.companies, expertise: P.expertise, tone: P.tone, region: P.region, country: P.country, language: P.language, default_length: P.default_length },
-      today: { length: today.length, character: today.character, language: today.language, question: today.question } };
+      // local_hour: the host says "good morning" only when it is morning here.
+      today: { length: today.length, character: today.character, language: today.language, question: today.question, local_hour: new Date().getHours() } };
     let job_id;
     if (JOB_API === 'server') {
       // Our own server. The body is JSON, not a long address, and no outside account is called.
@@ -554,7 +555,10 @@ let segs = [], bounds = [], curSeg = 0, useTimes = false;
 // segment start in seconds: exact ElevenLabs timestamps when the workflow sent them, else proportional to text length
 const segStartSec = i => (useTimes ? segs[i].t : bounds[i] * (Number.isFinite(audio.duration) ? audio.duration : 0));
 function segAt(tt) { let i = 0; while (i + 1 < segs.length && segStartSec(i + 1) <= tt + 0.1) i++; return i; }
-function srcLinks(seg) { return (seg.sources || []).map(s => `<a class="src" href="${esc(s.url)}" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>${esc(s.publication)} · ${esc(t('openSrc'))}</a>`).join(' '); }
+// Only http(s) addresses become links. A javascript: address would run code when
+// clicked, and an empty one opens this page again. Those sources are not shown.
+function webLink(url) { try { const u = new URL(String(url || '')); return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : ''; } catch { return ''; } }
+function srcLinks(seg) { return (seg.sources || []).filter(s => s && webLink(s.url)).map(s => `<a class="src" href="${esc(webLink(s.url))}" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>${esc(s.publication)}${s.unverified ? ` · ${esc(t('unverifiedSrc'))}` : ''} · ${esc(t('openSrc'))}</a>`).join(' '); }
 function render(R, src, hasAudio) {
   segs = R.transcript || [];
   const P = R.profile || {};

@@ -28,6 +28,9 @@ export function requestFrom(body) {
   const today = wrapped.today || {};
   const language = ['en', 'de', 'nl'].includes(today.language) ? today.language : account.language;
   const length = ['short', 'medium', 'long'].includes(today.length) ? today.length : account.default_length;
+  // The listener's hour, 0 to 23, so the host says "good morning" only in the morning.
+  // Only a whole number counts: "", "8" or true would otherwise read as an hour.
+  const hour = today.local_hour;
   return {
     name: String(account.display_name || 'Ada').slice(0, 30),
     question: String((body && body.question) || today.question || '').slice(0, 400),
@@ -42,6 +45,7 @@ export function requestFrom(body) {
       Array.isArray(account.companies) && account.companies.length ? `Companies: ${account.companies.join(', ')}.` : '',
     ].filter(Boolean).join(' '),
     memory: sanitizeMemory((body && body.memory) || account.memory),
+    localHour: Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : null,
   };
 }
 

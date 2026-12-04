@@ -3,6 +3,11 @@
 // the same sources, still quoted, and spoken as "For context...".
 // Nothing here adds a fact that was not already verified.
 
+import { FRAME_KINDS } from '../../checker/briefing-gate.js';
+
+// The rule that a line may only name the chosen length is part of the gate now.
+export { lengthMentionOk, statedMinutes } from '../../checker/briefing-gate.js';
+
 export const WORDS_PER_SECOND = 2.5;
 
 // The buttons are 3, 5 and 10 minutes. The server stores those as short, medium, long.
@@ -10,30 +15,6 @@ export function minutesAsked(length) {
   if (length === 'medium') return 5;
   if (length === 'long') return 10;
   return 3;
-}
-
-const MINUTE_WORDS = [
-  [10, ['10', 'ten', 'tien', 'zehn']],
-  [5, ['5', 'five', 'vijf', 'fünf', 'fuenf']],
-  [3, ['3', 'three', 'drie', 'drei']],
-  [2, ['2', 'two', 'twee', 'zwei']],
-  [1, ['1', 'one', 'een', 'ein']],
-];
-
-// null when the line does not name a length. 10 is checked before 1 so "10" is not read as "1".
-export function statedMinutes(text) {
-  const n = String(text || '').toLowerCase();
-  if (!/(minute|minuten|minuut)/.test(n)) return null;
-  for (const [minutes, words] of MINUTE_WORDS) {
-    if (words.some(word => new RegExp(`\\b${word}\\b`, 'i').test(n))) return minutes;
-  }
-  return null;
-}
-
-// A hello or goodbye may stay silent about length. If it names one, it has to be the button the listener pressed.
-export function lengthMentionOk(text, minutes) {
-  const said = statedMinutes(text);
-  return said == null || said === minutes;
 }
 
 export function wordCount(text) {
@@ -90,11 +71,18 @@ export function linesFromClaims(claims, name) {
   return lines;
 }
 
+// Too long: lines that cite nothing go first (the outlook before the rest),
+// then sourced lines from the end. It used to remove facts and keep every
+// outlook. The hello, the goodbye and at least one sourced line always stay.
 export function trimToMax(lines, maxSeconds) {
   const copy = lines.slice();
-  const factual = () => copy.filter(line => line.kind === 'story' || line.kind === 'background' || line.kind === 'finding' || line.kind === 'explanation');
-  while (secondsOf(scriptText(copy)) > maxSeconds && factual().length > 1) {
-    const index = copy.findLastIndex(line => line.kind === 'story' || line.kind === 'background' || line.kind === 'finding' || line.kind === 'explanation');
+  const sourced = line => (line.claim_ids || []).length > 0;
+  const hostTalk = line => !sourced(line) && !FRAME_KINDS.has(line.kind);
+  const fact = line => sourced(line) && !FRAME_KINDS.has(line.kind);
+  while (secondsOf(scriptText(copy)) > maxSeconds) {
+    let index = copy.findLastIndex(line => hostTalk(line) && line.kind === 'outlook');
+    if (index < 0) index = copy.findLastIndex(hostTalk);
+    if (index < 0 && copy.filter(fact).length > 1) index = copy.findLastIndex(fact);
     if (index < 0) break;
     copy.splice(index, 1);
   }

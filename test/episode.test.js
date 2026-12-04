@@ -7,9 +7,11 @@ import { createApp } from '../server/app.js';
 import { parseFeed, pickArticles } from '../server/pipeline/rss.js';
 
 const quote = 'Producer prices in Norland rose 0.4% in October from the previous month, the Norland Statistics Office said on Thursday';
+// The outlet has to be on the vetted list now (A1). example.com was a stand-in and is refused.
+const page = 'https://www.bbc.co.uk/news/norland';
 const rss = `<?xml version="1.0"?><rss><channel><item>
 <title>Norland prices</title>
-<link>https://example.com/norland</link>
+<link>${page}</link>
 <description>${quote}.</description>
 </item></channel></rss>`;
 
@@ -51,7 +53,7 @@ test('a question becomes a checked episode when the keys are set', async () => {
     const address = String(url);
     if (address.startsWith('http://127.0.0.1') || address.startsWith('http://localhost')) return previous.fetch(url, options);
     if (address.includes('/v1/responses')) {
-      return json({ output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ articles: [{ title: 'Norland prices', url: 'https://example.com/norland', publisher: 'Example', quotes: [quote] }] }) }] }] });
+      return json({ output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ articles: [{ title: 'Norland prices', url: page, publisher: 'BBC', quotes: [quote] }] }) }] }] });
     }
     if (address.includes('api.openai.com')) {
       const body = JSON.parse(options.body || '{}');
@@ -90,6 +92,7 @@ test('a question becomes a checked episode when the keys are set', async () => {
       }
       assert.equal(done.status, 'done', done.error);
       assert.ok(done.result.transcript.some(line => /0\.4%/.test(line.text)));
+      assert.ok(done.result.transcript.some(line => (line.sources || []).some(source => source.url === page)));
       assert.equal(done.has_audio, true);
       const sound = await fetch(`http://127.0.0.1:${port}/api/jobs/${job_id}/audio`);
       assert.equal(sound.status, 200);

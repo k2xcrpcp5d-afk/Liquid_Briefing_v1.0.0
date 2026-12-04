@@ -5,27 +5,41 @@ import assert from 'node:assert/strict';
 import { createApp } from '../server/app.js';
 import { requestFrom } from '../server/jobs.js';
 import { lengthMentionOk, minutesAsked, statedMinutes } from '../server/pipeline/fill.js';
-import { articlesFromSearchText, memoryNote, needsTopic, reviewBriefingLine, shouldSearch, topicWords } from '../server/pipeline/briefing.js';
+import { articlesFromSearchText, memoryNote, needsTopic, shouldSearch, topicWords } from '../server/pipeline/briefing.js';
+import { reviewBriefingLine, reviewBriefingScript } from '../checker/briefing-gate.js';
 import { loadRegistry } from '../server/pipeline/registry.js';
 import { loadTopicShelves, textMatchesShelf } from '../server/pipeline/scout.js';
 
 const quote = 'SpaceX said the Starship vehicle completed a flight test from the Texas coast after the countdown.';
 
-test('one invented number does not throw away the rest of the briefing', () => {
-  const claims = [{ claim_id: 'c1', status: 'verified', statement: 'The flight reached orbit.', internal: { evidence_quote: 'The flight reached orbit.' } }];
-  const verdict = reviewBriefingLine({
-    kind: 'explanation',
-    text: 'Hi Ole, welcome back. SpaceX is building toward a faster launch cadence. Flight 11 is the one to watch. The next days are about whether the tower catch is repeated.',
-    claim_ids: [],
-  }, { claims, anchors: ['spacex'] });
-  assert.equal(verdict.ok, true);
-  assert.match(verdict.text, /welcome back/);
-  assert.match(verdict.text, /faster launch cadence/);
-  assert.equal(/11/.test(verdict.text), false);
-  assert.match(verdict.text, /next days/);
+// This test used to assert that the gate cut the sentence with the invented
+// "Flight 11" out of an unsourced line and spoke the rest of that line. B3
+// closed that: host talk may not carry a number at all, so the whole line goes.
+// What the test protects still holds: one bad line does not take the rest of
+// the briefing with it.
+test('an invented number drops its own line, and the rest of the briefing stays', () => {
+  const finding = 'SpaceX said the flight reached orbit before the booster flew back to the tower.';
+  const claimsById = { c1: { claim_id: 'c1', status: 'verified', statement: finding, source_url: 'https://spacenews.com/flight', publication: 'SpaceNews', internal: { evidence_quote: finding } } };
+  const invented = 'Hi Ole, welcome back. SpaceX is building toward a faster launch cadence. Flight 11 is the one to watch. The next days are about whether the tower catch is repeated.';
+  const options = { claimsById, language: 'en', minutes: 3, anchors: ['spacex'], names: ['Ole', 'pip'] };
+  const verdict = reviewBriefingLine({ kind: 'explanation', text: invented, claim_ids: [] }, options);
+  assert.equal(verdict.ok, false);
+  assert.ok(verdict.reasons.includes('a number in host talk'), verdict.reasons.join('; '));
+  const { lines } = reviewBriefingScript([
+    { kind: 'greeting', text: 'Hi Ole, welcome back.', claim_ids: [] },
+    { kind: 'explanation', text: invented, claim_ids: [] },
+    { kind: 'finding', text: finding, claim_ids: ['c1'] },
+    { kind: 'closer', text: 'That is it from me, Ole.', claim_ids: [] },
+  ], options);
+  assert.deepEqual(lines.map(line => line.kind), ['greeting', 'finding', 'closer']);
+  assert.equal(lines.some(line => /11/.test(line.text)), false);
+  assert.deepEqual(lines[1].sources, [{ url: 'https://spacenews.com/flight', publication: 'SpaceNews' }]);
 });
 
-test('any subject stays on topic once the findings mention it', () => {
+// This test used to assert that an unsourced "Tesla announced the robotaxi..."
+// line passes, because it names a word from the findings. That is a fresh event
+// with no link behind it, so B3 drops it now, on topic or not.
+test('any subject stays on topic once the findings mention it, but unsourced news about it is dropped', () => {
   const claims = [{ statement: 'Tesla showed the Cybercab, a robotaxi with no steering wheel.', status: 'verified', internal: { evidence_quote: 'Tesla showed the Cybercab, a robotaxi with no steering wheel.' } }];
   const words = topicWords('What is the Cybercab?', claims);
   assert.ok(words.includes('cybercab'));
@@ -34,21 +48,29 @@ test('any subject stays on topic once the findings mention it', () => {
     kind: 'explanation',
     text: 'Tesla announced the robotaxi for city streets.',
     claim_ids: [],
-  }, { claims, anchors: words });
-  assert.equal(aboutTesla.ok, true);
+  }, { anchors: words });
+  assert.equal(aboutTesla.ok, false);
+  assert.ok(aboutTesla.reasons.includes('news in host talk, with no finding behind it'), aboutTesla.reasons.join('; '));
   const other = reviewBriefingLine({
     kind: 'story',
     text: 'The party announced a new vote.',
     claim_ids: [],
-  }, { claims, anchors: words });
+  }, { anchors: words });
   assert.equal(other.ok, false);
+  // Explaining the subject, with no fresh event in it, still stays.
+  const explained = reviewBriefingLine({
+    kind: 'explanation',
+    text: 'A robotaxi is a car that drives paying passengers with no one at the wheel.',
+    claim_ids: [],
+  }, { anchors: words });
+  assert.equal(explained.ok, true, explained.reasons.join('; '));
 });
 
-test('a prose search answer about the Cybercab is kept', () => {
+// This test used to assert that a prose answer was kept as a finding from "Web"
+// with no link. That was the model's own summary, not a source, so A1 closed it.
+test('a prose search answer about the Cybercab makes no finding, but fenced JSON still does', () => {
   const prose = 'Tesla showed the Cybercab in Texas. The company said the robotaxi has no steering wheel and is meant to enter limited service next year.';
-  const articles = articlesFromSearchText(prose);
-  assert.equal(articles.length, 1);
-  assert.match(articles[0].quotes[0], /Cybercab/);
+  assert.deepEqual(articlesFromSearchText(prose), []);
   const fenced = articlesFromSearchText('```json\n{"articles":[{"title":"Cab","url":"https://example.com/cab","publisher":"Wire","quotes":["The Cybercab has no wheel."] }]}\n```');
   assert.equal(fenced[0].publisher, 'Wire');
 });

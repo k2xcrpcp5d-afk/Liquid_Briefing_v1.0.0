@@ -115,7 +115,10 @@ test('background lines fill the requested length and a made-up line is dropped',
   assert.equal(wordCount(sentence('alpha')) > 40, true);
 });
 
-test('an empty country shelf opens the space shelf and the episode reaches the length', async () => {
+// This test used to expect 20 copies of one unsourced sentence to fill the
+// three minutes. B3 closed that: a sentence is said once, so the episode is
+// short and says so, as docs/SOURCES.md promises. It does not invent the rest.
+test('an empty country shelf opens the space shelf, and 20 copies of one sentence do not fill the time', async () => {
   const previous = {
     fetch: global.fetch,
     openai: process.env.OPENAI_API_KEY,
@@ -190,11 +193,13 @@ test('an empty country shelf opens the space shelf and the episode reaches the l
     assert.equal(done.result.script_checks.scout.decided_by, 'curated-shelf');
     assert.ok(done.result.script_checks.sources_checked.includes('SpaceNews'));
     const estimated = done.result.script_checks.estimated_seconds;
-    assert.ok(estimated >= 170 && estimated <= 200, estimated);
+    assert.ok(estimated < 170, estimated);
+    assert.match(done.result.script_checks.short_note, /not invented/);
     const factual = done.result.transcript.filter(line => line.kind === 'finding' || line.kind === 'explanation');
     assert.ok(factual.length >= 2);
     assert.ok(factual.filter(line => line.kind === 'finding').every(line => line.sources && line.sources.length > 0));
-    assert.ok(factual.some(line => line.kind === 'explanation' && line.sources.length === 0));
+    // The background sentence is said once, not twenty times.
+    assert.equal(factual.filter(line => line.kind === 'explanation' && line.sources.length === 0).length, 1);
     const said = done.result.transcript.map(line => line.text).join(' ');
     assert.equal(/secret island/.test(said), false);
     assert.equal(spoken.some(part => /secret island/.test(part)), false);
