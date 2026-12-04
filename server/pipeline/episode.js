@@ -8,11 +8,11 @@ import { loadFeeds, loadSearch, pickArticles } from './rss.js';
 import { searchWeb, writeScript } from './openai.js';
 import { speak } from './voice.js';
 import { allDomains, loadRegistry } from './registry.js';
-import { blockedDomains, excludedAddresses, listedDomains } from './outlets.js';
+import { blockedDomains, excludedAddresses, listedDomains, listedHandles } from './outlets.js';
 import { loadTopicShelves, loadTrustedDomains, matchTopicShelf, textMatchesShelf } from './scout.js';
 import { admitFindings, applyVerdicts, mergeDomains } from '../../checker/trust.js';
 import { reviewBriefingScript, unsourcedShare } from '../../checker/briefing-gate.js';
-import { fetchOfficialPosts } from './social.js';
+import { MAX_POSTS, fetchOfficialPosts, socialEnabled } from './social.js';
 import { JUDGE_BUDGET_MS, judgeSources, sourcesToJudge } from './judge.js';
 import { ARTICLES_BUDGET_MS, readArticles } from './article.js';
 import { WORDS_PER_SECOND, coverageNote, minutesAsked, scriptText, secondsOf, trimToMax } from './fill.js';
@@ -90,6 +90,16 @@ function vettedFirst(claims) {
     .map((claim, order) => ({ claim, order, rank: claim.unverified_outlet ? 2 : CHECK_RANK[claim.outlet_check] ?? 2 }))
     .sort((a, b) => a.rank - b.rank || a.order - b.order)
     .map(row => row.claim);
+}
+
+// The findings the writer gets: the best `wanted` articles, plus at most
+// MAX_POSTS posts on X on top, so a post never pushes an article out.
+function forWriter(claims, wanted) {
+  const isPost = claim => claim.source_kind === 'social';
+  return [
+    ...vettedFirst(claims.filter(claim => !isPost(claim))).slice(0, wanted),
+    ...vettedFirst(claims.filter(isPost)).slice(0, MAX_POSTS),
+  ];
 }
 
 export function hasModelKeys() {
@@ -198,7 +208,8 @@ export async function runEpisode(job, request) {
   // The door's lists (checker/trust.js): the vetted outlets; the forums, reader
   // blogs and press releases on their sites, which are not their own reporting;
   // and the blocklist (sources/blocklist.json).
-  const lists = { listed: vettedDomains(shelves), excluded: excludedAddresses(), blocked: blockedDomains(), handles: [] };
+  // A post on X from an account in an outlet's x_handles is listed too.
+  const lists = { listed: vettedDomains(shelves), excluded: excludedAddresses(), blocked: blockedDomains(), handles: listedHandles() };
   // UNLISTED_SOURCES=drop brings back the strict door of A1: listed outlets only.
   const unlisted = process.env.UNLISTED_SOURCES === 'drop' ? 'drop' : 'judge';
   timings.routing_ms = Date.now() - routeStarted;
@@ -213,6 +224,12 @@ export async function runEpisode(job, request) {
   const turnedAway = [];
   const onDrop = (claim, reason) => turnedAway.push(`${claim.publication || 'a finding'}: ${reason}`);
   const admit = list => admitFindings(list, lists, { unlisted, onDrop });
+  // Posts on X (social.js), when they are turned on: one request with its own
+  // budget, started now so it runs alongside the feeds and the searches.
+  const socialStarted = Date.now();
+  const postsLater = socialEnabled()
+    ? fetchOfficialPosts(question).then(posts => { timings.social_ms = Date.now() - socialStarted; return posts; })
+    : Promise.resolve([]);
   const feedStarted = Date.now();
   const feedBatches = await Promise.all(outlets.map(outlet => loadFeeds(undefined, outlet.feeds, outlet)));
   let feedItems = feedBatches.flat();
@@ -255,9 +272,10 @@ export async function runEpisode(job, request) {
   job.scout = topicMatch.shelf
     ? { triggered: true, decided_by: 'curated-shelf', shelf: topicMatch.shelf.id, accepted: shelfNames, rejected: [], skipped: topicMatch.shelf.unavailable || [] }
     : { triggered: false, decided_by: 'trusted-search', shelf: null, accepted: [], rejected: [], skipped: [] };
-  if (process.env.SOCIAL_SOURCES === 'true') {
-    const posts = await fetchOfficialPosts(question);
-    if (posts.length) claims = dedupeClaims(claims.concat(admit(claimsFromItems(posts))));
+  const posts = await postsLater;
+  if (posts.length) {
+    console.log(`[briefing] posts on X ${posts.length}`);
+    claims = [...claims, ...admit(claimsFromItems(posts))];
   }
 
   // The door, right before the judge and the writer. Every path above already
@@ -278,7 +296,7 @@ export async function runEpisode(job, request) {
   const [judged, read] = await Promise.all([
     judgeSources(sourcesToJudge(claims), { apiKey, timeoutMs: stepBudget(elapsed, JUDGE_BUDGET_MS) })
       .then(result => { timings.judge_ms = Date.now() - stepsStarted; return result; }),
-    readArticles(claims.slice(0, wanted), { question, budgetMs: stepBudget(elapsed, ARTICLES_BUDGET_MS) })
+    readArticles(forWriter(claims, wanted), { question, budgetMs: stepBudget(elapsed, ARTICLES_BUDGET_MS) })
       .then(result => { timings.article_download_ms = Date.now() - stepsStarted; return result; }),
   ]);
   const readById = new Map(read.claims.map(claim => [claim.claim_id, claim]));
@@ -291,7 +309,7 @@ export async function runEpisode(job, request) {
   // again: a forum or reader-blog page of a listed site is caught here.
   claims = admit(claims);
   if (turnedAway.length) console.log(`[briefing] the door turned away ${turnedAway.length} findings: ${[...new Set(turnedAway)].slice(0, 8).join('; ')}`);
-  claims = vettedFirst(claims).slice(0, wanted);
+  claims = forWriter(claims, wanted);
   const anchors = topicWords(question, claims);
   // Newest first, grouped into stories, old findings marked as background.
   claims = briefingMaterial(claims, question);

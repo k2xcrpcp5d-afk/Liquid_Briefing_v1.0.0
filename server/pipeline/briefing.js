@@ -285,7 +285,8 @@ export function claimsFromItems(items) {
     const quote = String(item.text_content || '').trim().slice(0, 500);
     if (quote.length < 40) continue;
     claims.push({
-      claim_id: `feed_${claims.length}_${quote.slice(0, 18).replace(/\W+/g, '')}`,
+      // Posts get their own prefix, so a post's id never equals a feed item's.
+      claim_id: `${item.source_kind === 'social' ? 'post' : 'feed'}_${claims.length}_${quote.slice(0, 18).replace(/\W+/g, '')}`,
       statement: quote,
       status: 'verified',
       source_url: item.permalink || '',

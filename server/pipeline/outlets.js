@@ -127,6 +127,12 @@ export function excludedAddresses(outlets = loadOutlets()) {
   return [...new Set(outlets.flatMap(outlet => listOf(outlet.exclude)))].sort();
 }
 
+// Every X account on the list, as the door's source key (checker/trust.js):
+// x.com/spacex. A post from one of these passes the door as listed.
+export function listedHandles(outlets = loadOutlets()) {
+  return [...new Set(outlets.flatMap(outlet => listOf(outlet.x_handles)).map(handle => `x.com/${String(handle).toLowerCase()}`))].sort();
+}
+
 let blocklist = null;
 
 // sources/blocklist.json: sites that are always dropped, before the AI source

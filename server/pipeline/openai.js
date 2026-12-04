@@ -226,6 +226,7 @@ export async function writeScript(apiKey, { language, name, minWords, maxWords, 
     industry ? 'Say what it means for competitors or the industry, only when the findings show they are affected.' : '',
     `Today is ${today}. Findings are newest first, and published is the day the outlet published one, so you may say "yesterday" or "on Tuesday" from it. A finding with background true is older: use it as context, not as news. A finding with headline_only true is only a headline: say no more than it says.`,
     'A finding may have article: key paragraphs of the article itself. They belong to that finding, so a line that uses them cites that finding\'s id.',
+    'A finding with source_kind social is a post on X. It is the account\'s own claim, not a checked fact: say who posted it, with a word like says, said or posted ("SpaceX says ...").',
     'Do not paste a finding. A finding line is still your sentence, with kind "finding" and the claim_ids it uses. Everything else is kind "greeting", "transition", "explanation" or "closer", with empty claim_ids.',
     // The gate (checker/briefing-gate.js) drops host talk that reports news, and caps it at 40% of the words.
     'A line with empty claim_ids carries no news: no numbers, dates, quotations, or anyone doing something. Use those lines for the hello, a short explanation of a term, the link between two stories, and the goodbye. Keep them to about a third of the words.',

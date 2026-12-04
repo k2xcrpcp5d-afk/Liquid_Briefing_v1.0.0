@@ -19,7 +19,8 @@ function judgeReply(judge, sources) {
 }
 
 // routes maps an address, or the start of one, to an RSS string (or, for an
-// article page, any text). writer(user, system) returns the segments. search is
+// article page, any text, and for the X API an object, sent back as JSON).
+// writer(user, system) returns the segments. search is
 // the web search's reply, judge the source judge's (see judgeReply).
 // verdictsFile keeps the judge's verdicts between episodes; without it, there is no cache.
 // Returns the finished job, and what the writer, the search and the judge were sent.
@@ -50,8 +51,10 @@ export async function episodeWith({ question, routes = {}, writer, search = { ou
       const segments = writer ? writer(seen.writer.user, seen.writer.system) : [];
       return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ segments }) } }] }) };
     }
-    const rss = routes[address] || Object.entries(routes).find(([prefix]) => address.startsWith(prefix))?.[1];
-    return { ok: true, text: async () => rss || EMPTY_RSS };
+    const reply = routes[address] || Object.entries(routes).find(([prefix]) => address.startsWith(prefix))?.[1];
+    // An object is a JSON reply (the X API). Anything else is text.
+    if (reply && typeof reply === 'object') return { ok: true, json: async () => reply, text: async () => JSON.stringify(reply) };
+    return { ok: true, text: async () => reply || EMPTY_RSS };
   };
   const job = { id: 'test-job' };
   try {
