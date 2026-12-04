@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { mergeDomains, webAddress } from '../../checker/trust.js';
 
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../sources/outlets.json');
+const BLOCKLIST_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../sources/blocklist.json');
 
 // The kinds of source. sources/outlets.json says what each one means.
 export const OUTLET_TYPES = ['news', 'wire', 'trade', 'official', 'science', 'company'];
@@ -121,9 +122,23 @@ export function listedDomains(outlets = loadOutlets()) {
 }
 
 // Every excluded part of a listed site, sorted and once each. The door
-// (checker/trust.js) treats a page there as not on the list.
+// (checker/trust.js) drops a page there.
 export function excludedAddresses(outlets = loadOutlets()) {
   return [...new Set(outlets.flatMap(outlet => listOf(outlet.exclude)))].sort();
+}
+
+let blocklist = null;
+
+// sources/blocklist.json: sites that are always dropped, before the AI source
+// judge is asked. Read once.
+export function loadBlocklist() {
+  if (!blocklist) blocklist = JSON.parse(fs.readFileSync(BLOCKLIST_FILE, 'utf8'));
+  return blocklist;
+}
+
+// The blocked domains, clean, sorted and once each.
+export function blockedDomains(file = loadBlocklist()) {
+  return mergeDomains(listOf(file.blocked).map(entry => entry && entry.domain));
 }
 
 // The outlets that cover a beat, in file order. language keeps only outlets
