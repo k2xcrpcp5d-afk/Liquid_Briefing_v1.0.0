@@ -1,7 +1,7 @@
 // Read feeds from the trusted registry. Full article pages are fetched only
 // when fetchIfAllowed says the domain is on the list for this question.
 
-import { domainAllowed, hostOf, untrustedReason } from '../../checker/trust.js';
+import { domainAllowed, hostOf, sourceCheck } from '../../checker/trust.js';
 
 const networkFetch = globalThis.fetch;
 const FEED_TTL_MS = 3 * 60 * 1000;
@@ -174,11 +174,14 @@ export async function readPage(url, fetchImpl = fetch) {
   }
 }
 
-// Google News for any subject. An item is kept only when its outlet's own
-// address (<source url>) is on the trusted list, and not in a part of a listed
+// Google News for any subject. Each item is checked by its outlet's own address
+// (<source url>), not by the Google redirect. Items from outlets on the vetted
+// list (allowedDomains) come first. An item from an outlet that is not on it is
+// kept for the AI source judge (rework R2), unless unlisted is 'drop'. Always
+// dropped: an item that names no outlet, a blocked outlet, and a part of a listed
 // site that the outlet does not write (excluded: a forum, reader blogs).
-// With no list, nothing is kept. The request is cancelled after timeoutMs.
-export async function loadSearch(query, language, { allowedDomains = [], excluded = [], limit = 5, timeoutMs = SEARCH_TIMEOUT_MS, fetchImpl = fetch } = {}) {
+// The request is cancelled after timeoutMs.
+export async function loadSearch(query, language, { allowedDomains = [], excluded = [], blocked = [], unlisted = 'judge', limit = 5, timeoutMs = SEARCH_TIMEOUT_MS, fetchImpl = fetch } = {}) {
   try {
     const response = await fetchImpl(searchUrl(query, language), {
       headers: { 'User-Agent': 'LiquidBriefing/0.1' },
@@ -187,12 +190,24 @@ export async function loadSearch(query, language, { allowedDomains = [], exclude
     if (!response.ok) return [];
     const lang = ['en', 'de', 'nl'].includes(language) ? language : 'en';
     const items = parseFeed(await response.text(), 'Google News', { headlines: true }).map(item => ({ ...item, language: lang }));
-    const trusted = items.filter(item => !untrustedReason({ source_url: item.permalink, publisher_url: item.publisher_url }, allowedDomains, excluded));
-    console.log(`[briefing] news search kept ${trusted.length} of ${items.length} items from trusted outlets`);
-    return trusted.slice(0, limit);
+    const lists = { listed: allowedDomains, excluded, blocked };
+    const status = item => sourceCheck({ source_url: item.permalink, publisher_url: item.publisher_url }, lists).status;
+    const listed = items.filter(item => status(item) === 'listed');
+    const others = unlisted === 'drop' ? [] : items.filter(item => status(item) === 'unlisted');
+    console.log(`[briefing] news search kept ${listed.length + others.length} of ${items.length} items, ${listed.length} from listed outlets`);
+    return [...listed, ...others].slice(0, limit);
   } catch {
     return [];
   }
+}
+
+// The outlet's own address. A story in its feed must link to its site (or to
+// another listed one), so a tracker link in a feed is not taken for the outlet.
+function outletHome(outlet) {
+  if (!outlet) return null;
+  if (outlet.homepage) return outlet.homepage;
+  const domain = Array.isArray(outlet.domains) ? outlet.domains[0] : '';
+  return domain ? `https://${domain}` : null;
 }
 
 // feedUrls + outlet: read only that outlet. With no arguments, the three
@@ -208,7 +223,7 @@ async function readOneFeed(feed, fetchImpl) {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (!response.ok) return [];
-    const items = parseFeed(await response.text(), feed.publication).map(item => ({ ...item, language: feed.language }));
+    const items = parseFeed(await response.text(), feed.publication).map(item => ({ ...item, language: feed.language, publisher_url: item.publisher_url || feed.home || null }));
     if (useCache) FEED_CACHE.set(feed.url, { at: Date.now(), items });
     return items;
   } catch {
@@ -218,7 +233,7 @@ async function readOneFeed(feed, fetchImpl) {
 
 export async function loadFeeds(fetchImpl = fetch, feedUrls = null, outlet = null) {
   const jobs = feedUrls
-    ? feedUrls.map(url => ({ url, publication: outlet.name, language: outlet.language || 'en' }))
+    ? feedUrls.map(url => ({ url, publication: outlet.name, language: outlet.language || 'en', home: outletHome(outlet) }))
     : FEEDS.map(feed => ({ ...feed, language: feed.publication === 'BBC' ? 'en' : 'de' }));
   const batches = await Promise.all(jobs.map(feed => readOneFeed(feed, fetchImpl)));
   const seen = new Set();

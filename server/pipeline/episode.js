@@ -8,11 +8,12 @@ import { loadFeeds, loadSearch, pickArticles } from './rss.js';
 import { searchWeb, writeScript } from './openai.js';
 import { speak } from './voice.js';
 import { allDomains, loadRegistry } from './registry.js';
-import { excludedAddresses, listedDomains } from './outlets.js';
+import { blockedDomains, excludedAddresses, listedDomains } from './outlets.js';
 import { loadTopicShelves, loadTrustedDomains, matchTopicShelf, textMatchesShelf } from './scout.js';
-import { keepTrusted, mergeDomains } from '../../checker/trust.js';
+import { admitFindings, applyVerdicts, mergeDomains } from '../../checker/trust.js';
 import { reviewBriefingScript, unsourcedShare } from '../../checker/briefing-gate.js';
 import { fetchOfficialPosts } from './social.js';
+import { JUDGE_BUDGET_MS, judgeSources, sourcesToJudge } from './judge.js';
 import { WORDS_PER_SECOND, coverageNote, minutesAsked, scriptText, secondsOf, trimToMax } from './fill.js';
 import { askCopy, briefingMaterial, claimsFromItems, claimsFromQuotes, findingsAbout, findingsWanted, hostStyle, memoryNote, needsTopic, SEARCH_BUDGET_MS, shouldSearch, talksIndustry, topicWords } from './briefing.js';
 // Trusted outlets had findings, but no sentence about them survived.
@@ -38,11 +39,56 @@ export function nothingFoundLine(language, foundOutlets) {
   return (NONE[language] || NONE.en)(foundOutlets.join(', '));
 }
 
+// The outlets of these findings, once each, split by how far they were vetted
+// (rework R2): on the vetted list, passed the AI source judge, or not vetted.
+export function outletsByCheck(claims) {
+  const groups = { listed: [], judged: [], unverified: [] };
+  const seen = new Set();
+  for (const claim of claims || []) {
+    const name = claim && claim.publication;
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    groups[claim.unverified_outlet ? 'unverified' : claim.outlet_check === 'judged' ? 'judged' : 'listed'].push(name);
+  }
+  return groups;
+}
+
+const allOutlets = groups => [...groups.listed, ...groups.judged, ...groups.unverified];
+
 // What the listener is told about sources: the outlets the spoken lines rest on.
-export function disclosureFor(usedOutlets, foundOutlets) {
-  if (usedOutlets.length) return `Facts in this briefing come only from these trusted outlets: ${usedOutlets.join(', ')}.`;
-  if (foundOutlets.length) return `Trusted outlets had reports (${foundOutlets.join(', ')}), but no sentence about them passed the check, so none was spoken.`;
+// An outlet that is not on the vetted list is named apart, with what that means.
+// used and found are outletsByCheck() groups.
+export function disclosureFor(used, found) {
+  const spoken = allOutlets(used);
+  if (spoken.length) {
+    if (spoken.length === used.listed.length) return `Facts in this briefing come only from these trusted outlets: ${spoken.join(', ')}.`;
+    const parts = [`Facts in this briefing come from these outlets: ${spoken.join(', ')}.`];
+    if (used.judged.length) parts.push(`Not on our vetted list, but an AI source check found no problem with: ${used.judged.join(', ')}.`);
+    if (used.unverified.length) parts.push(`Not vetted, so the briefing names them where it uses them: ${used.unverified.join(', ')}.`);
+    return parts.join(' ');
+  }
+  const looked = allOutlets(found);
+  if (looked.length) return `${looked.length === found.listed.length ? 'Trusted outlets' : 'Outlets'} had reports (${looked.join(', ')}), but no sentence about them passed the check, so none was spoken.`;
   return 'No trusted outlet had anything on this question, so no fact was reported.';
+}
+
+// The judge and the article reader run once the findings are in. When finding
+// them already took long, they get less time, so the writer still starts early
+// enough for the episode to stay under about 30 seconds.
+const MATERIAL_DEADLINE_MS = 22000;
+const MIN_STEP_MS = 1500;
+export function stepBudget(elapsedMs, fullMs) {
+  return Math.max(MIN_STEP_MS, Math.min(fullMs, MATERIAL_DEADLINE_MS - elapsedMs));
+}
+
+// Findings from vetted outlets first, then judged ones, then unverified ones.
+// Within each group the order stays as it was.
+const CHECK_RANK = { listed: 0, judged: 1 };
+function vettedFirst(claims) {
+  return claims
+    .map((claim, order) => ({ claim, order, rank: claim.unverified_outlet ? 2 : CHECK_RANK[claim.outlet_check] ?? 2 }))
+    .sort((a, b) => a.rank - b.rank || a.order - b.order)
+    .map(row => row.claim);
 }
 
 export function hasModelKeys() {
@@ -51,15 +97,14 @@ export function hasModelKeys() {
 
 // Every vetted domain: the several hundred outlets in sources/outlets.json, plus
 // the older lists it was built from, so editing one file never loses a domain.
-// Every finding has to pass it (checker/trust.js), Google News items included.
+// A finding from one of these passes the door (checker/trust.js) as listed.
+// Any other outlet goes to the AI source judge (rework R2).
 export function vettedDomains(shelves = loadTopicShelves()) {
   return mergeDomains(listedDomains(), handCheckedDomains(shelves));
 }
 
 // The older lists, checked by hand on 2 December 2026: the trust list for
 // proposed outlets, every country shelf in the registry, and every topic shelf.
-// The web search asks only these. One search takes at most MAX_SEARCH_DOMAINS
-// domains, and the full vetted list is several times longer.
 export function handCheckedDomains(shelves = loadTopicShelves()) {
   const shelfDomains = shelves.flatMap(shelf => (shelf.outlets || []).flatMap(outlet => outlet.domains || []));
   return mergeDomains(loadTrustedDomains(), allDomains(loadRegistry()), shelfDomains);
@@ -149,10 +194,12 @@ export async function runEpisode(job, request) {
   const routeStarted = Date.now();
   const shelves = loadTopicShelves();
   const topicMatch = matchTopicShelf(question, shelves);
-  const allowedDomains = vettedDomains(shelves);
-  // Forums, reader blogs and press releases on listed sites: not the outlet's own reporting.
-  const excluded = excludedAddresses();
-  const searchDomains = handCheckedDomains(shelves);
+  // The door's lists (checker/trust.js): the vetted outlets; the forums, reader
+  // blogs and press releases on their sites, which are not their own reporting;
+  // and the blocklist (sources/blocklist.json).
+  const lists = { listed: vettedDomains(shelves), excluded: excludedAddresses(), blocked: blockedDomains(), handles: [] };
+  // UNLISTED_SOURCES=drop brings back the strict door of A1: listed outlets only.
+  const unlisted = process.env.UNLISTED_SOURCES === 'drop' ? 'drop' : 'judge';
   timings.routing_ms = Date.now() - routeStarted;
   logTiming('routing', timings.routing_ms);
 
@@ -160,12 +207,11 @@ export async function runEpisode(job, request) {
   const outlets = topicMatch.shelf ? topicMatch.shelf.outlets : [];
   const shelfNames = outlets.map(outlet => outlet.name);
   // The one door (checker/trust.js). Each batch of findings goes through it as
-  // it arrives, so the "do we need to search?" counts only trusted findings.
+  // it arrives. A listed outlet passes, an unlisted one waits for the AI source
+  // judge, and the clearly unusable is dropped (a blocked site, no http(s) link).
   const turnedAway = [];
-  const admit = list => keepTrusted(list, allowedDomains, {
-    excluded,
-    onDrop: (claim, reason) => turnedAway.push(`${claim.publication || 'a finding'}: ${reason}`),
-  });
+  const onDrop = (claim, reason) => turnedAway.push(`${claim.publication || 'a finding'}: ${reason}`);
+  const admit = list => admitFindings(list, lists, { unlisted, onDrop });
   const feedStarted = Date.now();
   const feedBatches = await Promise.all(outlets.map(outlet => loadFeeds(undefined, outlet.feeds, outlet)));
   let feedItems = feedBatches.flat();
@@ -176,9 +222,9 @@ export async function runEpisode(job, request) {
   const searchStarted = Date.now();
   if (shouldSearch(question, claims)) {
     // Any subject, not only the shelves. The question itself is the search.
-    // Only outlets on the vetted list are kept, and the request is cancelled
-    // after the budget instead of left running.
-    const news = await loadSearch(question, language, { allowedDomains, excluded, limit: wanted, timeoutMs: SEARCH_BUDGET_MS });
+    // Listed outlets come first. The request is cancelled after the budget
+    // instead of left running.
+    const news = await loadSearch(question, language, { allowedDomains: lists.listed, excluded: lists.excluded, blocked: lists.blocked, unlisted, limit: wanted, timeoutMs: SEARCH_BUDGET_MS });
     if (news.length) {
       console.log(`[briefing] news search items ${news.length}`);
       claims = dedupeClaims([...claims, ...admit(claimsFromItems(news))]);
@@ -189,9 +235,9 @@ export async function runEpisode(job, request) {
     // Eight seconds was cutting that search off before it returned.
     const budget = findingsAbout(question, claims) === 0 ? 20000 : SEARCH_BUDGET_MS;
     try {
-      // The search may only look at the hand-checked domains (a search takes at
-      // most 100). What it finds still goes through the door with the full list.
-      const articles = await waitAtMost(searchWeb(apiKey, question, language, { allowedDomains: searchDomains }), budget, null);
+      // The search is not limited to a list of domains. What it finds goes
+      // through the door like every other finding.
+      const articles = await waitAtMost(searchWeb(apiKey, question, language, { blocked: lists.blocked, listed: lists.listed }), budget, null);
       if (articles == null) console.log('[briefing] web search timed out');
       else {
         const found = admit(claimsFromQuotes(articles));
@@ -205,8 +251,6 @@ export async function runEpisode(job, request) {
   }
   timings.web_search_ms = Date.now() - searchStarted;
   logTiming('web search', timings.web_search_ms);
-  claims = claims.slice(0, wanted);
-  const anchors = topicWords(question, claims);
   job.scout = topicMatch.shelf
     ? { triggered: true, decided_by: 'curated-shelf', shelf: topicMatch.shelf.id, accepted: shelfNames, rejected: [], skipped: topicMatch.shelf.unavailable || [] }
     : { triggered: false, decided_by: 'trusted-search', shelf: null, accepted: [], rejected: [], skipped: [] };
@@ -215,10 +259,26 @@ export async function runEpisode(job, request) {
     if (posts.length) claims = dedupeClaims(claims.concat(admit(claimsFromItems(posts))));
   }
 
-  // The door, right before the writer. Every path above already admits its
-  // findings. This last pass is the guarantee that nothing added later skips it.
+  // The door, right before the judge and the writer. Every path above already
+  // admits its findings. This last pass is the guarantee that nothing added
+  // later skips it.
   claims = admit(claims);
-  if (turnedAway.length) console.log(`[briefing] the trusted-domain door turned away ${turnedAway.length} findings: ${[...new Set(turnedAway)].slice(0, 8).join('; ')}`);
+  // The AI source judge (server/pipeline/judge.js): one call for every outlet
+  // that is not on the vetted list, answered from a 30-day cache when it can be,
+  // and cancelled after its budget. A blocked outlet is dropped. One the judge
+  // could not vouch for, because it was unsure, slow or down, stays marked
+  // unverified, and the gate makes every line that uses it name it.
+  const judgeStarted = Date.now();
+  const beforeJudge = turnedAway.length;
+  const judged = await judgeSources(sourcesToJudge(claims), { apiKey, timeoutMs: stepBudget(Date.now() - started, JUDGE_BUDGET_MS) });
+  claims = applyVerdicts(claims, judged.verdicts, { onDrop });
+  const judge = { ...judged.stats, blocked: turnedAway.length - beforeJudge };
+  timings.judge_ms = Date.now() - judgeStarted;
+  logTiming('source judge', timings.judge_ms);
+  if (judge.sources) console.log(`[briefing] source judge: ${judge.outcome}, ${judge.sources} sources, ${judge.cached} cached, ${judge.blocked} findings blocked`);
+  if (turnedAway.length) console.log(`[briefing] the door turned away ${turnedAway.length} findings: ${[...new Set(turnedAway)].slice(0, 8).join('; ')}`);
+  claims = vettedFirst(claims).slice(0, wanted);
+  const anchors = topicWords(question, claims);
   // Newest first, grouped into stories, old findings marked as background.
   claims = briefingMaterial(claims, question);
   const foundOutlets = outletNames(claims);
@@ -278,7 +338,9 @@ export async function runEpisode(job, request) {
   const empty = !claims.length;
   const honest = empty || short ? coverageNote(estimated, band, claims.length, foundOutlets.join(', ')) : null;
   // The outlets the spoken lines rest on. Not the shelf, and not every outlet that was looked at.
-  const usedOutlets = outletNames([...new Set(spoken.flatMap(line => line.claim_ids))].map(id => byId[id]));
+  const usedClaims = [...new Set(spoken.flatMap(line => line.claim_ids))].map(id => byId[id]);
+  const usedOutlets = outletNames(usedClaims);
+  const checks = outletsByCheck(claims);
   job.audio = audio;
   job.result = {
     run_id: job.id,
@@ -302,7 +364,17 @@ export async function runEpisode(job, request) {
       memory: { returning: memory.returning, familiar: memory.familiar, follows: memory.follows, earlier: memory.earlier },
       stories: new Set(claims.map(claim => claim.story_key)).size,
       sources_checked: usedOutlets,
+      // Every finding the door turned away: blocked, no http(s) link, an excluded
+      // part of a site, or blocked by the source judge.
       untrusted_dropped: turnedAway.length,
+      // The findings the writer got, by how far their outlet was vetted (rework R2).
+      outlets: {
+        listed: claims.filter(claim => claim.outlet_check === 'listed').length,
+        judged: claims.filter(claim => claim.outlet_check === 'judged').length,
+        unverified: claims.filter(claim => claim.unverified_outlet).length,
+        unverified_names: checks.unverified,
+      },
+      judge,
       lines_dropped: review.dropped.length,
       // Share of the words between hello and goodbye that cite nothing. The gate caps it.
       unsourced_share: Math.round(unsourcedShare(spoken) * 100) / 100,
@@ -320,7 +392,7 @@ export async function runEpisode(job, request) {
       sources: line.sources || [],
       t: null,
     })),
-    disclosure: disclosureFor(usedOutlets, foundOutlets),
+    disclosure: disclosureFor(outletsByCheck(usedClaims), checks),
     audio_available: Boolean(audio && audio.length),
   };
   job.status = 'done';

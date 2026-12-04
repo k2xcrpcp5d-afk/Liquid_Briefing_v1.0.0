@@ -1,4 +1,9 @@
 // A1: one trusted-domain door for every finding.
+// Rework R2 widened it: an outlet that is not on the vetted list now goes to
+// the AI source judge instead of being dropped. The strict A1 functions
+// (keepTrusted, untrustedReason) are still tested here, because
+// UNLISTED_SOURCES=drop brings them back. The tests of the wide door are in
+// door.test.js, judge.test.js and wide-door.test.js.
 // No network: every fetch below is a canned reply.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +11,7 @@ import { domainAllowed, keepTrusted, mergeDomains, untrustedReason, webAddress }
 import { loadSearch, parseFeed } from '../server/pipeline/rss.js';
 import { handCheckedDomains, vettedDomains } from '../server/pipeline/episode.js';
 import { listedDomains } from '../server/pipeline/outlets.js';
-import { MAX_SEARCH_DOMAINS, searchWeb } from '../server/pipeline/openai.js';
+import { searchWeb } from '../server/pipeline/openai.js';
 import { articlesFromSearchText, claimsFromQuotes, findingsAbout, knowsTopic, mentions, shouldSearch, topicAnchors } from '../server/pipeline/briefing.js';
 import { loadTopicShelves } from '../server/pipeline/scout.js';
 import { episodeWith, rssOf, spaceFeed } from './support/episode.js';
@@ -150,7 +155,7 @@ test('the live list is the outlet list plus the trust list, the country shelves 
   assert.equal(domains.includes('x.com'), false);
 });
 
-test('an outlet that is only on the outlet list now passes the door, and the web search still asks the hand-checked domains', async () => {
+test('an outlet on the outlet list passes the door, an unknown one waits for the judge, and the web search has no domain list', async () => {
   const news = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>
 <item><title>Tesla shows the Cybercab robotaxi to reporters in Austin, Texas - The New York Times</title>
   <link>https://news.google.com/rss/articles/CBMiNYTfake?oc=5</link><pubDate>Wed, 03 Dec 2026 08:00:00 GMT</pubDate>
@@ -165,17 +170,17 @@ test('an outlet that is only on the outlet list now passes the door, and the web
   const { seen } = await episodeWith({
     question: 'What is the Cybercab?',
     routes: { 'https://news.google.com/': news },
-    writer: user => [{ kind: 'finding', text: 'The New York Times says Tesla showed the Cybercab in Austin.', claim_ids: [user.claims[0].id] }],
+    writer: user => [{ kind: 'finding', text: 'The New York Times says Tesla showed the Cybercab in Austin.', claim_ids: [user.claims.find(claim => claim.outlet === 'listed').id] }],
   });
   // nytimes.com is not on the older lists, only on sources/outlets.json.
   // timesofisrael.com is listed too, but its reader blogs are excluded.
   assert.equal(handCheckedDomains().includes('nytimes.com'), false);
-  assert.deepEqual(seen.writer.user.claims.map(claim => claim.source), ['The New York Times']);
-  // Too few findings, so the web search ran. One search takes at most 100 domains,
-  // so it is sent the hand-checked ones, not the whole list.
-  const asked = seen.search.tools[0].filters.allowed_domains;
-  assert.deepEqual(asked, handCheckedDomains());
-  assert.ok(asked.length <= MAX_SEARCH_DOMAINS);
+  // Some Blog is on no list. The judge was unsure, so it reaches the writer
+  // marked unverified (newest first, as always).
+  assert.deepEqual(seen.writer.user.claims.map(claim => [claim.source, claim.outlet]), [['Some Blog', 'unverified'], ['The New York Times', 'listed']]);
+  assert.deepEqual(seen.judge.map(body => JSON.parse(body.input).sources), [[{ source: 'someblog.example', name: 'Some Blog' }]]);
+  // Too few findings, so the web search ran, with no list of domains.
+  assert.deepEqual(seen.search.tools, [{ type: 'web_search' }]);
 });
 
 test('a forum page on a listed site is turned away in a real episode, and the article next to it is kept', async () => {
@@ -235,19 +240,22 @@ test('escaped HTML is un-escaped first and then stripped, so no tag or colour co
   assert.equal(parseFeed(feed, 'BBC').every(item => item.publisher_url === null), true);
 });
 
-test('Google News keeps only trusted outlets, and the request has a real timeout', async () => {
+test('Google News puts listed outlets first, keeps unknown ones for the judge, and the request has a real timeout', async () => {
   const calls = [];
   const fetchImpl = async (url, options) => {
     calls.push({ url, options });
     return { ok: true, text: async () => googleNews };
   };
   const items = await loadSearch('NASA Mars news', 'nl', { allowedDomains: TRUSTED, limit: 5, timeoutMs: 1234, fetchImpl });
-  assert.deepEqual(items.map(item => item.publication), ['BBC', 'SpaceNews']);
+  // Some Blog is on no list: it comes after the listed outlets. The item that names no outlet is dropped.
+  assert.deepEqual(items.map(item => item.publication), ['BBC', 'SpaceNews', 'Some Blog']);
   assert.ok(items.every(item => item.language === 'nl'), 'Dutch results used to be tagged as German');
   assert.ok(calls[0].options.signal instanceof AbortSignal, 'the request can be cancelled');
-  assert.equal((await loadSearch('NASA Mars news', 'en', { allowedDomains: TRUSTED, limit: 1, fetchImpl })).length, 1);
-  // No trusted list means no trusted item.
-  assert.equal((await loadSearch('NASA Mars news', 'en', { fetchImpl })).length, 0);
+  assert.deepEqual((await loadSearch('NASA Mars news', 'en', { allowedDomains: TRUSTED, limit: 1, fetchImpl })).map(item => item.publication), ['BBC']);
+  // A blocked outlet is dropped. The strict door of A1 (UNLISTED_SOURCES=drop) keeps only listed outlets.
+  assert.deepEqual((await loadSearch('NASA Mars news', 'en', { allowedDomains: TRUSTED, blocked: ['someblog.example'], fetchImpl })).map(item => item.publication), ['BBC', 'SpaceNews']);
+  assert.deepEqual((await loadSearch('NASA Mars news', 'en', { allowedDomains: TRUSTED, unlisted: 'drop', fetchImpl })).map(item => item.publication), ['BBC', 'SpaceNews']);
+  assert.equal((await loadSearch('NASA Mars news', 'en', { unlisted: 'drop', fetchImpl })).length, 0);
   // A request that fails or times out gives nothing, instead of hanging the episode.
   const slow = async (_url, options) => new Promise((_resolve, reject) => {
     options.signal.addEventListener('abort', () => reject(options.signal.reason));
@@ -255,13 +263,16 @@ test('Google News keeps only trusted outlets, and the request has a real timeout
   assert.deepEqual(await loadSearch('NASA Mars news', 'en', { allowedDomains: TRUSTED, timeoutMs: 20, fetchImpl: slow }), []);
 });
 
-test('the web search asks only the trusted domains, for its sources, at low reasoning', async () => {
+test('the web search is not limited to a list of domains, asks for its sources, and runs at low reasoning', async () => {
   const reply = searchReply([article('https://www.bbc.co.uk/news/rover')], ['https://www.bbc.co.uk/news/rover?utm_source=openai']);
   await withSearchReply(reply, async bodies => {
-    const found = await searchWeb('test-key', 'NASA Mars news', 'en', { allowedDomains: TRUSTED });
+    const found = await searchWeb('test-key', 'NASA Mars news', 'en', { blocked: ['theonion.com'], listed: TRUSTED });
     assert.equal(found.length, 1);
     const [body] = bodies;
-    assert.deepEqual(body.tools, [{ type: 'web_search', filters: { allowed_domains: TRUSTED } }]);
+    // Rework R2: no allowed_domains filter. The blocklist and the judge decide afterwards.
+    assert.deepEqual(body.tools, [{ type: 'web_search' }]);
+    assert.equal(JSON.stringify(body).includes('allowed_domains'), false);
+    assert.doesNotMatch(body.instructions, /allowed outlets/);
     assert.deepEqual(body.include, ['web_search_call.action.sources']);
     assert.deepEqual(body.reasoning, { effort: 'low' });
     assert.equal(body.text.format.type, 'json_schema');
@@ -270,26 +281,25 @@ test('the web search asks only the trusted domains, for its sources, at low reas
   });
 });
 
-test('a web result on an untrusted domain, or one the search never returned, is dropped', async () => {
+test('a blocked web result, a non-http link, or a page the search never returned is dropped', async () => {
   const reply = searchReply([
     article('https://www.bbc.co.uk/news/rover'),
-    article('https://evil.example/rover', 'Evil'),
+    article('https://www.teslarati.com/rover', 'Teslarati'),
+    article('https://www.theonion.com/rover', 'The Onion'),
     article('https://www.bbc.co.uk/news/made-up-page'),
     article('javascript://bbc.co.uk/%0Aalert(1)'),
-  ], ['https://bbc.co.uk/news/rover/', 'https://evil.example/rover']);
+  ], ['https://bbc.co.uk/news/rover/', 'https://www.teslarati.com/rover', 'https://www.theonion.com/rover']);
+  const options = { blocked: ['theonion.com'], listed: TRUSTED };
   await withSearchReply(reply, async () => {
-    const found = await searchWeb('test-key', 'NASA Mars news', 'en', { allowedDomains: TRUSTED });
-    assert.deepEqual(found.map(item => item.url), ['https://www.bbc.co.uk/news/rover']);
+    const found = await searchWeb('test-key', 'NASA Mars news', 'en', options);
+    // Teslarati is on no list, but the search really returned it: the judge decides.
+    assert.deepEqual(found.map(item => item.url), ['https://www.bbc.co.uk/news/rover', 'https://www.teslarati.com/rover']);
   });
-  // When the reply lists no sources, the trusted list alone decides.
-  await withSearchReply(searchReply([article('https://www.bbc.co.uk/news/a'), article('https://evil.example/b', 'Evil')]), async () => {
-    const found = await searchWeb('test-key', 'NASA Mars news', 'en', { allowedDomains: TRUSTED });
+  // When the reply lists no sources, a real page cannot be told from a made-up
+  // one, so only pages on the vetted list are kept, as before.
+  await withSearchReply(searchReply([article('https://www.bbc.co.uk/news/a'), article('https://www.teslarati.com/b', 'Teslarati')]), async () => {
+    const found = await searchWeb('test-key', 'NASA Mars news', 'en', options);
     assert.deepEqual(found.map(item => item.url), ['https://www.bbc.co.uk/news/a']);
-  });
-  // No trusted list: no search at all, and no money spent on one.
-  await withSearchReply(reply, async bodies => {
-    assert.deepEqual(await searchWeb('test-key', 'NASA Mars news', 'en'), []);
-    assert.equal(bodies.length, 0);
   });
 });
 
@@ -299,7 +309,7 @@ test('a prose answer from the search makes no finding', async () => {
   assert.deepEqual(claimsFromQuotes(articlesFromSearchText(prose)), []);
   const proseReply = { output: [{ type: 'message', content: [{ type: 'output_text', text: prose }] }] };
   await withSearchReply(proseReply, async () => {
-    assert.deepEqual(await searchWeb('test-key', 'What is the Cybercab?', 'en', { allowedDomains: TRUSTED }), []);
+    assert.deepEqual(await searchWeb('test-key', 'What is the Cybercab?', 'en', { listed: TRUSTED }), []);
   });
 });
 
@@ -309,7 +319,8 @@ test('the disclosure names the outlets the spoken lines used, not the whole shel
       ['Starship flies', 'https://spacenews.com/starship-flight', 'SpaceX said the Starship vehicle completed its flight test and the booster returned to the tower.'],
       ['Starship pad', 'https://spacenews.com/starship-pad', 'SpaceX said the Starship launch pad needs repairs after the flight test this week.'],
     ]),
-    // A redirect host that is not on any vetted list. The door turns it away.
+    // A shelf outlet's story that links to a tracker host, not to the outlet's
+    // own site. The door turns it away.
     [spaceFeed('Ars Technica Space')]: rssOf([
       ['SpaceX via a tracker', 'https://feeds.tracker.example/~r/ars/spacex', 'SpaceX said a tracker link should never reach the listener as a source.'],
     ]),
@@ -321,6 +332,8 @@ test('the disclosure names the outlets the spoken lines used, not the whole shel
   const { job, seen } = await episodeWith({
     question: 'What is happening with SpaceX?',
     routes,
+    // Some Blog is on no list, and the source judge blocks it.
+    judge: { 'someblog.example': 'block' },
     writer: user => {
       const fromSpaceNews = user.claims.find(claim => claim.source === 'SpaceNews');
       return [
@@ -331,7 +344,7 @@ test('the disclosure names the outlets the spoken lines used, not the whole shel
   });
   const sources = seen.writer.user.claims.map(claim => claim.source);
   assert.ok(sources.includes('NASA') && sources.includes('BBC'), sources.join(', '));
-  assert.equal(sources.some(source => /Ars|Some Blog/.test(source)), false, 'untrusted findings never reach the writer');
+  assert.equal(sources.some(source => /Ars|Some Blog/.test(source)), false, 'a tracker link and a blocked outlet never reach the writer');
   assert.equal(job.result.disclosure, 'Facts in this briefing come only from these trusted outlets: SpaceNews.');
   assert.deepEqual(job.result.script_checks.sources_checked, ['SpaceNews']);
   assert.ok(job.result.script_checks.untrusted_dropped >= 1);
@@ -344,10 +357,13 @@ test('when no trusted outlet has anything, the listener is told so plainly', asy
     question: 'What is the Cybercab?',
     routes: { 'https://news.google.com/': untrusted },
     search,
+    // evil.example is on no list, and the source judge blocks it.
+    judge: { 'evil.example': 'block' },
     writer: () => { throw new Error('the writer must not be called without trusted findings'); },
   });
   assert.equal(seen.writer, null);
-  assert.ok(seen.search, 'the restricted web search ran');
+  assert.ok(seen.search, 'the web search ran');
+  assert.equal(seen.judge.length, 1, 'one judge call for the feed item and the web result together');
   assert.equal(job.result.transcript.length, 1);
   assert.match(job.result.transcript[0].text, /outlets I trust, and none of them had anything on it/);
   assert.equal(/evil|open web/i.test(job.result.transcript[0].text), false);

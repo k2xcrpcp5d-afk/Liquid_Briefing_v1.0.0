@@ -2,7 +2,7 @@
 // It is never sent to the browser.
 
 import { articlesFromSearchText } from './briefing.js';
-import { domainAllowed, webAddress } from '../../checker/trust.js';
+import { blockedBy, domainAllowed, webAddress } from '../../checker/trust.js';
 
 // gpt-5 and the o-series take a reasoning effort. Older models reject the field.
 const REASONING_MODEL = /^(gpt-5|o\d)/i;
@@ -45,9 +45,6 @@ export async function extractClaims(apiKey, article) {
   ].join(' '), `Publication: ${article.publication}\n\n${article.text_content}`, 1500);
   return Array.isArray(parsed.claims) ? parsed.claims.slice(0, 4) : [];
 }
-
-// OpenAI caps how many domains one search accepts. Check the current limit if the list grows.
-export const MAX_SEARCH_DOMAINS = 100;
 
 const SEARCH_SCHEMA = {
   type: 'object',
@@ -99,17 +96,15 @@ function returnedSources(data) {
   return new Set(urls.map(pageKey).filter(Boolean));
 }
 
-// Ask the model to search the trusted outlets only, and come back with article
-// links and copied sentences. The model types its own JSON, so an address in it
-// is kept only when it is on the trusted list, and, when the search reports the
-// pages it used, only when it is one of them.
-export async function searchWeb(apiKey, question, language, { allowedDomains = [] } = {}) {
-  if (!allowedDomains.length) {
-    console.log('[briefing] web search skipped: there is no trusted list to search');
-    return [];
-  }
-  const domains = allowedDomains.slice(0, MAX_SEARCH_DOMAINS);
-  if (domains.length < allowedDomains.length) console.log(`[briefing] web search uses the first ${domains.length} of ${allowedDomains.length} trusted domains`);
+// Ask the model to search the web and come back with article links and copied
+// sentences. Since rework R2 the search is not limited to a list of domains:
+// what it finds goes through the same door as every other finding, with the
+// blocklist and the AI source judge. The model types its own JSON, so an
+// address in it is kept only when it is an http(s) page that is not blocked,
+// and that the search really returned. When the reply reports no pages, there
+// is no way to tell a real page from a made-up one, so only pages on the
+// vetted list (listed) are kept, as before.
+export async function searchWeb(apiKey, question, language, { blocked = [], listed = [] } = {}) {
   const model = process.env.OPENAI_RESEARCH_MODEL || 'gpt-5-mini';
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
@@ -119,13 +114,13 @@ export async function searchWeb(apiKey, question, language, { allowedDomains = [
     },
     body: JSON.stringify({
       model,
-      tools: [{ type: 'web_search', filters: { allowed_domains: domains } }],
+      tools: [{ type: 'web_search' }],
       include: ['web_search_call.action.sources'],
       ...(REASONING_MODEL.test(model) ? { reasoning: { effort: 'low' } } : {}),
       text: { format: { type: 'json_schema', name: 'findings', strict: true, schema: SEARCH_SCHEMA } },
       instructions: [
         `Find recent news that answers the listener. Today is ${new Date().toISOString().slice(0, 10)}. One search is enough.`,
-        'Use only pages from the allowed outlets. Give each article\'s own address as its url.',
+        'Prefer established news outlets, news agencies and official sources. Give each article\'s own address as its url, and its outlet\'s name as publisher.',
         'Collect about 4 articles. Each quote must be one or two sentences copied verbatim from that page, and must contain any number you would mention.',
         `Prefer ${language === 'de' ? 'German' : language === 'nl' ? 'Dutch' : 'English'} sources when they exist.`,
       ].join(' '),
@@ -146,10 +141,10 @@ export async function searchWeb(apiKey, question, language, { allowedDomains = [
   const articles = articlesFromSearchText(text);
   const kept = articles.filter(article => {
     const url = article && article.url;
-    if (!webAddress(url) || !domainAllowed(url, allowedDomains)) return false;
-    return sources.size === 0 || sources.has(pageKey(url));
+    if (!webAddress(url) || blockedBy(url, blocked)) return false;
+    return sources.size ? sources.has(pageKey(url)) : domainAllowed(url, listed);
   });
-  if (kept.length < articles.length) console.log(`[briefing] web search kept ${kept.length} of ${articles.length} articles: the rest were not trusted pages the search returned`);
+  if (kept.length < articles.length) console.log(`[briefing] web search kept ${kept.length} of ${articles.length} articles: the rest were blocked, not http(s) pages, or not pages the search returned`);
   return kept;
 }
 
@@ -203,6 +198,12 @@ export function timeOfDayNote(hour) {
   return 'It is night where they are, so do not say good morning.';
 }
 
+// listed, judged or unverified. A finding the door never marked counts as unverified.
+export function outletCheck(claim) {
+  if (!claim || claim.unverified_outlet) return 'unverified';
+  return claim.outlet_check === 'listed' || claim.outlet_check === 'judged' ? claim.outlet_check : 'unverified';
+}
+
 // A day as YYYY-MM-DD, or null. The gate reads the same day back from the finding.
 function dayOf(value) {
   const time = Date.parse(value || '');
@@ -228,6 +229,8 @@ export async function writeScript(apiKey, { language, name, minWords, maxWords, 
     // The gate (checker/briefing-gate.js) drops host talk that reports news, and caps it at 40% of the words.
     'A line with empty claim_ids carries no news: no numbers, dates, quotations, or anyone doing something. Use those lines for the hello, a short explanation of a term, the link between two stories, and the goodbye. Keep them to about a third of the words.',
     'Every number and every direct quotation must come from the findings the line cites. Do not invent a recent event that is not in them.',
+    // The gate drops a line that cites an unverified outlet without naming it.
+    'Each finding has an outlet field. listed: the outlet is on our vetted list. judged: it is not, but a source check found no problem. unverified: nobody vetted it. Prefer listed findings. A line that uses an unverified finding must say whose report it is, with the outlet name from its source field ("according to ...").',
     'Stay on the asked topic. No unrelated subject. No investment advice.',
     `The listener asked for ${minutes} minutes, so aim for ${minWords} to ${maxWords} words. If the findings do not carry that much, write less: do not stretch. Do not mention a length. If you do, the only number of minutes you may say is ${minutes}.`,
     'Reply with JSON only: {"segments":[{"kind":"greeting|finding|transition|explanation|closer","text":"","claim_ids":["id"]}]}',
@@ -241,6 +244,8 @@ export async function writeScript(apiKey, { language, name, minWords, maxWords, 
       id: claim.claim_id,
       statement: claim.internal ? claim.internal.evidence_quote : claim.statement,
       source: claim.publication,
+      // How far the outlet was vetted (checker/trust.js): listed, judged or unverified.
+      outlet: outletCheck(claim),
       source_kind: claim.source_kind || 'article',
       published: dayOf(claim.published),
       story_key: claim.story_key || null,

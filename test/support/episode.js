@@ -5,20 +5,43 @@ import { loadTopicShelves } from '../../server/pipeline/scout.js';
 
 const EMPTY_RSS = '<?xml version="1.0"?><rss><channel></channel></rss>';
 
-// routes maps an address, or the start of one, to an RSS string.
-// writer(user, system) returns the segments. search is the web search's reply.
-// Returns the finished job, and what the writer and the search were sent.
-export async function episodeWith({ question, routes = {}, writer, search = { output: [] }, language = 'en', length = 'short', host = 'pip', memory = [], listener = '', name = 'Ada', localHour } = {}) {
-  const previous = { fetch: global.fetch, openai: process.env.OPENAI_API_KEY, eleven: process.env.ELEVENLABS_API_KEY };
+// The AI source judge's reply (server/pipeline/judge.js). judge may be:
+// - an object mapping a source to its verdict: { 'evil.example': 'block' },
+// - a function from the asked sources to verdict rows,
+// - 'fail', for a judge that is down.
+// A source with no verdict in the object is answered "unsure".
+function judgeReply(judge, sources) {
+  if (judge === 'fail') return { ok: false, status: 500, json: async () => ({ error: { message: 'the judge is down' } }) };
+  const rows = typeof judge === 'function'
+    ? judge(sources)
+    : sources.map(({ source }) => ({ source, verdict: (judge && judge[source]) || 'unsure', reason: 'A test verdict.' }));
+  return { ok: true, json: async () => ({ output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ verdicts: rows }) }] }] }) };
+}
+
+// routes maps an address, or the start of one, to an RSS string (or, for an
+// article page, any text). writer(user, system) returns the segments. search is
+// the web search's reply, judge the source judge's (see judgeReply).
+// verdictsFile keeps the judge's verdicts between episodes; without it, there is no cache.
+// Returns the finished job, and what the writer, the search and the judge were sent.
+export async function episodeWith({ question, routes = {}, writer, search = { output: [] }, judge, verdictsFile, language = 'en', length = 'short', host = 'pip', memory = [], listener = '', name = 'Ada', localHour } = {}) {
+  const previous = { fetch: global.fetch, openai: process.env.OPENAI_API_KEY, eleven: process.env.ELEVENLABS_API_KEY, verdicts: process.env.SOURCE_VERDICTS_FILE };
   process.env.OPENAI_API_KEY = 'test-openai';
   process.env.ELEVENLABS_API_KEY = 'test-eleven';
-  const seen = { writer: null, search: null, fetched: [] };
+  if (verdictsFile) process.env.SOURCE_VERDICTS_FILE = verdictsFile;
+  else delete process.env.SOURCE_VERDICTS_FILE;
+  const seen = { writer: null, search: null, judge: [], fetched: [] };
   global.fetch = async (url, options = {}) => {
     const address = String(url);
     seen.fetched.push(address);
     if (address.includes('elevenlabs.io')) return { ok: true, arrayBuffer: async () => new Uint8Array(32).buffer };
     if (address.includes('/v1/responses')) {
-      seen.search = JSON.parse(options.body);
+      const body = JSON.parse(options.body);
+      // The web search uses a tool. The source judge does not.
+      if (!body.tools) {
+        seen.judge.push(body);
+        return judgeReply(judge, JSON.parse(body.input).sources);
+      }
+      seen.search = body;
       return { ok: true, json: async () => search };
     }
     if (address.includes('api.openai.com')) {
@@ -38,12 +61,18 @@ export async function episodeWith({ question, routes = {}, writer, search = { ou
     global.fetch = previous.fetch;
     if (previous.openai == null) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = previous.openai;
     if (previous.eleven == null) delete process.env.ELEVENLABS_API_KEY; else process.env.ELEVENLABS_API_KEY = previous.eleven;
+    if (previous.verdicts == null) delete process.env.SOURCE_VERDICTS_FILE; else process.env.SOURCE_VERDICTS_FILE = previous.verdicts;
   }
 }
 
 // items: [title, link, description, pubDate?]
 export const rssOf = items => `<?xml version="1.0"?><rss><channel>${items.map(([title, link, text, date]) => (
   `<item><title>${title}</title><link>${link}</link><description>${text}</description>${date ? `<pubDate>${date}</pubDate>` : ''}</item>`
+)).join('')}</channel></rss>`;
+
+// A Google News search feed. items: [headline, outlet name, outlet address, pubDate?]
+export const googleNewsOf = items => `<?xml version="1.0"?><rss><channel>${items.map(([title, outlet, home, date], i) => (
+  `<item><title>${title} - ${outlet}</title><link>https://news.google.com/rss/articles/CBMitest${i}?oc=5</link>${date ? `<pubDate>${date}</pubDate>` : ''}<source url="${home}">${outlet}</source></item>`
 )).join('')}</channel></rss>`;
 
 // The first feed of a named outlet on the space shelf.
