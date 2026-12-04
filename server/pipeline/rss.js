@@ -110,7 +110,7 @@ export function parseFeed(xml, publication, { headlines = false } = {}) {
       language: publication === 'BBC' ? 'en' : 'de',
     };
     if (headlines) {
-      items.push({ ...shared, publication: source.name || hostOf(link) || publication, text_content: title });
+      items.push({ ...shared, publication: source.name || hostOf(link) || publication, text_content: title, headline_only: true });
       continue;
     }
     const summary = field(block, 'content:encoded') || field(block, 'description') || field(block, 'summary') || field(block, 'content');

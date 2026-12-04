@@ -13,7 +13,7 @@ import { keepTrusted, mergeDomains } from '../../checker/trust.js';
 import { reviewBriefingScript, unsourcedShare } from '../../checker/briefing-gate.js';
 import { fetchOfficialPosts } from './social.js';
 import { WORDS_PER_SECOND, coverageNote, minutesAsked, scriptText, secondsOf, trimToMax } from './fill.js';
-import { askCopy, claimsFromItems, claimsFromQuotes, findingsAbout, hostStyle, memoryNote, needsTopic, SEARCH_BUDGET_MS, shouldSearch, topicWords } from './briefing.js';
+import { askCopy, briefingMaterial, claimsFromItems, claimsFromQuotes, findingsAbout, findingsWanted, hostStyle, memoryNote, needsTopic, SEARCH_BUDGET_MS, shouldSearch, topicWords } from './briefing.js';
 // Trusted outlets had findings, but no sentence about them survived.
 const NONE = {
   en: names => `I checked ${names}. None of those outlets had a sentence I could verify for this question.`,
@@ -115,6 +115,8 @@ export async function runEpisode(job, request) {
   const started = Date.now();
   const hostId = request.host || 'pip';
   const memory = memoryNote(question, request.memory, request.listener);
+  // About 10 findings for 3 minutes, 16 for 5 and 24 for 10, instead of 5 for every length.
+  const wanted = findingsWanted(request.length);
   setStage(job, 'planning', 0.12);
 
   if (needsTopic(question)) {
@@ -157,13 +159,13 @@ export async function runEpisode(job, request) {
   if (topicMatch.shelf) feedItems = feedItems.filter(item => textMatchesShelf(`${item.title} ${item.text_content}`, topicMatch.shelf));
   timings.feed_fetch_ms = Date.now() - feedStarted;
   logTiming('feed fetch', timings.feed_fetch_ms);
-  let claims = admit(claimsFromItems(pickArticles(feedItems, question, 5)));
+  let claims = admit(claimsFromItems(pickArticles(feedItems, question, wanted)));
   const searchStarted = Date.now();
   if (shouldSearch(question, claims)) {
     // Any subject, not only the shelves. The question itself is the search.
     // Only outlets on the vetted list are kept, and the request is cancelled
     // after the budget instead of left running.
-    const news = await loadSearch(question, language, { allowedDomains, limit: 5, timeoutMs: SEARCH_BUDGET_MS });
+    const news = await loadSearch(question, language, { allowedDomains, limit: wanted, timeoutMs: SEARCH_BUDGET_MS });
     if (news.length) {
       console.log(`[briefing] news search items ${news.length}`);
       claims = dedupeClaims([...claims, ...admit(claimsFromItems(news))]);
@@ -189,7 +191,7 @@ export async function runEpisode(job, request) {
   }
   timings.web_search_ms = Date.now() - searchStarted;
   logTiming('web search', timings.web_search_ms);
-  claims = claims.slice(0, 5);
+  claims = claims.slice(0, wanted);
   const anchors = topicWords(question, claims);
   job.scout = topicMatch.shelf
     ? { triggered: true, decided_by: 'curated-shelf', shelf: topicMatch.shelf.id, accepted: shelfNames, rejected: [], skipped: topicMatch.shelf.unavailable || [] }
@@ -203,6 +205,8 @@ export async function runEpisode(job, request) {
   // findings. This last pass is the guarantee that nothing added later skips it.
   claims = admit(claims);
   if (turnedAway.length) console.log(`[briefing] the trusted-domain door turned away ${turnedAway.length} findings: ${[...new Set(turnedAway)].slice(0, 8).join('; ')}`);
+  // Newest first, grouped into stories, old findings marked as background.
+  claims = briefingMaterial(claims, question);
   const foundOutlets = outletNames(claims);
 
   logTiming('article download', timings.article_download_ms);
@@ -280,6 +284,7 @@ export async function runEpisode(job, request) {
       mode: 'answer',
       verified: claims.length,
       memory: { returning: memory.returning, familiar: memory.familiar, earlier: memory.earlier },
+      stories: new Set(claims.map(claim => claim.story_key)).size,
       sources_checked: usedOutlets,
       untrusted_dropped: turnedAway.length,
       lines_dropped: review.dropped.length,
@@ -293,7 +298,8 @@ export async function runEpisode(job, request) {
     },
     transcript: spoken.map(line => ({
       kind: line.kind,
-      story_id: line.claim_ids[0] || null,
+      // The page counts stories by story_id. Lines about one story share its key.
+      story_id: line.claim_ids.length ? (byId[line.claim_ids[0]] && byId[line.claim_ids[0]].story_key) || line.claim_ids[0] : null,
       text: line.text,
       sources: line.sources || [],
       t: null,

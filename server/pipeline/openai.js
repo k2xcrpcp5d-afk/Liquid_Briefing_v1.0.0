@@ -193,29 +193,48 @@ export async function proposeSources(apiKey, question, shelves) {
   };
 }
 
+// A day as YYYY-MM-DD, or null. The gate reads the same day back from the finding.
+function dayOf(value) {
+  const time = Date.parse(value || '');
+  return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : null;
+}
+
+// claims arrive newest first, each with a story_key (briefingMaterial()).
 export async function writeScript(apiKey, { language, name, minWords, maxWords, minutes, claims, host, listener, memory, question }) {
   const model = process.env.OPENAI_WRITER_MODEL || 'gpt-5-mini';
   const langName = { en: 'English', de: 'German', nl: 'Dutch' }[language] || 'English';
-  const parsed = await chatJson(apiKey, model, [
+  const today = new Date().toISOString().slice(0, 10);
+  const system = [
     `You write a spoken news briefing the host says out loud to one person. Write in ${langName}. This is your own wording, not a stack of article quotes.`,
     `Host: ${host}. You are talking to ${name}. ${listener || 'No extra profile.'}`,
     memory || `${name} has no earlier briefing. After the hello, introduce the topic.`,
     `Shape, in this order: hello by name and welcome back to their daily morning briefing; the introduction or the dive-in; what happened, in your own sentences, using the findings; where this topic is heading; what that means for competitors or the industry only when they are affected; what to look out for in the next few days.`,
+    `Today is ${today}. Findings are newest first, and published is the day the outlet published one, so you may say "yesterday" or "on Tuesday" from it. Findings with the same story_key are one story: tell them together. A finding with background true is older: use it as context, not as news. A finding with headline_only true is only a headline: say no more than it says.`,
     'Do not paste a finding. A finding line is still your sentence, with kind "finding" and the claim_ids it uses. Everything else is kind "greeting", "explanation", "outlook", or "closer", with empty claim_ids.',
     'Every number and every direct quotation must come from the findings. Do not invent a recent event that is not in them. Stable background, meaning, and the outlook are your own words.',
     'Stay on the asked topic. No unrelated subject. No investment advice.',
     `The listener asked for ${minutes} minutes, so write between ${minWords} and ${maxWords} words. Do not mention a length. If you do, the only number of minutes you may say is ${minutes}.`,
     'Reply with JSON only: {"segments":[{"kind":"greeting|finding|explanation|outlook|closer","text":"","claim_ids":["id"]}]}',
-  ].join(' '), JSON.stringify({
+  ].join(' ');
+  const user = JSON.stringify({
     listener: name,
     question,
     question_minutes: minutes,
+    today,
     claims: claims.map(claim => ({
       id: claim.claim_id,
       statement: claim.internal ? claim.internal.evidence_quote : claim.statement,
       source: claim.publication,
       source_kind: claim.source_kind || 'article',
+      published: dayOf(claim.published),
+      story_key: claim.story_key || null,
+      headline_only: Boolean(claim.headline_only),
+      background: Boolean(claim.background),
     })),
-  }), 5000);
+  });
+  // A 10-minute script with 24 findings needs room. At 5,000 tokens it could
+  // be cut off, and a cut-off reply is broken JSON.
+  const maxTokens = Math.max(5000, 3000 + maxWords * 4);
+  const parsed = await chatJson(apiKey, model, system, user, maxTokens);
   return Array.isArray(parsed.segments) ? parsed.segments : null;
 }

@@ -171,6 +171,96 @@ export function memoryNote(question, history, listener) {
   return { returning: recalled.returning, familiar, earlier: recalled.earlier.length, note };
 }
 
+// How many findings the writer gets. Five headlines cannot fill three minutes
+// without the model making up the rest, so the number grows with the length.
+const FINDINGS_FOR_LENGTH = { short: 10, medium: 16, long: 24 };
+
+export function findingsWanted(length) {
+  return FINDINGS_FOR_LENGTH[length] || FINDINGS_FOR_LENGTH.short;
+}
+
+// A finding older than this is context, not news. The writer is told so.
+export const FRESH_DAYS = 7;
+
+function timeOf(claim) {
+  const time = Date.parse((claim && claim.published) || '');
+  return Number.isFinite(time) ? time : null;
+}
+
+// Newest first. A finding with no date goes after those with one, in the order it came.
+export function newestFirst(claims) {
+  return (claims || [])
+    .map((claim, order) => ({ claim, order, time: timeOf(claim) }))
+    .sort((a, b) => {
+      if (a.time !== b.time) {
+        if (a.time == null) return 1;
+        if (b.time == null) return -1;
+        return b.time - a.time;
+      }
+      return a.order - b.order;
+    })
+    .map(row => row.claim);
+}
+
+// Words that say little about which story a finding belongs to.
+const STORY_STOP = new Set((
+  'announced announces reported reports report according statement statements officials official company companies government ' +
+  'percent million millions billion billions thousand people would could should their there these those about after before ' +
+  'between during against because through under while years first second third other another where which latest update updates ' +
+  'breaking video watch live expected planned plans monday tuesday wednesday thursday friday saturday sunday january february ' +
+  'march april june july august september october november december ' +
+  'prozent millionen milliarden berichtet berichten sagte erklärte unternehmen regierung heute gestern montag dienstag mittwoch ' +
+  'donnerstag freitag samstag sonntag zwischen nachdem wieder schon procent miljoen miljard volgens vandaag gisteren maandag ' +
+  'dinsdag woensdag donderdag vrijdag zaterdag zondag tussen nadat'
+).split(' '));
+
+// Names (a capital letter, three letters or more) and long words, without
+// the words of the question: every finding shares those, so they say nothing
+// about which story it is.
+function storyWords(text, skip) {
+  const words = new Set();
+  for (const raw of String(text || '').split(/[^\p{L}\p{N}]+/u)) {
+    const word = raw.toLowerCase();
+    if (word.length < 3 || skip.has(word) || STOP.has(word) || SHORT_STOP.has(word) || STORY_STOP.has(word)) continue;
+    if (word.length >= 6 || /^\p{Lu}/u.test(raw)) words.add(word);
+  }
+  return words;
+}
+
+// Simple story groups, in code: two findings that share at least two names or
+// long words are one story, and so is anything joined to either of them.
+// Returns one key per finding: s1, s2, ... in the order the stories first appear.
+export function storyKeys(claims, question = '') {
+  const skip = new Set(topicAnchors(question).map(word => word.toLowerCase()));
+  const words = (claims || []).map(claim => storyWords(`${claim.statement || ''} ${claim.internal ? claim.internal.evidence_quote : ''}`, skip));
+  const parent = words.map((_, i) => i);
+  const root = i => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+  for (let i = 0; i < words.length; i += 1) {
+    for (let j = i + 1; j < words.length; j += 1) {
+      let shared = 0;
+      for (const word of words[j]) if (words[i].has(word)) shared += 1;
+      if (shared >= 2) parent[root(j)] = root(i);
+    }
+  }
+  const names = new Map();
+  return words.map((_, i) => {
+    const group = root(i);
+    if (!names.has(group)) names.set(group, `s${names.size + 1}`);
+    return names.get(group);
+  });
+}
+
+// What the writer gets: newest first, a story_key per finding, and old
+// findings marked as background.
+export function briefingMaterial(claims, question, now = Date.now()) {
+  const ordered = newestFirst(claims);
+  const keys = storyKeys(ordered, question);
+  return ordered.map((claim, i) => {
+    const time = timeOf(claim);
+    return { ...claim, story_key: keys[i], background: time != null && now - time > FRESH_DAYS * 24 * 60 * 60 * 1000 };
+  });
+}
+
 // Feed text is the finding. No second model call to rephrase it into a quote.
 export function claimsFromItems(items) {
   const claims = [];
@@ -189,6 +279,10 @@ export function claimsFromItems(items) {
       account: item.account || null,
       // The outlet's language. The gate reads the finding's numbers in it.
       language: item.language || null,
+      // When the outlet published it, from the feed. The writer gets findings newest first.
+      published: item.published || null,
+      // A Google News headline is all we have of that article. The writer may say no more.
+      headline_only: Boolean(item.headline_only),
       internal: { evidence_quote: quote },
     });
   }
