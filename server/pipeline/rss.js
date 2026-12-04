@@ -175,9 +175,10 @@ export async function readPage(url, fetchImpl = fetch) {
 }
 
 // Google News for any subject. An item is kept only when its outlet's own
-// address (<source url>) is on the trusted list. With no list, nothing is kept.
-// The request is cancelled after timeoutMs.
-export async function loadSearch(query, language, { allowedDomains = [], limit = 5, timeoutMs = SEARCH_TIMEOUT_MS, fetchImpl = fetch } = {}) {
+// address (<source url>) is on the trusted list, and not in a part of a listed
+// site that the outlet does not write (excluded: a forum, reader blogs).
+// With no list, nothing is kept. The request is cancelled after timeoutMs.
+export async function loadSearch(query, language, { allowedDomains = [], excluded = [], limit = 5, timeoutMs = SEARCH_TIMEOUT_MS, fetchImpl = fetch } = {}) {
   try {
     const response = await fetchImpl(searchUrl(query, language), {
       headers: { 'User-Agent': 'LiquidBriefing/0.1' },
@@ -186,7 +187,7 @@ export async function loadSearch(query, language, { allowedDomains = [], limit =
     if (!response.ok) return [];
     const lang = ['en', 'de', 'nl'].includes(language) ? language : 'en';
     const items = parseFeed(await response.text(), 'Google News', { headlines: true }).map(item => ({ ...item, language: lang }));
-    const trusted = items.filter(item => !untrustedReason({ source_url: item.permalink, publisher_url: item.publisher_url }, allowedDomains));
+    const trusted = items.filter(item => !untrustedReason({ source_url: item.permalink, publisher_url: item.publisher_url }, allowedDomains, excluded));
     console.log(`[briefing] news search kept ${trusted.length} of ${items.length} items from trusted outlets`);
     return trusted.slice(0, limit);
   } catch {

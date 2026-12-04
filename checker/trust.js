@@ -53,8 +53,45 @@ export function mergeDomains(...lists) {
   return [...all].sort();
 }
 
-// Why a finding may not pass the door, or '' when it may.
-export function untrustedReason(claim, allowedDomains) {
+// A path in lower case, with %41-style escapes of plain characters undone and
+// doubled slashes made single, so "/F%6Frum//x" is compared as "/forum/x".
+function plainPath(pathname) {
+  return String(pathname || '/')
+    .replace(/%[0-9a-f]{2}/gi, sequence => {
+      const code = parseInt(sequence.slice(1), 16);
+      return code < 0x80 ? String.fromCharCode(code) : sequence;
+    })
+    .replace(/\/{2,}/g, '/')
+    .toLowerCase();
+}
+
+// A listed site can hold pages its own newsroom did not write: a forum, reader
+// blogs, paid press releases. sources/outlets.json lists those parts in each
+// outlet's "exclude". An entry is a host, which covers everything under it
+// (forums.macrumors.com), or a host and a path ending in / (heise.de/forum/).
+// Returns the entry that covers the address, or '' when none does.
+export function exclusionFor(url, entries) {
+  const parsed = webAddress(url);
+  if (!parsed) return '';
+  const host = cleanDomain(parsed.hostname);
+  const pathname = plainPath(parsed.pathname);
+  const withSlash = pathname.endsWith('/') ? pathname : `${pathname}/`;
+  for (const entry of entries || []) {
+    const text = String(entry || '').trim().toLowerCase();
+    const slash = text.indexOf('/');
+    const entryHost = cleanDomain(slash === -1 ? text : text.slice(0, slash));
+    if (!entryHost || (host !== entryHost && !host.endsWith('.' + entryHost))) continue;
+    if (slash === -1) return text;
+    const entryPath = text.slice(slash);
+    if (withSlash.startsWith(entryPath.endsWith('/') ? entryPath : `${entryPath}/`)) return text;
+  }
+  return '';
+}
+
+// Why a finding may not pass the door, or '' when it may. excluded lists the
+// parts of listed sites the outlets do not write (see exclusionFor). It can
+// only turn a finding away, never let one in.
+export function untrustedReason(claim, allowedDomains, excluded = []) {
   const link = webAddress(claim && claim.source_url);
   if (!link) return 'its link is not an http(s) address';
   const outlet = claim.publisher_url ? webAddress(claim.publisher_url) : link;
@@ -65,15 +102,19 @@ export function untrustedReason(claim, allowedDomains) {
   if (claim.publisher_url && !domainAllowed(link.href, allowedDomains) && !REDIRECT_HOSTS.includes(cleanDomain(link.hostname))) {
     return `its link goes to ${cleanDomain(link.hostname)}, not to the outlet`;
   }
+  // Listed, but in a part of the site the outlet does not write.
+  const part = exclusionFor(outlet.href, excluded) || exclusionFor(link.href, excluded);
+  if (part) return `${part} is a forum, reader blog or press-release part of a listed site, not the outlet's own reporting`;
   return '';
 }
 
 // The door. Returns only the findings whose address passes. onDrop(claim, reason)
 // is called for every finding that is turned away, so the caller can log it.
-export function keepTrusted(claims, allowedDomains, { onDrop } = {}) {
+// excluded: the parts of listed sites that do not count (see exclusionFor).
+export function keepTrusted(claims, allowedDomains, { onDrop, excluded } = {}) {
   const kept = [];
   for (const claim of claims || []) {
-    const reason = untrustedReason(claim, allowedDomains);
+    const reason = untrustedReason(claim, allowedDomains, excluded);
     if (reason) {
       if (onDrop) onDrop(claim, reason);
       continue;
